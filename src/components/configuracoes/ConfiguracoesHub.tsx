@@ -1042,15 +1042,15 @@ export function ConfiguracoesHub() {
       )}
 
       {/* Abas Unificadas */}
-      <div className="sylva-dock p-1.5 rounded-2xl border border-[var(--border)] inline-flex flex-wrap items-center gap-1.5 w-full">
+      <div className="bg-white p-1.5 rounded-2xl border border-[#DCE7E5] shadow-[var(--shadow-sm)] inline-flex flex-wrap items-center gap-1.5 w-full">
         <button
           type="button"
           onClick={() => setActiveTab('conexoes')}
           className={cn(
             'px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-2',
             activeTab === 'conexoes'
-              ? 'bg-[var(--lime)] text-[var(--lime-ink)] shadow-2xs'
-              : 'text-[var(--foreground-secondary)] hover:text-[var(--foreground)] hover:bg-[var(--card-hover)]'
+              ? 'bg-[#0F3D42] text-white shadow-2xs'
+              : 'text-[#465B5E] hover:text-[#0F2022] hover:bg-[#F4F7F7]'
           )}
         >
           <Database size={14} />
@@ -1063,13 +1063,16 @@ export function ConfiguracoesHub() {
           className={cn(
             'px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-2',
             activeTab === 'v3'
-              ? 'bg-[var(--lime)] text-[var(--lime-ink)] shadow-2xs'
-              : 'text-[var(--foreground-secondary)] hover:text-[var(--foreground)] hover:bg-[var(--card-hover)]'
+              ? 'bg-[#0F3D42] text-white shadow-2xs'
+              : 'text-[#465B5E] hover:text-[#0F2022] hover:bg-[#F4F7F7]'
           )}
         >
           <Code2 size={14} />
           <span>Editor 3.0 (HTML5)</span>
-          <span className="px-1.5 py-0.5 rounded-full text-[10px] bg-black/15 tabular-nums">
+          <span className={cn(
+            'px-1.5 py-0.5 rounded-full text-[10px] tabular-nums',
+            activeTab === 'v3' ? 'bg-white/20 text-white' : 'bg-[#EFF4F4] text-[#465B5E]'
+          )}>
             {QUERY_DEFINITIONS.filter((q) => q.engine === 'V3').length}
           </span>
         </button>
@@ -1080,13 +1083,16 @@ export function ConfiguracoesHub() {
           className={cn(
             'px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-2',
             activeTab === 'v2'
-              ? 'bg-[var(--lime)] text-[var(--lime-ink)] shadow-2xs'
-              : 'text-[var(--foreground-secondary)] hover:text-[var(--foreground)] hover:bg-[var(--card-hover)]'
+              ? 'bg-[#0F3D42] text-white shadow-2xs'
+              : 'text-[#465B5E] hover:text-[#0F2022] hover:bg-[#F4F7F7]'
           )}
         >
           <Terminal size={14} />
           <span>Editor 2.0 (Flex)</span>
-          <span className="px-1.5 py-0.5 rounded-full text-[10px] bg-black/15 tabular-nums">
+          <span className={cn(
+            'px-1.5 py-0.5 rounded-full text-[10px] tabular-nums',
+            activeTab === 'v2' ? 'bg-white/20 text-white' : 'bg-[#EFF4F4] text-[#465B5E]'
+          )}>
             {QUERY_DEFINITIONS.filter((q) => q.engine === 'V2').length}
           </span>
         </button>
@@ -1097,13 +1103,16 @@ export function ConfiguracoesHub() {
           className={cn(
             'px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-2',
             activeTab === 'instituicoes'
-              ? 'bg-[var(--lime)] text-[var(--lime-ink)] shadow-2xs'
-              : 'text-[var(--foreground-secondary)] hover:text-[var(--foreground)] hover:bg-[var(--card-hover)]'
+              ? 'bg-[#0F3D42] text-white shadow-2xs'
+              : 'text-[#465B5E] hover:text-[#0F2022] hover:bg-[#F4F7F7]'
           )}
         >
           <Building2 size={14} />
           <span>Instituições (MV)</span>
-          <span className="px-1.5 py-0.5 rounded-full text-[10px] bg-black/15 tabular-nums">
+          <span className={cn(
+            'px-1.5 py-0.5 rounded-full text-[10px] tabular-nums',
+            activeTab === 'instituicoes' ? 'bg-white/20 text-white' : 'bg-[#EFF4F4] text-[#465B5E]'
+          )}>
             {activeHospitalsCount}
           </span>
         </button>
@@ -1566,7 +1575,7 @@ export function ConfiguracoesHub() {
                 onClick={() => setDdlModalOpen(true)}
                 className="inline-flex items-center gap-2 px-4 py-2 rounded-full sylva-pill text-xs font-semibold text-[var(--foreground)] hover:border-[var(--lime)] cursor-pointer"
               >
-                <Database size={14} className="text-[var(--lime-dark)] dark:text-[var(--lime)]" />
+                <Database size={14} className="text-[#0F4C52]" />
                 <span>Ver Script DDL (Tabela + View)</span>
               </button>
 

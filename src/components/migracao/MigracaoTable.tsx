@@ -70,26 +70,26 @@ export function MigracaoTable({
   const getStatusBadge = (status: string) => {
     switch (status) {
       case 'EM_PRODUCAO':
-        return <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#CCF352]/20 text-[#CCF352] dark:text-[#CCF352] light:text-[#3f5205] border border-[#CCF352]/30">Produção</span>;
+        return <span className="px-2 py-0.5 rounded-full text-[10px] font-bold tone-success border">Produção</span>;
       case 'HOMOLOGACAO':
-        return <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-500/10 text-sky-400 border border-sky-500/30">Homologação</span>;
+        return <span className="px-2 py-0.5 rounded-full text-[10px] font-bold tone-info border">Homologação</span>;
       case 'DESENVOLVIMENTO':
-        return <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/10 text-amber-400 border border-amber-500/30">Desenvolvimento</span>;
+        return <span className="px-2 py-0.5 rounded-full text-[10px] font-bold tone-warning border">Desenvolvimento</span>;
       case 'CONFIGURACAO_PERFIL':
-        return <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[var(--dock-bg)] text-[var(--text-secondary)] border border-[var(--border-subtle)]">Perfil</span>;
+        return <span className="px-2 py-0.5 rounded-full text-[10px] font-bold tone-neutral border">Perfil</span>;
       case 'AGENDADO':
-        return <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">Agendado</span>;
+        return <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#E7F4F3] text-[#0F3D42] border border-[#CBE2DF]">Agendado</span>;
       default:
-        return <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[var(--dock-bg)] text-[var(--text-muted)] border border-[var(--border-subtle)]">Pendentes</span>;
+        return <span className="px-2 py-0.5 rounded-full text-[10px] font-bold tone-neutral border">Pendentes</span>;
     }
   };
 
   return (
-    <div className="sylva-glass bg-[var(--card-bg)] rounded-2xl border border-[var(--border-subtle)] shadow-2xs overflow-hidden flex flex-col">
+    <div className="bg-white rounded-[20px] border border-[#DCE7E5] shadow-[var(--shadow-sm)] overflow-hidden flex flex-col">
       <div className="overflow-x-auto scrollbar-thin">
         <table className="w-full text-left border-collapse text-xs">
           <thead>
-            <tr className="bg-[var(--dock-bg)] text-[var(--text-secondary)] text-[11px] font-semibold uppercase tracking-wider select-none border-b border-[var(--border-subtle)]">
+            <tr className="bg-[#F4F7F7] text-[#6C8285] text-[11px] font-semibold uppercase tracking-wider select-none border-b border-[#DCE7E5]">
               <th className="py-3.5 px-3.5">Origem Flex (V2)</th>
               <th className="py-3.5 px-3.5">Destino HTML5 (V3)</th>
               <th className="py-3.5 px-3.5 text-center">Status</th>
@@ -101,11 +101,11 @@ export function MigracaoTable({
               <th className="py-3.5 px-3.5 text-center w-16">Ações</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-[var(--border-subtle)] text-[var(--text-primary)]">
+          <tbody className="divide-y divide-[#E9F0EF] text-[#0F2022]">
             {paginatedItems.length === 0 ? (
               <tr>
-                <td colSpan={9} className="py-16 text-center text-[var(--text-muted)]">
-                  <Database size={32} className="mx-auto mb-2 opacity-35 text-[#CCF352]" />
+                <td colSpan={9} className="py-16 text-center text-[#6C8285]">
+                  <Database size={32} className="mx-auto mb-2 opacity-35 text-[#0F4C52]" />
                   <p className="text-xs font-semibold">Nenhuma demanda encontrada com os filtros atuais.</p>
                 </td>
               </tr>
@@ -119,16 +119,16 @@ export function MigracaoTable({
                 return (
                   <tr 
                     key={item.id || idx} 
-                    className="hover:bg-white/5 dark:hover:bg-white/[0.03] transition-colors group cursor-pointer"
+                    className="hover:bg-[#F7FAFA] transition-colors group cursor-pointer"
                     onClick={() => onSelectMigracao(item)}
                   >
                     {/* Doc Flex Origem */}
                     <td className="py-3 px-3.5 max-w-xs truncate">
                       <div className="flex items-center gap-2">
-                        <span className="font-mono text-[11px] font-bold text-amber-500 bg-[var(--dock-bg)] px-1.5 py-0.5 rounded border border-[var(--border-subtle)]">
+                        <span className="font-mono text-[11px] font-bold text-[#8E5409] bg-[#FDF4E6] px-1.5 py-0.5 rounded border border-[#F1D9B2]">
                           #{flexCod}
                         </span>
-                        <span className="font-semibold text-[var(--text-primary)] group-hover:text-[#CCF352] transition-colors truncate">
+                        <span className="font-semibold text-[#0F2022] group-hover:text-[#0F3D42] transition-colors truncate">
                           {flexNome}
                         </span>
                       </div>
@@ -138,15 +138,15 @@ export function MigracaoTable({
                     <td className="py-3 px-3.5 max-w-xs truncate">
                       {html5Cod ? (
                         <div className="flex items-center gap-2">
-                          <span className="font-mono text-[11px] font-bold text-[#CCF352] dark:text-[#CCF352] light:text-[#3f5205] bg-[#CCF352]/10 px-1.5 py-0.5 rounded border border-[#CCF352]/30">
+                          <span className="font-mono text-[11px] font-bold text-[#0F3D42] bg-[#E7F4F3] px-1.5 py-0.5 rounded border border-[#CBE2DF]">
                             #{html5Cod}
                           </span>
-                          <span className="text-[var(--text-secondary)] font-medium truncate">
+                          <span className="text-[#465B5E] font-medium truncate">
                             {html5Nome}
                           </span>
                         </div>
                       ) : (
-                        <span className="text-[var(--text-muted)] italic text-[11px]">
+                        <span className="text-[#6C8285] italic text-[11px]">
                           Em desenvolvimento
                         </span>
                       )}
@@ -158,27 +158,27 @@ export function MigracaoTable({
                     </td>
 
                     {/* Esforço */}
-                    <td className="py-3 px-3.5 text-center font-mono text-[11px] text-[var(--text-secondary)]">
+                    <td className="py-3 px-3.5 text-center font-mono text-[11px] text-[#465B5E]">
                       {item.complexidade || 'MEDIA'}
                     </td>
 
                     {/* LECOM */}
-                    <td className="py-3 px-3.5 font-mono text-[11px] text-[var(--text-primary)] whitespace-nowrap">
+                    <td className="py-3 px-3.5 font-mono text-[11px] text-[#0F2022] whitespace-nowrap">
                       {item.lecom || '—'}
                     </td>
 
                     {/* Responsável Dev */}
-                    <td className="py-3 px-3.5 text-[var(--text-secondary)] font-medium whitespace-nowrap">
+                    <td className="py-3 px-3.5 text-[#465B5E] font-medium whitespace-nowrap">
                       {item.responsavel_dev || item.responsavel || '—'}
                     </td>
 
                     {/* Previsão */}
-                    <td className="py-3 px-3.5 font-mono text-[11px] text-[var(--text-muted)] whitespace-nowrap">
+                    <td className="py-3 px-3.5 font-mono text-[11px] text-[#6C8285] whitespace-nowrap">
                       {formatDate(item.data_conclusao_prevista)}
                     </td>
 
                     {/* Produção */}
-                    <td className="py-3 px-3.5 font-mono text-[11px] text-[var(--text-muted)] whitespace-nowrap">
+                    <td className="py-3 px-3.5 font-mono text-[11px] text-[#6C8285] whitespace-nowrap">
                       {formatDate(item.data_conclusao_efetiva)}
                     </td>
 
@@ -189,7 +189,7 @@ export function MigracaoTable({
                           e.stopPropagation();
                           onSelectMigracao(item);
                         }}
-                        className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[#CCF352] hover:bg-white/5 transition-all cursor-pointer"
+                        className="p-1.5 rounded-lg text-[#6C8285] hover:text-[#0F3D42] hover:bg-[#E7F4F3] transition-all cursor-pointer"
                         title="Editar Demanda"
                       >
                         <Edit2 size={13} />
@@ -204,7 +204,7 @@ export function MigracaoTable({
       </div>
 
       {/* Paginação */}
-      <div className="p-3.5 border-t border-[var(--border-subtle)] bg-[var(--dock-bg)]/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-[var(--text-secondary)]">
+      <div className="p-3.5 border-t border-[#DCE7E5] bg-[#F4F7F7] flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-[#465B5E]">
         <div>
           Exibindo <b>{paginatedItems.length}</b> de <b>{filteredItems.length}</b> demandas
         </div>

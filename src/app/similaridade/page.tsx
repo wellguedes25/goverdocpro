@@ -704,9 +704,9 @@ export default function SimilaridadePage() {
   const paginatedData = filteredData.slice((currentPage - 1) * pageSize, currentPage * pageSize);
 
   const getScoreColor = (score: number) => {
-    if (score >= 80) return 'bg-rose-500/15 text-rose-600 dark:text-rose-400 border-rose-500/30';
-    if (score >= 50) return 'bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/30';
-    return 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/30';
+    if (score >= 80) return 'tone-danger border';
+    if (score >= 50) return 'tone-warning border';
+    return 'tone-success border';
   };
 
   return (
@@ -723,7 +723,7 @@ export default function SimilaridadePage() {
             <Badge 
               variant="outline" 
               suppressHydrationWarning
-              className="text-[10px] font-bold px-2.5 py-0.5 rounded-full border-[var(--lime)]/30 bg-[var(--lime)]/15 text-[var(--lime-dark)] dark:text-[var(--lime)]"
+              className="text-[10px] font-bold px-2.5 py-0.5 rounded-full border-[var(--lime)]/30 bg-[var(--lime)]/15 text-[#0F4C52]"
             >
               Motor {docVersion || 'V3'} • Schema {auditSchemaOwner}
             </Badge>
@@ -746,9 +746,9 @@ export default function SimilaridadePage() {
                 variant="outline"
                 size="sm"
                 onClick={() => setDdlModalOpen(true)}
-                className="gap-2 text-xs font-semibold rounded-full sylva-pill text-[var(--foreground)] hover:text-[var(--lime-dark)] dark:hover:text-[var(--lime)] shadow-xs cursor-pointer h-9 px-4"
+                className="gap-2 text-xs font-semibold rounded-full sylva-pill text-[var(--foreground)] hover:text-[#0F3D42] shadow-xs cursor-pointer h-9 px-4"
               >
-                <Database className="w-3.5 h-3.5 text-[var(--lime-dark)] dark:text-[var(--lime)]" />
+                <Database className="w-3.5 h-3.5 text-[#0F4C52]" />
                 <span>Script DDL</span>
               </Button>
 
@@ -757,9 +757,9 @@ export default function SimilaridadePage() {
                 size="sm"
                 onClick={handleExportExcel}
                 disabled={!hasSearched || loading || filteredData.length === 0}
-                className="gap-2 text-xs font-semibold rounded-full sylva-pill text-[var(--foreground)] hover:text-[var(--lime-dark)] dark:hover:text-[var(--lime)] shadow-xs cursor-pointer h-9 px-4 disabled:opacity-40"
+                className="gap-2 text-xs font-semibold rounded-full sylva-pill text-[var(--foreground)] hover:text-[#0F3D42] shadow-xs cursor-pointer h-9 px-4 disabled:opacity-40"
               >
-                <Download className="w-3.5 h-3.5 text-[var(--lime-dark)] dark:text-[var(--lime)]" />
+                <Download className="w-3.5 h-3.5 text-[#0F4C52]" />
                 <span>Exportar Excel</span>
               </Button>
 
@@ -767,7 +767,7 @@ export default function SimilaridadePage() {
                 size="sm"
                 onClick={handleRunAuditScript}
                 disabled={isRunningScript}
-                className="gap-2 text-xs font-bold rounded-full bg-[var(--lime)] text-[var(--lime-ink)] hover:brightness-105 shadow-[0_4px_14px_rgba(204,243,82,0.25)] cursor-pointer h-9 px-4 disabled:opacity-40"
+                className="gap-2 text-xs font-bold rounded-full bg-[var(--lime)] text-[var(--lime-ink)] hover:brightness-105 shadow-xs cursor-pointer h-9 px-4 disabled:opacity-40"
               >
                 <Play className={`w-3.5 h-3.5 ${isRunningScript ? 'animate-spin' : ''}`} />
                 <span>{isRunningScript ? 'Auditando...' : 'Rodar Auditoria NLP'}</span>
@@ -787,8 +787,8 @@ export default function SimilaridadePage() {
         />
       </div>
 
-      {/* Navigation Tabs Pill Style Sylva Dock */}
-      <div className="sylva-dock p-1 inline-flex items-center gap-1.5 self-start">
+      {/* Navigation Tabs Pill Style */}
+      <div className="bg-white border border-[#DCE7E5] rounded-2xl p-1 inline-flex items-center gap-1.5 self-start shadow-2xs">
         <button
           onClick={() => setActiveTab('consulta')}
           className={`px-4 py-2 rounded-xl text-xs font-semibold transition-all flex items-center gap-2 cursor-pointer ${
@@ -821,7 +821,7 @@ export default function SimilaridadePage() {
             {hospitals.length > 0 && (
               <div className="w-44 space-y-1.5">
                 <label className="text-[11px] font-semibold text-[var(--foreground-secondary)] flex items-center gap-1.5">
-                  <Building2 size={13} className="text-[var(--lime-dark)] dark:text-[var(--lime)]" /> Empresa / Unidade
+                  <Building2 size={13} className="text-[#0F4C52]" /> Empresa / Unidade
                 </label>
                 <select
                   className="w-full bg-[var(--canvas-bg)] border border-[var(--border-subtle)] rounded-xl px-3 py-2 text-xs font-medium text-[var(--foreground)] outline-none focus:border-[var(--lime)] transition-all shadow-xs"
@@ -839,7 +839,7 @@ export default function SimilaridadePage() {
             {/* Documento (Selector) */}
             <div className="flex-1 min-w-[260px] space-y-1.5">
               <label className="text-[11px] font-semibold text-[var(--foreground-secondary)] flex items-center gap-1.5">
-                <ClipboardList size={13} className="text-[var(--lime-dark)] dark:text-[var(--lime)]" /> Documento Alvo *
+                <ClipboardList size={13} className="text-[#0F4C52]" /> Documento Alvo *
               </label>
               <select
                 className={`w-full bg-[var(--canvas-bg)] border rounded-xl px-3 py-2 text-xs font-medium text-[var(--foreground)] outline-none transition-all shadow-xs focus:border-[var(--lime)] ${!filters.documento && hasSearched ? 'border-rose-400' : 'border-[var(--border-subtle)]'}`}
@@ -859,7 +859,7 @@ export default function SimilaridadePage() {
             {/* Identificador (Selector Dependente) */}
             <div className="flex-1 min-w-[220px] space-y-1.5">
               <label className="text-[11px] font-semibold text-[var(--foreground-secondary)] flex items-center gap-1.5">
-                <Split size={13} className="text-[var(--lime-dark)] dark:text-[var(--lime)]" /> Campo / Identificador *
+                <Split size={13} className="text-[#0F4C52]" /> Campo / Identificador *
               </label>
               <select
                 className={`w-full bg-[var(--canvas-bg)] border rounded-xl px-3 py-2 text-xs font-medium text-[var(--foreground)] outline-none transition-all shadow-xs focus:border-[var(--lime)] ${!filters.campo && hasSearched ? 'border-rose-400' : 'border-[var(--border-subtle)]'}`}
@@ -932,7 +932,7 @@ export default function SimilaridadePage() {
             <Button
               onClick={() => handleSearch(undefined, true)}
               disabled={loading}
-              className="h-9 px-5 bg-[var(--lime)] text-[var(--lime-ink)] hover:brightness-105 rounded-xl text-xs font-bold gap-2 shadow-[0_4px_14px_rgba(204,243,82,0.25)] cursor-pointer disabled:opacity-50"
+              className="h-9 px-5 bg-[var(--lime)] text-[var(--lime-ink)] hover:brightness-105 rounded-xl text-xs font-bold gap-2 shadow-xs cursor-pointer disabled:opacity-50"
             >
               {loading ? <Loader2 size={15} className="animate-spin" /> : <SearchCode size={15} />}
               <span>Consultar</span>
@@ -943,7 +943,7 @@ export default function SimilaridadePage() {
             <div className="flex flex-wrap items-center justify-between gap-2 pt-2.5 border-t border-[var(--border-subtle)]/60 text-[11px] text-[var(--muted)]">
               <div className="inline-flex flex-wrap items-center gap-2">
                 <span className="sylva-pill inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[10px] font-semibold text-[var(--foreground-secondary)]">
-                  <RefreshCw size={10} className="text-[var(--lime-dark)] dark:text-[var(--lime)]" />
+                  <RefreshCw size={10} className="text-[#0F4C52]" />
                   <span>
                     Em cache •{' '}
                     {new Date(cachedAt).toLocaleTimeString('pt-BR', {
@@ -960,7 +960,7 @@ export default function SimilaridadePage() {
                 type="button"
                 onClick={() => handleSearch(undefined, true)}
                 title="Reconsultar no Oracle"
-                className="inline-flex cursor-pointer items-center gap-1 font-semibold text-[var(--lime-dark)] dark:text-[var(--lime)] hover:underline"
+                className="inline-flex cursor-pointer items-center gap-1 font-semibold text-[#0F4C52] hover:underline"
               >
                 <RefreshCw size={11} />
                 <span>Atualizar do Oracle</span>
@@ -993,7 +993,7 @@ export default function SimilaridadePage() {
         {/* Estado Inicial ou Carregando */}
         {!hasSearched ? (
           <div className="flex-1 flex flex-col items-center justify-center py-20 border border-dashed border-[var(--border-subtle)] rounded-2xl bg-[var(--card-bg)]/40 shadow-xs">
-            <div className="w-16 h-16 rounded-2xl bg-[var(--lime)]/15 text-[var(--lime-dark)] dark:text-[var(--lime)] border border-[var(--lime)]/30 flex items-center justify-center mb-4">
+            <div className="w-16 h-16 rounded-2xl bg-[var(--lime)]/15 text-[#0F4C52] border border-[var(--lime)]/30 flex items-center justify-center mb-4">
               <ScanEye size={32} />
             </div>
             <h3 className="text-base font-bold text-[var(--foreground)] tracking-tight mb-1.5">Pronto para Iniciar a Auditoria</h3>
@@ -1055,7 +1055,7 @@ export default function SimilaridadePage() {
               >
                 <div className="flex justify-between items-start z-10">
                   <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--foreground-secondary)]">Dataset Total</p>
-                  <div className="p-2.5 bg-[var(--card-bg)]/80 text-[var(--lime-dark)] dark:text-[var(--lime)] border border-[var(--border-subtle)] rounded-xl shadow-xs">
+                  <div className="p-2.5 bg-[var(--card-bg)]/80 text-[#0F4C52] border border-[var(--border-subtle)] rounded-xl shadow-xs">
                     <ClipboardList size={18} strokeWidth={2.2} />
                   </div>
                 </div>
@@ -1116,14 +1116,14 @@ export default function SimilaridadePage() {
               <div className="sylva-glass bg-[var(--card-bg)]/80 border border-[var(--border-subtle)] rounded-2xl p-5 shadow-xs hover:-translate-y-0.5 transition-all relative overflow-hidden flex flex-col justify-between min-h-[145px]">
                 <div className="flex justify-between items-start z-10">
                   <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--foreground-secondary)]">Seleção Ativa</p>
-                  <div className="p-2.5 bg-[var(--lime)]/15 text-[var(--lime-dark)] dark:text-[var(--lime)] border border-[var(--lime)]/30 rounded-xl shadow-xs">
+                  <div className="p-2.5 bg-[var(--lime)]/15 text-[#0F4C52] border border-[var(--lime)]/30 rounded-xl shadow-xs">
                     <ShieldCheck size={18} strokeWidth={2.2} />
                   </div>
                 </div>
                 <div className="z-10 mt-4">
                   <h3 className="text-2xl font-bold text-[var(--foreground)] tracking-tight font-mono">{filteredData.length}</h3>
                   <p className="text-[11px] font-medium text-[var(--muted)] mt-1 flex items-center gap-1.5">
-                    <Filter size={11} className="text-[var(--lime-dark)] dark:text-[var(--lime)]" /> Volume após filtros em cascata
+                    <Filter size={11} className="text-[#0F4C52]" /> Volume após filtros em cascata
                   </p>
                 </div>
               </div>
@@ -1134,7 +1134,7 @@ export default function SimilaridadePage() {
               <div className="flex justify-between items-center mb-6 relative z-10">
                 <div>
                   <h4 className="text-base font-bold text-[var(--foreground)] tracking-tight flex items-center gap-2.5">
-                    <ChartIcon size={20} className="text-[var(--lime-dark)] dark:text-[var(--lime)]" /> 
+                    <ChartIcon size={20} className="text-[#0F4C52]" /> 
                     Top 10 Prestadores por Volume
                   </h4>
                   <div className="flex items-center gap-2 mt-1">
@@ -1146,7 +1146,7 @@ export default function SimilaridadePage() {
                 {selectedPrestadores.length > 0 && (
                   <button
                     onClick={() => setSelectedPrestadores([])}
-                    className="px-3.5 py-1.5 sylva-pill text-xs font-semibold flex items-center gap-2 transition-all cursor-pointer group/reset text-[var(--foreground)] hover:text-[var(--lime-dark)] dark:hover:text-[var(--lime)]"
+                    className="px-3.5 py-1.5 sylva-pill text-xs font-semibold flex items-center gap-2 transition-all cursor-pointer group/reset text-[var(--foreground)] hover:text-[#0F3D42]"
                   >
                     <RefreshCw size={13} className="group-hover/reset:rotate-180 transition-transform duration-500" /> 
                     Limpar Seleção ({selectedPrestadores.length})
@@ -1212,7 +1212,7 @@ export default function SimilaridadePage() {
                                       <div className="w-12 h-1.5 bg-[var(--border-subtle)] rounded-full overflow-hidden">
                                         <div className="h-full bg-[var(--lime)]" style={{ width: `${data.percentage}%` }}></div>
                                       </div>
-                                      <p className="text-[var(--lime-dark)] dark:text-[var(--lime)] text-base font-bold font-mono">{data.percentage}%</p>
+                                      <p className="text-[#0F4C52] text-base font-bold font-mono">{data.percentage}%</p>
                                     </div>
                                 </div>
                               </div>
@@ -1244,7 +1244,7 @@ export default function SimilaridadePage() {
                         return (
                           <Cell
                             key={`cell-${index}`}
-                            fill={isSelected ? '#CCF352' : (index === 0 ? '#f43f5e' : index < 3 ? '#f59e0b' : '#10b981')}
+                            fill={isSelected ? '#0F3D42' : (index === 0 ? '#C83E3B' : index < 3 ? '#C87D1A' : '#0F8B6D')}
                             className="transition-all duration-300 hover:opacity-80"
                           />
                         );
@@ -1259,7 +1259,7 @@ export default function SimilaridadePage() {
             <div className="sylva-card rounded-2xl p-5 border border-[var(--border-subtle)] border-l-4 border-l-[var(--lime)] shadow-xs relative overflow-visible">
               <div className="flex flex-col lg:flex-row items-end gap-5 relative z-10">
                 <div className="flex items-center gap-3 pr-5 border-r border-[var(--border-subtle)]">
-                  <div className="p-2.5 bg-[var(--lime)]/15 text-[var(--lime-dark)] dark:text-[var(--lime)] border border-[var(--lime)]/30 rounded-xl">
+                  <div className="p-2.5 bg-[var(--lime)]/15 text-[#0F4C52] border border-[var(--lime)]/30 rounded-xl">
                     <ListFilter size={18} />
                   </div>
                   <div>
@@ -1271,10 +1271,10 @@ export default function SimilaridadePage() {
                 {/* Atendimento */}
                 <div className="flex-1 w-full lg:w-48 space-y-1.5">
                   <label className="text-[11px] font-semibold text-[var(--foreground-secondary)] flex items-center gap-1.5">
-                    <Search size={12} className="text-[var(--lime-dark)] dark:text-[var(--lime)]" /> Atendimento
+                    <Search size={12} className="text-[#0F4C52]" /> Atendimento
                   </label>
                   <div className="relative group">
-                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--muted)] group-focus-within:text-[var(--lime-dark)] dark:group-focus-within:text-[var(--lime)] transition-colors" size={14} />
+                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--muted)] group-focus-within:text-[#0F3D42] transition-colors" size={14} />
                     <input
                       type="text"
                       placeholder="Filtrar atendimento..."
@@ -1343,7 +1343,7 @@ export default function SimilaridadePage() {
                           <div className="flex flex-col items-center gap-4">
                             <div className="relative">
                               <div className="w-14 h-14 border-4 border-[var(--border-subtle)] border-t-[var(--lime)] rounded-full animate-spin"></div>
-                              <ScanEye className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 text-[var(--lime-dark)] dark:text-[var(--lime)]" size={22} />
+                              <ScanEye className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 text-[#0F4C52]" size={22} />
                             </div>
                             <div className="space-y-1">
                               <span className="text-xs font-bold uppercase tracking-widest text-[var(--foreground)] block">Processando Similaridade</span>
@@ -1360,14 +1360,14 @@ export default function SimilaridadePage() {
                             <td className="px-4 py-3.5 text-xs font-bold text-center text-[var(--foreground)] font-mono">{getVal(row, 'ATENDIMENTO')}</td>
                             <td className="px-4 py-3.5">
                               <div className="flex items-center gap-3">
-                                <div className="w-9 h-9 bg-[var(--lime)]/15 text-[var(--lime-dark)] dark:text-[var(--lime)] border border-[var(--lime)]/30 rounded-xl flex items-center justify-center shrink-0">
+                                <div className="w-9 h-9 bg-[var(--lime)]/15 text-[#0F4C52] border border-[var(--lime)]/30 rounded-xl flex items-center justify-center shrink-0">
                                   <FileText size={16} />
                                 </div>
                                 <div className="flex flex-col">
                                   <span className="text-xs font-semibold text-[var(--foreground)] leading-tight mb-1">{getVal(row, 'NOME_DOCUMENTO')}</span>
                                   <div className="flex items-center gap-1.5">
                                     <span className="text-[10px] font-semibold text-[var(--muted)] bg-[var(--canvas-bg)] border border-[var(--border-subtle)] px-2 py-0.5 rounded-md font-mono">ID: {getVal(row, 'DOCUMENTO')}</span>
-                                    <span className="text-[10px] font-semibold text-[var(--lime-dark)] dark:text-[var(--lime)] bg-[var(--lime)]/10 px-2 py-0.5 rounded-md font-mono">{getVal(row, 'IDENTIFICADOR')}</span>
+                                    <span className="text-[10px] font-semibold text-[#0F4C52] bg-[var(--lime)]/10 px-2 py-0.5 rounded-md font-mono">{getVal(row, 'IDENTIFICADOR')}</span>
                                   </div>
                                 </div>
                               </div>
@@ -1392,7 +1392,7 @@ export default function SimilaridadePage() {
                               </div>
                             </td>
                             <td className="px-4 py-3.5 text-center">
-                               <div className="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-[var(--canvas-bg)] border border-[var(--border-subtle)] text-[var(--foreground-secondary)] group-hover/tr:border-[var(--lime)] group-hover/tr:text-[var(--lime-dark)] dark:group-hover/tr:text-[var(--lime)] transition-all" title={getVal(row, 'PRESTADOR')}>
+                               <div className="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-[var(--canvas-bg)] border border-[var(--border-subtle)] text-[var(--foreground-secondary)] group-hover/tr:border-[var(--lime)] group-hover/tr:text-[#0F3D42] transition-all" title={getVal(row, 'PRESTADOR')}>
                                  <User size={16} />
                                </div>
                                <p className="text-[10px] font-bold text-[var(--foreground-secondary)] mt-1 font-mono">{getVal(row, 'PRESTADOR')}</p>
@@ -1523,12 +1523,12 @@ export default function SimilaridadePage() {
         {/* Drawer de Comparação Slide-over Side-by-Side Sylva */}
         {comparingDoc && (
           <div className="fixed inset-0 z-[100] flex justify-end">
-            <div className="absolute inset-0 bg-black/60 backdrop-blur-sm transition-opacity" onClick={() => setComparingDoc(null)}></div>
+            <div className="absolute inset-0 bg-[#0B2E33]/45 backdrop-blur-xs transition-opacity" onClick={() => setComparingDoc(null)}></div>
             
             <div className="relative w-full max-w-6xl bg-[var(--canvas-bg)] h-full shadow-2xl border-l border-[var(--border-subtle)] flex flex-col animate-in slide-in-from-right duration-500 ease-out">
               <header className="px-6 py-5 border-b border-[var(--border-subtle)] flex items-center justify-between bg-[var(--card-bg)]/80 backdrop-blur-md">
                 <div className="flex items-center gap-3.5">
-                  <div className="p-2.5 bg-[var(--lime)]/15 text-[var(--lime-dark)] dark:text-[var(--lime)] border border-[var(--lime)]/30 rounded-xl">
+                  <div className="p-2.5 bg-[var(--lime)]/15 text-[#0F4C52] border border-[var(--lime)]/30 rounded-xl">
                     <ScanEye size={22} />
                   </div>
                   <div>
@@ -1536,7 +1536,7 @@ export default function SimilaridadePage() {
                       Auditoria NLP Lado a Lado
                     </h2>
                     <p className="text-xs text-[var(--muted)] font-medium mt-0.5">
-                      Doc: {getVal(comparingDoc, 'DOCUMENTO')} | <b className="text-[var(--lime-dark)] dark:text-[var(--lime)]">{(Number(getVal(comparingDoc, 'SCORE')) || 0).toFixed(1)}% SIMILAR</b>
+                      Doc: {getVal(comparingDoc, 'DOCUMENTO')} | <b className="text-[#0F4C52]">{(Number(getVal(comparingDoc, 'SCORE')) || 0).toFixed(1)}% SIMILAR</b>
                     </p>
                   </div>
                 </div>
@@ -1588,7 +1588,7 @@ export default function SimilaridadePage() {
                 </div>
 
                 {/* Divisor Visual central para telas grandes */}
-                <div className="hidden md:flex absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-[var(--dock-bg)] border border-[var(--border-subtle)] p-2.5 rounded-xl shadow-md z-10 text-[var(--lime-dark)] dark:text-[var(--lime)]">
+                <div className="hidden md:flex absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-[var(--dock-bg)] border border-[var(--border-subtle)] p-2.5 rounded-xl shadow-md z-10 text-[#0F4C52]">
                   <Split size={18} strokeWidth={2.5} />
                 </div>
 
@@ -1596,7 +1596,7 @@ export default function SimilaridadePage() {
                 <div className="flex-1 flex flex-col h-1/2 md:h-full bg-[var(--canvas-bg)]">
                   <div className="px-6 py-4 border-b border-[var(--border-subtle)] bg-[var(--card-bg)] flex items-center justify-between">
                     <div className="flex flex-col">
-                      <span className="text-xs font-bold text-[var(--lime-dark)] dark:text-[var(--lime)]">Documento Atual (Auditoria)</span>
+                      <span className="text-xs font-bold text-[#0F4C52]">Documento Atual (Auditoria)</span>
                       {comparisonTexts?.dataAtual && (
                         <span className="text-[11px] font-medium text-[var(--muted)] mt-0.5 flex items-center gap-2">
                           <span>{comparisonTexts.dataAtual} {comparisonTexts.cdAtual && `| DOC: ${comparisonTexts.cdAtual}`}</span>
@@ -1639,17 +1639,17 @@ export default function SimilaridadePage() {
               <footer className="px-6 py-4 bg-[var(--dock-bg)] border-t border-[var(--border-subtle)] flex items-center justify-between">
                 <div className="flex items-center gap-6">
                   <div className="flex items-center gap-2">
-                    <Building2 size={14} className="text-[var(--lime-dark)] dark:text-[var(--lime)]" />
+                    <Building2 size={14} className="text-[#0F4C52]" />
                     <span className="text-xs font-semibold text-[var(--foreground)]">{getVal(comparingDoc, 'LEITO')} | {getVal(comparingDoc, 'UNIDADE')}</span>
                   </div>
                   <div className="flex items-center gap-2">
-                    <Stethoscope size={14} className="text-[var(--lime-dark)] dark:text-[var(--lime)]" />
+                    <Stethoscope size={14} className="text-[#0F4C52]" />
                     <span className="text-xs font-semibold text-[var(--foreground)]">{getVal(comparingDoc, 'PRESTADOR')}</span>
                   </div>
                 </div>
                 <button
                   onClick={() => window.print()}
-                  className="flex items-center gap-2 px-5 py-2 bg-[var(--lime)] text-[var(--lime-ink)] font-bold rounded-xl text-xs transition-all cursor-pointer shadow-[0_4px_14px_rgba(204,243,82,0.25)] hover:brightness-105"
+                  className="flex items-center gap-2 px-5 py-2 bg-[var(--lime)] text-[var(--lime-ink)] font-bold rounded-xl text-xs transition-all cursor-pointer shadow-xs hover:brightness-105"
                 >
                   <Printer size={15} /> Imprimir Laudo
                 </button>
@@ -1661,11 +1661,11 @@ export default function SimilaridadePage() {
 
       {/* Modal de Acompanhamento do Script Python */}
       {scriptModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm animate-in fade-in duration-200">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0B2E33]/45 backdrop-blur-xs animate-in fade-in duration-200">
           <div className="sylva-card bg-[var(--dock-bg)] border border-[var(--border-subtle)] rounded-2xl w-full max-w-3xl overflow-hidden shadow-2xl flex flex-col max-h-[85vh]">
             <header className="px-6 py-4 border-b border-[var(--border-subtle)] flex items-center justify-between bg-[var(--card-bg)]">
               <div className="flex items-center gap-3">
-                <div className="p-2 bg-[var(--lime)]/15 text-[var(--lime-dark)] dark:text-[var(--lime)] border border-[var(--lime)]/30 rounded-xl">
+                <div className="p-2 bg-[var(--lime)]/15 text-[#0F4C52] border border-[var(--lime)]/30 rounded-xl">
                   <Play size={18} className={isRunningScript ? "animate-spin" : ""} />
                 </div>
                 <div>
@@ -1705,7 +1705,7 @@ export default function SimilaridadePage() {
                     <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--muted)]">
                       Gravados no Oracle
                     </p>
-                    <p className="mt-0.5 font-mono text-base font-bold text-[var(--lime-dark)] dark:text-[var(--lime)]">
+                    <p className="mt-0.5 font-mono text-base font-bold text-[#0F4C52]">
                       {scriptStats.inserted.toLocaleString('pt-BR')}
                       {scriptStats.totalPairs > 0 ? ` / ${scriptStats.totalPairs.toLocaleString('pt-BR')}` : ''}
                     </p>
@@ -1743,7 +1743,7 @@ export default function SimilaridadePage() {
                     <div className="space-y-1.5">
                       <div className="flex items-center justify-between text-[11px]">
                         <span className="font-semibold text-[var(--foreground-secondary)]">{stageLabel}</span>
-                        <span className="font-mono font-bold text-[var(--lime-dark)] dark:text-[var(--lime)]">
+                        <span className="font-mono font-bold text-[#0F4C52]">
                           {pct}%
                         </span>
                       </div>
@@ -1759,14 +1759,14 @@ export default function SimilaridadePage() {
               </div>
             )}
 
-            <div className="p-6 bg-black/60 font-mono text-xs text-[var(--foreground)] overflow-y-auto flex-1 space-y-1 scrollbar-thin">
+            <div className="p-6 bg-[#09181A] font-mono text-xs text-slate-200 overflow-y-auto flex-1 space-y-1 scrollbar-thin">
               {scriptLogs.map((log, i) => (
-                <div key={i} className={log.includes('[ERRO') || log.includes('[ERROR]') ? 'text-rose-400' : log.includes('[SUCCESS]') || log.includes('[SUCESSO]') || log.includes('[FINISH]') ? 'text-[var(--lime)] font-bold' : log.includes('[VOLUME]') ? 'text-sky-300 font-semibold' : log.includes('[PROGRESS]') ? 'text-emerald-300' : log.includes('[AVISO]') || log.includes('[DICA]') ? 'text-amber-300' : 'text-slate-300'}>
+                <div key={i} className={log.includes('[ERRO') || log.includes('[ERROR]') ? 'text-rose-400' : log.includes('[SUCCESS]') || log.includes('[SUCESSO]') || log.includes('[FINISH]') ? 'text-[#6EE7B7] font-bold' : log.includes('[VOLUME]') ? 'text-sky-300 font-semibold' : log.includes('[PROGRESS]') ? 'text-emerald-300' : log.includes('[AVISO]') || log.includes('[DICA]') ? 'text-amber-300' : 'text-slate-300'}>
                   {log}
                 </div>
               ))}
               {isRunningScript && (
-                <div className="flex items-center gap-2 text-[var(--lime)] pt-2 animate-pulse">
+                <div className="flex items-center gap-2 text-[#5EEAD4] pt-2 animate-pulse">
                   <Loader2 size={14} className="animate-spin" />
                   <span>Processando registros clínicos via Oracle...</span>
                 </div>

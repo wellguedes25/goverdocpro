@@ -11,112 +11,110 @@ interface MigracaoKpisProps {
 export function MigracaoKpis({ kpis }: MigracaoKpisProps) {
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-      
-      {/* 1. Hero Card: Progresso Geral da Migração (Olive Tint com Neon Lime) */}
-      <div className="sylva-card-olive text-[var(--tint-olive-fg)] rounded-2xl p-5 flex flex-col justify-between transition-all">
+      {/* 1. Progresso Geral da Migração */}
+      <div className="bg-white border border-[#DCE7E5] shadow-[var(--shadow-sm)] rounded-[20px] p-5 flex flex-col justify-between transition-all">
         <div className="flex items-center justify-between text-xs font-semibold mb-2">
-          <span className="uppercase tracking-wider text-[11px] opacity-80">Progresso de Migração</span>
-          <div className="p-2 rounded-xl bg-[var(--tint-olive-btn)] text-[var(--accent-ink)] border border-[var(--tint-olive-border)]">
+          <span className="uppercase tracking-wider text-[11px] text-[#6C8285]">Progresso de Migração</span>
+          <div className="p-2 rounded-xl bg-[#E7F4F3] text-[#0F3D42] border border-[#CBE2DF]">
             <ArrowLeftRight size={17} />
           </div>
         </div>
         <div>
           <div className="flex items-baseline gap-2">
-            <span className="text-3xl font-extrabold font-mono tabular-nums tracking-tight my-1 text-[var(--tint-olive-fg)]">
+            <span className="text-3xl font-extrabold font-mono tabular-nums tracking-tight my-1 text-[#0F2022]">
               {kpis.percentualConcluido}%
             </span>
-            <span className="text-xs font-bold text-[var(--accent-ink)]">concluído</span>
+            <span className="text-xs font-bold text-[#0F4C52]">concluído</span>
           </div>
-          <p className="text-[11px] text-[var(--tint-olive-muted)] mt-1 font-medium">
+          <p className="text-[11px] text-[#465B5E] mt-1 font-medium">
             <strong className="font-mono">{kpis.totalMigrados}</strong> de <strong className="font-mono">{kpis.totalFlex}</strong> modelos Flex migrados
           </p>
         </div>
-        <div className="w-full h-1.5 bg-black/15 dark:bg-white/10 rounded-full overflow-hidden mt-4">
-          <div 
-            className="h-full bg-[#CCF352] rounded-full transition-all duration-500 shadow-[0_0_8px_rgba(204,243,82,0.6)]" 
-            style={{ width: `${Math.max(Math.min(kpis.percentualConcluido, 100), kpis.totalMigrados > 0 ? 3 : 0)}%` }} 
+        <div className="w-full h-1.5 bg-[#EFF4F4] rounded-full overflow-hidden mt-4">
+          <div
+            className="h-full bg-[#0F3D42] rounded-full transition-all duration-500"
+            style={{ width: `${Math.max(Math.min(kpis.percentualConcluido, 100), kpis.totalMigrados > 0 ? 3 : 0)}%` }}
           />
         </div>
       </div>
 
-      {/* 2. Em Andamento (Mocha Tint) */}
-      <div className="sylva-card-mocha text-[var(--tint-mocha-fg)] rounded-2xl p-5 flex flex-col justify-between transition-all">
+      {/* 2. Em Andamento */}
+      <div className="bg-white border border-[#DCE7E5] shadow-[var(--shadow-sm)] rounded-[20px] p-5 flex flex-col justify-between transition-all">
         <div className="flex items-center justify-between text-xs font-semibold mb-2">
-          <span className="uppercase tracking-wider text-[11px] opacity-80">Desenvolvimento & Testes</span>
-          <div className="p-2 rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/25">
+          <span className="uppercase tracking-wider text-[11px] text-[#6C8285]">Desenvolvimento &amp; Testes</span>
+          <div className="p-2 rounded-xl bg-[#FDF4E6] text-[#8E5409] border border-[#F1D9B2]">
             <Clock size={17} />
           </div>
         </div>
         <div>
-          <div className="text-3xl font-extrabold font-mono tabular-nums tracking-tight my-1 text-[var(--tint-mocha-fg)]">
+          <div className="text-3xl font-extrabold font-mono tabular-nums tracking-tight my-1 text-[#0F2022]">
             {kpis.totalEmAndamento + kpis.totalHomologacao}
           </div>
-          <p className="text-[11px] text-[var(--tint-mocha-muted)] mt-1 font-medium flex items-center gap-2">
+          <p className="text-[11px] text-[#465B5E] mt-1 font-medium flex items-center gap-2">
             <span>Dev: <strong className="font-mono">{kpis.totalEmAndamento}</strong></span>
             <span>•</span>
             <span>Homologação: <strong className="font-mono">{kpis.totalHomologacao}</strong></span>
           </p>
         </div>
-        <div className="w-full h-1.5 bg-black/15 dark:bg-white/10 rounded-full overflow-hidden mt-4">
-          <div className="h-full bg-amber-500 rounded-full w-2/3 shadow-[0_0_8px_rgba(245,158,11,0.5)]" />
+        <div className="w-full h-1.5 bg-[#EFF4F4] rounded-full overflow-hidden mt-4">
+          <div className="h-full bg-[#C87D1A] rounded-full w-2/3" />
         </div>
       </div>
 
-      {/* 3. Fila Pendente (Slate Tint) */}
-      <div className="sylva-card-slate text-[var(--tint-slate-fg)] rounded-2xl p-5 flex flex-col justify-between transition-all">
+      {/* 3. Fila Pendente */}
+      <div className="bg-white border border-[#DCE7E5] shadow-[var(--shadow-sm)] rounded-[20px] p-5 flex flex-col justify-between transition-all">
         <div className="flex items-center justify-between text-xs font-semibold mb-2">
-          <span className="uppercase tracking-wider text-[11px] opacity-80">Fila Pendente (Backlog Flex)</span>
-          <div className="p-2 rounded-xl bg-black/5 dark:bg-white/10 text-[var(--tint-slate-fg)] border border-[var(--tint-slate-border)]">
+          <span className="uppercase tracking-wider text-[11px] text-[#6C8285]">Fila Pendente (Backlog Flex)</span>
+          <div className="p-2 rounded-xl bg-[#E8F3F5] text-[#13535B] border border-[#C4DFE3]">
             <Layers size={17} />
           </div>
         </div>
         <div>
-          <div className="text-3xl font-extrabold font-mono tabular-nums tracking-tight my-1 text-[var(--tint-slate-fg)]">
+          <div className="text-3xl font-extrabold font-mono tabular-nums tracking-tight my-1 text-[#0F2022]">
             {kpis.totalPlanejados + kpis.totalNaoIniciados}
           </div>
-          <p className="text-[11px] text-[var(--tint-slate-muted)] mt-1 font-medium flex items-center gap-2">
+          <p className="text-[11px] text-[#465B5E] mt-1 font-medium flex items-center gap-2">
             <span>Planejados: <strong className="font-mono">{kpis.totalPlanejados}</strong></span>
             <span>•</span>
             <span>A Iniciar: <strong className="font-mono">{kpis.totalNaoIniciados}</strong></span>
           </p>
         </div>
-        <div className="w-full h-1.5 bg-black/15 dark:bg-white/10 rounded-full overflow-hidden mt-4">
-          <div className="h-full bg-sky-400 rounded-full w-1/2 shadow-[0_0_8px_rgba(56,189,248,0.5)]" />
+        <div className="w-full h-1.5 bg-[#EFF4F4] rounded-full overflow-hidden mt-4">
+          <div className="h-full bg-[#1D6E76] rounded-full w-1/2" />
         </div>
       </div>
 
-      {/* 4. Inventário Geral por Tecnologia (Sylva Frosted Glass) */}
-      <div className="sylva-glass border border-[var(--border-subtle)] rounded-2xl p-5 flex flex-col justify-between transition-all">
-        <div className="flex items-center justify-between text-xs text-[var(--text-secondary)] font-semibold mb-2">
-          <span className="uppercase tracking-wider text-[11px]">Inventário do Catálogo</span>
-          <div className="p-2 rounded-xl bg-[var(--accent)] text-[var(--accent-ink)] border border-[var(--tint-olive-border)]">
+      {/* 4. Inventário Geral por Tecnologia */}
+      <div className="bg-white border border-[#DCE7E5] shadow-[var(--shadow-sm)] rounded-[20px] p-5 flex flex-col justify-between transition-all">
+        <div className="flex items-center justify-between text-xs font-semibold mb-2">
+          <span className="uppercase tracking-wider text-[11px] text-[#6C8285]">Inventário do Catálogo</span>
+          <div className="p-2 rounded-xl bg-[#E7F6F1] text-[#0B6A52] border border-[#BEE4D8]">
             <FileText size={17} />
           </div>
         </div>
         <div>
           <div className="flex items-baseline gap-4 my-1">
             <div>
-              <span className="text-3xl font-extrabold font-mono tabular-nums text-[var(--accent-ink)]">{kpis.totalHtml5}</span>
-              <span className="text-[10px] text-[var(--text-muted)] uppercase font-semibold block">V3 (HTML5)</span>
+              <span className="text-3xl font-extrabold font-mono tabular-nums text-[#0F4C52]">{kpis.totalHtml5}</span>
+              <span className="text-[10px] text-[#6C8285] uppercase font-semibold block">V3 (HTML5)</span>
             </div>
-            <div className="text-xl font-light text-[var(--text-muted)]">/</div>
+            <div className="text-xl font-light text-[#B6C5C7]">/</div>
             <div>
-              <span className="text-3xl font-extrabold font-mono tabular-nums text-amber-600 dark:text-amber-400">{kpis.totalFlex}</span>
-              <span className="text-[10px] text-[var(--text-muted)] uppercase font-semibold block">V2 (Flex)</span>
+              <span className="text-3xl font-extrabold font-mono tabular-nums text-[#C87D1A]">{kpis.totalFlex}</span>
+              <span className="text-[10px] text-[#6C8285] uppercase font-semibold block">V2 (Flex)</span>
             </div>
           </div>
-          <p className="text-[11px] text-[var(--text-secondary)] mt-1 font-medium">
+          <p className="text-[11px] text-[#465B5E] mt-1 font-medium">
             Total mapeado no prontuário eletrônico
           </p>
         </div>
-        <div className="w-full h-1.5 bg-black/10 dark:bg-white/10 rounded-full overflow-hidden mt-4">
-          <div 
-            className="h-full bg-gradient-to-r from-[#CCF352] to-amber-500 rounded-full" 
-            style={{ width: `${Math.min(((kpis.totalHtml5 + kpis.totalFlex) > 0 ? (kpis.totalHtml5 / (kpis.totalHtml5 + kpis.totalFlex)) * 100 : 0) + 10, 100)}%` }} 
+        <div className="w-full h-1.5 bg-[#EFF4F4] rounded-full overflow-hidden mt-4">
+          <div
+            className="h-full bg-gradient-to-r from-[#0F4C52] to-[#C87D1A] rounded-full"
+            style={{ width: `${Math.min(((kpis.totalHtml5 + kpis.totalFlex) > 0 ? (kpis.totalHtml5 / (kpis.totalHtml5 + kpis.totalFlex)) * 100 : 0) + 10, 100)}%` }}
           />
         </div>
       </div>
-
     </div>
   );
 }

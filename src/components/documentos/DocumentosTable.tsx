@@ -90,31 +90,31 @@ export function DocumentosTable({
   });
 
   return (
-    <div className="sylva-glass rounded-[24px] overflow-hidden flex flex-col shadow-xs border border-[var(--border)]">
+    <div className="bg-white rounded-[20px] overflow-hidden flex flex-col shadow-[var(--shadow-sm)] border border-[#DCE7E5]">
       {/* Table Container with Horizontal and Vertical Scroll */}
       <div className="relative overflow-auto scrollbar-thin max-w-full max-h-[calc(100vh-280px)] min-h-[380px]">
         <table className={cn("w-full border-collapse text-left", fontSize)}>
-          {/* Header Sylva */}
-          <thead className="sticky top-0 z-30 bg-[var(--surface-sticky)] shadow-[0_2px_8px_-2px_rgba(0,0,0,0.15)]">
-            <tr className="border-b border-[var(--border)] text-[10.5px] font-semibold uppercase tracking-[0.1em] text-[var(--muted)] select-none">
+          {/* Header Clínico */}
+          <thead className="sticky top-0 z-30 bg-[#F4F7F7] shadow-[0_1px_4px_rgba(15,32,34,0.06)]">
+            <tr className="border-b border-[#DCE7E5] text-[10.5px] font-semibold uppercase tracking-[0.08em] text-[#6C8285] select-none">
               {/* Sticky Col 1: CÓDIGO */}
               <th
                 className={cn(
-                  "sticky left-0 top-0 z-40 bg-[var(--surface-sticky)] border-r border-[var(--border)] w-[96px] min-w-[96px] max-w-[96px] relative",
+                  "sticky left-0 top-0 z-40 bg-[#F4F7F7] border-r border-[#DCE7E5] w-[96px] min-w-[96px] max-w-[96px] relative",
                   headerPadding
                 )}
                 onClick={() => onSort('CÓDIGO')}
               >
                 <div className="flex items-center justify-between cursor-pointer group">
-                  <span className="group-hover:text-[var(--foreground)] transition-colors">CÓDIGO</span>
+                  <span className="group-hover:text-[#0F2022] transition-colors">CÓDIGO</span>
                   {sortConfig.key === 'CÓDIGO' && (
                     sortConfig.direction === 'asc'
-                      ? <ChevronUp size={13} className="text-[var(--accent-ink)]" />
-                      : <ChevronDown size={13} className="text-[var(--accent-ink)]" />
+                      ? <ChevronUp size={13} className="text-[#0F3D42]" />
+                      : <ChevronDown size={13} className="text-[#0F3D42]" />
                   )}
                 </div>
                 <div
-                  className="absolute right-0 top-0 bottom-0 w-1 cursor-col-resize hover:bg-[var(--lime)]/50"
+                  className="absolute right-0 top-0 bottom-0 w-1 cursor-col-resize hover:bg-[#0F4C52]/40"
                   onMouseDown={(e) => onResizeStart('CÓDIGO', e)}
                 />
               </th>
@@ -122,21 +122,21 @@ export function DocumentosTable({
               {/* Sticky Col 2: NOME */}
               <th
                 className={cn(
-                  "sticky left-[96px] top-0 z-40 bg-[var(--surface-sticky)] border-r border-[var(--border)] shadow-[6px_0_12px_-8px_rgba(0,0,0,0.35)] w-[320px] min-w-[280px] max-w-[380px] relative",
+                  "sticky left-[96px] top-0 z-40 bg-[#F4F7F7] border-r border-[#DCE7E5] shadow-[4px_0_10px_-6px_rgba(15,32,34,0.12)] w-[320px] min-w-[280px] max-w-[380px] relative",
                   headerPadding
                 )}
                 onClick={() => onSort('NOME')}
               >
                 <div className="flex items-center justify-between cursor-pointer group">
-                  <span className="group-hover:text-[var(--foreground)] transition-colors">DOCUMENTO CLÍNICO</span>
+                  <span className="group-hover:text-[#0F2022] transition-colors">DOCUMENTO CLÍNICO</span>
                   {sortConfig.key === 'NOME' && (
                     sortConfig.direction === 'asc'
-                      ? <ChevronUp size={13} className="text-[var(--accent-ink)]" />
-                      : <ChevronDown size={13} className="text-[var(--accent-ink)]" />
+                      ? <ChevronUp size={13} className="text-[#0F3D42]" />
+                      : <ChevronDown size={13} className="text-[#0F3D42]" />
                   )}
                 </div>
                 <div
-                  className="absolute right-0 top-0 bottom-0 w-1 cursor-col-resize hover:bg-[var(--lime)]/50"
+                  className="absolute right-0 top-0 bottom-0 w-1 cursor-col-resize hover:bg-[#0F4C52]/40"
                   onMouseDown={(e) => onResizeStart('NOME', e)}
                 />
               </th>
@@ -152,24 +152,24 @@ export function DocumentosTable({
                     key={col}
                     style={width ? { width: `${width}px`, minWidth: `${width}px` } : undefined}
                     className={cn(
-                      "whitespace-nowrap text-center relative bg-[var(--surface-sticky)] border-r border-[var(--border)] sticky top-0 z-30",
+                      "whitespace-nowrap text-center relative bg-[#F4F7F7] border-r border-[#DCE7E5] sticky top-0 z-30",
                       headerPadding,
                       isHospital && "font-mono"
                     )}
                     onClick={() => onSort(col)}
                   >
                     <div className="flex items-center justify-center gap-1 cursor-pointer group">
-                      <span className="group-hover:text-[var(--foreground)] transition-colors">
+                      <span className="group-hover:text-[#0F2022] transition-colors">
                         {col}
                       </span>
                       {isSorted && (
                         sortConfig.direction === 'asc'
-                          ? <ChevronUp size={13} className="text-[var(--accent-ink)]" />
-                          : <ChevronDown size={13} className="text-[var(--accent-ink)]" />
+                          ? <ChevronUp size={13} className="text-[#0F3D42]" />
+                          : <ChevronDown size={13} className="text-[#0F3D42]" />
                       )}
                     </div>
                     <div
-                      className="absolute right-0 top-0 bottom-0 w-1 cursor-col-resize hover:bg-[var(--lime)]/50"
+                      className="absolute right-0 top-0 bottom-0 w-1 cursor-col-resize hover:bg-[#0F4C52]/40"
                       onMouseDown={(e) => onResizeStart(col, e)}
                     />
                   </th>
@@ -178,7 +178,7 @@ export function DocumentosTable({
 
               {/* Sticky Action Column (Always visible on the right edge) */}
               <th className={cn(
-                "text-center bg-[var(--surface-sticky)] sticky right-0 top-0 z-40 border-l border-[var(--border)] shadow-[-6px_0_12px_-8px_rgba(0,0,0,0.30)] w-[84px] min-w-[84px] whitespace-nowrap",
+                "text-center bg-[#F4F7F7] sticky right-0 top-0 z-40 border-l border-[#DCE7E5] shadow-[-4px_0_10px_-6px_rgba(15,32,34,0.12)] w-[84px] min-w-[84px] whitespace-nowrap",
                 headerPadding
               )}>
                 AÇÕES
@@ -242,7 +242,7 @@ export function DocumentosTable({
                     {/* Sticky Col 2: NOME - Abre Modal nos Detalhes */}
                     <td
                       className={cn(
-                        "sticky left-[96px] z-20 border-r border-[var(--border)] bg-[var(--surface-sticky)] group-hover:bg-[var(--surface-sticky-hover)] shadow-[6px_0_12px_-8px_rgba(0,0,0,0.35)] font-medium text-[var(--foreground)] group-hover:text-[var(--accent-ink)] cursor-pointer truncate w-[320px] min-w-[280px] max-w-[380px] transition-colors",
+                        "sticky left-[96px] z-20 border-r border-[#DCE7E5] bg-white group-hover:bg-[#F7FAFA] shadow-[4px_0_10px_-6px_rgba(15,32,34,0.12)] font-medium text-[#0F2022] group-hover:text-[#0F3D42] cursor-pointer truncate w-[320px] min-w-[280px] max-w-[380px] transition-colors",
                         rowPadding
                       )}
                       onClick={() => onOpenModal(docId, docName, 'specs')}
@@ -262,35 +262,35 @@ export function DocumentosTable({
                         <td
                           key={col}
                           className={cn(
-                            "border-r border-[var(--border-subtle)] text-center font-mono tabular-nums whitespace-nowrap",
+                            "border-r border-[#E9F0EF] text-center font-mono tabular-nums whitespace-nowrap",
                             rowPadding
                           )}
                         >
                           {isHospital ? (
                             hasUsage ? (
                               <span
-                                className="inline-block w-2.5 h-2.5 rounded-full bg-[var(--lime)] shadow-[0_0_10px_var(--lime)]"
+                                className="inline-block w-2.5 h-2.5 rounded-full bg-[#0F8B6D]"
                                 title={`Em uso em ${col}`}
                               />
                             ) : (
                               <span
-                                className="inline-block w-2 h-2 rounded-full border border-[var(--border-strong)]"
+                                className="inline-block w-2 h-2 rounded-full border border-[#C5D6D3]"
                                 title={`Sem uso em ${col}`}
                               />
                             )
                           ) : (
                             <span>
                               {isDateLike(val, col) ? (
-                                <span className={cn("font-mono text-[var(--muted)] font-medium whitespace-nowrap", dateFontSize)}>
+                                <span className={cn("font-mono text-[#6C8285] font-medium whitespace-nowrap", dateFontSize)}>
                                   {formatDateTime(val)}
                                 </span>
                               ) : (
                                 val !== undefined && val !== null ? (
-                                  <span className="font-semibold text-[var(--foreground)] font-mono tabular-nums">
+                                  <span className="font-semibold text-[#0F2022] font-mono tabular-nums">
                                     {typeof val === 'number' ? val.toLocaleString('pt-BR') : String(val)}
                                   </span>
                                 ) : (
-                                  <span className="text-[var(--muted)]">—</span>
+                                  <span className="text-[#6C8285]">—</span>
                                 )
                               )}
                             </span>
@@ -301,7 +301,7 @@ export function DocumentosTable({
 
                     {/* Action Cell Sticky com 2 atalhos diretos para o Modal Unificado */}
                     <td className={cn(
-                      "sticky right-0 z-20 bg-[var(--surface-sticky)] group-hover:bg-[var(--surface-sticky-hover)] border-l border-[var(--border)] shadow-[-6px_0_12px_-8px_rgba(0,0,0,0.30)] text-center whitespace-nowrap w-[84px] min-w-[84px]",
+                      "sticky right-0 z-20 bg-white group-hover:bg-[#F7FAFA] border-l border-[#DCE7E5] shadow-[-4px_0_10px_-6px_rgba(15,32,34,0.12)] text-center whitespace-nowrap w-[84px] min-w-[84px]",
                       rowPadding
                     )}>
                       <div className="flex items-center justify-center gap-1">

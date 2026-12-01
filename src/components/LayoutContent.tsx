@@ -6,6 +6,7 @@ import { Topbar } from "@/components/Topbar";
 import { GlobalSearchModal } from "@/components/GlobalSearchModal";
 import { usePathname } from "next/navigation";
 import { useUI } from "@/context/UIContext";
+import { getRouteMeta, SITE_CONFIG } from "@/lib/seo";
 
 export default function LayoutContent({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -17,7 +18,13 @@ export default function LayoutContent({ children }: { children: React.ReactNode 
   const isPublicPage = pathname === "/" || pathname === "/connect";
   const showNav = !isPublicPage;
 
-  // Atalhos globais: Cmd+K (Busca) e Cmd+B (Dobrar Sidebar em Dock)
+  // Sincronizar document.title dinamicamente por rota (/frontend-seo)
+  useEffect(() => {
+    const meta = getRouteMeta(pathname || "/");
+    document.title = `${meta.title} | ${SITE_CONFIG.name}`;
+  }, [pathname]);
+
+  // Atalhos globais: Cmd+K (Busca) e Cmd+B (Dobrar Sidebar em Rail)
   useEffect(() => {
     if (!showNav) return;
 
@@ -43,7 +50,7 @@ export default function LayoutContent({ children }: { children: React.ReactNode 
 
   if (!showNav) {
     return (
-      <div className="flex flex-col min-h-screen sylva-canvas text-[var(--foreground)]">
+      <div className="flex flex-col min-h-screen sylva-canvas text-[var(--foreground)] selection:bg-[#0F3D42] selection:text-white">
         <main suppressHydrationWarning className="flex-1 flex flex-col">
           <div className="w-full h-full flex flex-col">{children}</div>
         </main>
@@ -52,7 +59,7 @@ export default function LayoutContent({ children }: { children: React.ReactNode 
   }
 
   return (
-    <div className="flex min-h-screen sylva-canvas text-[var(--foreground)] selection:bg-[var(--lime)] selection:text-[var(--lime-ink)]">
+    <div className="flex min-h-screen sylva-canvas text-[var(--foreground)] selection:bg-[#0F3D42] selection:text-white">
       <Sidebar
         mobileOpen={mobileMenuOpen}
         onCloseMobile={() => setMobileMenuOpen(false)}
@@ -64,7 +71,7 @@ export default function LayoutContent({ children }: { children: React.ReactNode 
         />
         <main
           suppressHydrationWarning
-          className="flex-1 px-4 md:px-7 lg:px-9 pt-5 pb-12"
+          className="flex-1 px-4 md:px-7 lg:px-8 pt-5 pb-12"
         >
           <div className="w-full max-w-[1600px] mx-auto flex flex-col">{children}</div>
         </main>

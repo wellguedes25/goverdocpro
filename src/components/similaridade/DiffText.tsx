@@ -21,7 +21,7 @@ export function DiffText({ oldText, newText, type, score }: DiffTextProps) {
         if (type === 'previous') {
           if (part.removed) {
             return (
-              <span key={index} className="bg-rose-500/15 text-rose-700 dark:text-rose-300 line-through font-semibold px-1 py-0.5 rounded border-b border-rose-400/40">
+              <span key={index} className="bg-[#FCECEB] text-[#A12B29] line-through font-semibold px-1 py-0.5 rounded border-b border-[#F3C7C5]">
                 {part.value}
               </span>
             );
@@ -31,7 +31,7 @@ export function DiffText({ oldText, newText, type, score }: DiffTextProps) {
         } else {
           if (part.added) {
             return (
-              <span key={index} className="bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 font-semibold px-1 py-0.5 rounded border-b border-emerald-400/40">
+              <span key={index} className="bg-[#E7F6F1] text-[#0B6A52] font-semibold px-1 py-0.5 rounded border-b border-[#BEE4D8]">
                 {part.value}
               </span>
             );

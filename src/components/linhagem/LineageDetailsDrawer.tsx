@@ -111,7 +111,7 @@ export function LineageDetailsDrawer({
         <button
           type="button"
           onClick={onClose}
-          className="p-1.5 rounded-full text-[var(--text-muted)] hover:text-[#CCF352] hover:bg-[var(--card-hover)] transition-colors cursor-pointer"
+          className="p-1.5 rounded-full text-[#6C8285] hover:text-[#0F3D42] hover:bg-[#F4F7F7] transition-colors cursor-pointer"
         >
           <X size={18} />
         </button>
@@ -165,7 +165,7 @@ function LineageDrawerBody({
                 <p className="font-bold">Alerta de Governança Clínica: Referência Órfã Detectada</p>
                 <p className="opacity-90 leading-relaxed">
                   O script SQL executado no <b>Doc {edgeDetails.targetDocId}</b> referencia{' '}
-                  <code className="px-1.5 py-0.5 rounded bg-black/15 font-mono font-bold">
+                  <code className="px-1.5 py-0.5 rounded bg-[#A12B29]/10 font-mono font-bold">
                     CD_DOCUMENTO = {edgeDetails.sourceDocId}
                   </code>
                   , mas este documento não existe na base V3 (<code className="font-mono">EDITOR</code>) nem na base
@@ -196,15 +196,15 @@ function LineageDrawerBody({
                   className={cn(
                     'font-mono text-[10px] font-bold block',
                     edgeDetails.isBroken
-                      ? 'text-rose-400'
+                      ? 'text-[#A12B29]'
                       : edgeDetails.isHybridV2
-                        ? 'text-amber-400'
-                        : 'text-[#CCF352]'
+                        ? 'text-[#8E5409]'
+                        : 'text-[#0F4C52]'
                   )}
                 >
                   DOC {edgeDetails.sourceDocId}
                 </span>
-                <p className="font-bold text-[var(--text-primary)] text-xs line-clamp-2" title={edgeDetails.sourceDocTitle}>
+                <p className="font-bold text-[#0F2022] text-xs line-clamp-2" title={edgeDetails.sourceDocTitle}>
                   {edgeDetails.sourceDocTitle || `Documento ${edgeDetails.sourceDocId}`}
                 </p>
               </div>
@@ -218,8 +218,8 @@ function LineageDrawerBody({
                 <ArrowRight size={16} />
               </div>
 
-              <div className="flex-1 p-2.5 rounded-xl bg-[var(--card-bg)] border border-[var(--border-subtle)] shadow-2xs space-y-1">
-                <span className="font-mono text-[10px] font-bold text-[#CCF352] block">
+              <div className="flex-1 p-2.5 rounded-xl bg-white border border-[#DCE7E5] shadow-2xs space-y-1">
+                <span className="font-mono text-[10px] font-bold text-[#0F4C52] block">
                   DOC {edgeDetails.targetDocId}
                 </span>
                 <p className="font-bold text-[var(--text-primary)] text-xs line-clamp-2" title={edgeDetails.targetDocTitle}>
@@ -232,11 +232,11 @@ function LineageDrawerBody({
           {/* Lista de Campos / Regras Mapeados */}
           <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <h4 className="font-bold text-[var(--text-primary)] text-xs uppercase tracking-wider flex items-center gap-1.5">
-                <Layers size={14} className="text-[#CCF352]" />
+              <h4 className="font-bold text-[#0F2022] text-xs uppercase tracking-wider flex items-center gap-1.5">
+                <Layers size={14} className="text-[#0F4C52]" />
                 Mapeamento Estrito ({edgeDetails.fieldsMap.length})
               </h4>
-              <span className="text-[11px] text-[var(--text-muted)] font-medium">
+              <span className="text-[11px] text-[#6C8285] font-medium">
                 Clique no item para ver o SQL
               </span>
             </div>
@@ -256,17 +256,17 @@ function LineageDrawerBody({
                       'p-3 rounded-xl border transition-all cursor-pointer space-y-2',
                       f.linkKind === 'BROKEN'
                         ? isSelected
-                          ? 'bg-rose-500/15 border-rose-500/50'
-                          : 'bg-rose-500/5 border-rose-500/30 hover:bg-rose-500/10'
+                          ? 'bg-[#FCECEB] border-[#C83E3B]/50'
+                          : 'bg-[#FDF4F4] border-[#F3C7C5] hover:bg-[#FCECEB]'
                         : isSelected
-                          ? 'bg-[#CCF352]/10 border-[#CCF352]/50'
-                          : 'bg-[var(--card-bg)] border-[var(--border-subtle)] hover:border-[#CCF352]/35'
+                          ? 'bg-[#E7F4F3] border-[#0F4C52]/40'
+                          : 'bg-white border-[#DCE7E5] hover:border-[#0F4C52]/35'
                     )}
                   >
                     <div className="flex items-start justify-between gap-2 text-xs">
                       <div className="space-y-0.5 flex-1 min-w-0">
                         <div className="flex items-center gap-1.5 flex-wrap">
-                          <span className="text-[10px] font-bold text-[var(--text-muted)] uppercase">
+                          <span className="text-[10px] font-bold text-[#6C8285] uppercase">
                             Alvo (Consumidor)
                           </span>
                           {isRule ? (
@@ -291,30 +291,30 @@ function LineageDrawerBody({
                             </span>
                           )}
                         </div>
-                        <p className="font-semibold text-[var(--text-primary)] text-xs truncate" title={f.targetName}>
+                        <p className="font-semibold text-[#0F2022] text-xs truncate" title={f.targetName}>
                           {f.targetName}
                         </p>
-                        <code className="text-[10px] font-mono font-bold text-[#CCF352] block truncate">
+                        <code className="text-[10px] font-mono font-bold text-[#0F4C52] block truncate">
                           {f.targetTag}
                           {isRule && f.ruleName && f.ruleName !== f.targetTag ? ` (${f.ruleName})` : ''}
                         </code>
                       </div>
 
-                      <div className="flex items-center self-center shrink-0 text-[var(--text-muted)] px-1">
+                      <div className="flex items-center self-center shrink-0 text-[#6C8285] px-1">
                         <ArrowRight size={14} />
                       </div>
 
                       <div className="space-y-0.5 flex-1 min-w-0 text-right">
-                        <span className="text-[10px] font-bold text-[var(--text-muted)] block uppercase">
+                        <span className="text-[10px] font-bold text-[#6C8285] block uppercase">
                           Origem (Provedor)
                         </span>
-                        <p className="font-semibold text-[var(--text-primary)] text-xs truncate" title={f.sourceName || 'Auditoria Geral'}>
+                        <p className="font-semibold text-[#0F2022] text-xs truncate" title={f.sourceName || 'Auditoria Geral'}>
                           {f.sourceName || (f.isDocLevel ? 'Auditoria / Metadado' : 'Sem tag direta')}
                         </p>
                         <code
                           className={cn(
                             'text-[10px] font-mono font-bold block truncate',
-                            f.linkKind === 'BROKEN' ? 'text-rose-400' : 'text-emerald-400'
+                            f.linkKind === 'BROKEN' ? 'text-[#A12B29]' : 'text-[#0B6A52]'
                           )}
                         >
                           {f.sourceTag || (f.isDocLevel ? 'STATUS_FECHADO' : 'EXPRESSÃO SQL')}
@@ -334,16 +334,16 @@ function LineageDrawerBody({
                         </button>
 
                         {isMultiExpanded && (
-                          <div className="mt-2 p-2.5 rounded-xl bg-[var(--dock-bg)] border border-[var(--border-subtle)] grid grid-cols-1 gap-1 max-h-48 overflow-y-auto scrollbar-thin">
+                          <div className="mt-2 p-2.5 rounded-xl bg-[#F4F7F7] border border-[#DCE7E5] grid grid-cols-1 gap-1 max-h-48 overflow-y-auto scrollbar-thin">
                             {f.sourceFields.map((sf, sIdx) => (
                               <div
                                 key={sIdx}
-                                className="flex items-center justify-between gap-2 text-[10.5px] py-0.5 border-b border-[var(--border-subtle)] last:border-0"
+                                className="flex items-center justify-between gap-2 text-[10.5px] py-0.5 border-b border-[#E9F0EF] last:border-0"
                               >
-                                <span className="text-[var(--text-secondary)] font-medium truncate" title={sf.name}>
+                                <span className="text-[#465B5E] font-medium truncate" title={sf.name}>
                                   {sf.name}
                                 </span>
-                                <code className="font-mono font-bold text-emerald-400 shrink-0 text-[10px]">
+                                <code className="font-mono font-bold text-[#0B6A52] shrink-0 text-[10px]">
                                   {sf.tag}
                                 </code>
                               </div>
@@ -354,10 +354,10 @@ function LineageDrawerBody({
                     )}
 
                     {isSelected && (
-                      <div className="pt-2 border-t border-[var(--border-subtle)] space-y-2 sylva-fade-in">
+                      <div className="pt-2 border-t border-[#DCE7E5] space-y-2 sylva-fade-in">
                         <div className="flex items-center justify-between">
-                          <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] flex items-center gap-1">
-                            <Code2 size={12} className="text-[#CCF352]" />
+                          <span className="text-[10px] font-bold uppercase tracking-wider text-[#6C8285] flex items-center gap-1">
+                            <Code2 size={12} className="text-[#0F4C52]" />
                             {isRule
                               ? `Script SQL da Regra (${f.ruleName || f.targetTag})`
                               : 'Script SQL Executado (Propriedade 4)'}
@@ -368,9 +368,9 @@ function LineageDrawerBody({
                               e.stopPropagation();
                               handleCopySql(f.script);
                             }}
-                            className="px-2 py-0.5 rounded text-[10px] font-semibold bg-[var(--dock-bg)] hover:bg-[var(--card-hover)] border border-[var(--border-subtle)] text-[var(--text-primary)] flex items-center gap-1 transition-colors cursor-pointer"
+                            className="px-2 py-0.5 rounded text-[10px] font-semibold bg-white hover:bg-[#F4F7F7] border border-[#DCE7E5] text-[#0F2022] flex items-center gap-1 transition-colors cursor-pointer"
                           >
-                            {copied ? <Check size={11} className="text-emerald-400" /> : <Copy size={11} />}
+                            {copied ? <Check size={11} className="text-[#0F8B6D]" /> : <Copy size={11} />}
                             <span>{copied ? 'Copiado!' : 'Copiar'}</span>
                           </button>
                         </div>
@@ -468,11 +468,11 @@ function LineageDrawerBody({
           {/* Auto-Herança / Continuidade Clínica */}
           {nodeDetails.selfFields && nodeDetails.selfFields.length > 0 && (
             <div className="space-y-2">
-              <h4 className="font-bold text-[var(--text-primary)] text-xs uppercase tracking-wider flex items-center gap-1.5">
-                <RefreshCw size={14} className="text-[#CCF352]" />
+              <h4 className="font-bold text-[#0F2022] text-xs uppercase tracking-wider flex items-center gap-1.5">
+                <RefreshCw size={14} className="text-[#0F4C52]" />
                 Auto-Herança / Continuidade Clínica ({nodeDetails.selfFields.length})
               </h4>
-              <p className="text-[11px] text-[var(--text-muted)]">
+              <p className="text-[11px] text-[#6C8285]">
                 Campos ou regras que herdam automaticamente valores de registros anteriores preenchidos neste mesmo
                 documento.
               </p>
@@ -486,16 +486,16 @@ function LineageDrawerBody({
                       className={cn(
                         'p-3 rounded-xl border transition-all cursor-pointer space-y-2',
                         isSelfExpanded
-                          ? 'bg-[#CCF352]/10 border-[#CCF352]/50'
-                          : 'bg-[var(--card-bg)] border-[var(--border-subtle)] hover:border-[#CCF352]/35'
+                          ? 'bg-[#E7F4F3] border-[#0F4C52]/40'
+                          : 'bg-white border-[#DCE7E5] hover:border-[#0F4C52]/35'
                       )}
                     >
                       <div className="flex items-center justify-between gap-2 text-xs">
                         <div className="min-w-0">
-                          <p className="font-semibold text-[var(--text-primary)] truncate" title={sf.targetName}>
+                          <p className="font-semibold text-[#0F2022] truncate" title={sf.targetName}>
                             {sf.targetName}
                           </p>
-                          <code className="text-[10px] font-mono font-bold text-[#CCF352]">{sf.targetTag}</code>
+                          <code className="text-[10px] font-mono font-bold text-[#0F4C52]">{sf.targetTag}</code>
                         </div>
                         <span className="px-2 py-0.5 rounded-full tone-success border text-[10px] font-bold shrink-0">
                           {sf.sourceFields && sf.sourceFields.length > 1
@@ -505,10 +505,10 @@ function LineageDrawerBody({
                       </div>
 
                       {isSelfExpanded && (
-                        <div className="pt-2 border-t border-[var(--border-subtle)] space-y-2">
+                        <div className="pt-2 border-t border-[#DCE7E5] space-y-2">
                           <div className="flex items-center justify-between">
-                            <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] flex items-center gap-1">
-                              <Code2 size={12} className="text-[#CCF352]" />
+                            <span className="text-[10px] font-bold uppercase tracking-wider text-[#6C8285] flex items-center gap-1">
+                              <Code2 size={12} className="text-[#0F4C52]" />
                               Script SQL de Continuidade
                             </span>
                             <button
@@ -517,9 +517,9 @@ function LineageDrawerBody({
                                 e.stopPropagation();
                                 handleCopySql(sf.script);
                               }}
-                              className="px-2 py-0.5 rounded text-[10px] font-semibold bg-[var(--dock-bg)] hover:bg-[var(--card-hover)] border border-[var(--border-subtle)] text-[var(--text-primary)] flex items-center gap-1 cursor-pointer"
+                              className="px-2 py-0.5 rounded text-[10px] font-semibold bg-white hover:bg-[#F4F7F7] border border-[#DCE7E5] text-[#0F2022] flex items-center gap-1 cursor-pointer"
                             >
-                              {copied ? <Check size={11} className="text-emerald-400" /> : <Copy size={11} />}
+                              {copied ? <Check size={11} className="text-[#0F8B6D]" /> : <Copy size={11} />}
                               <span>{copied ? 'Copiado!' : 'Copiar'}</span>
                             </button>
                           </div>
@@ -537,12 +537,12 @@ function LineageDrawerBody({
 
           {/* Origens de Dados (Upstream) */}
           <div className="space-y-2">
-            <h4 className="font-bold text-[var(--text-primary)] text-xs uppercase tracking-wider flex items-center gap-1.5">
-              <ArrowDownLeft size={14} className="text-[#CCF352]" />
+            <h4 className="font-bold text-[#0F2022] text-xs uppercase tracking-wider flex items-center gap-1.5">
+              <ArrowDownLeft size={14} className="text-[#0F4C52]" />
               Origens de Dados (Upstream - {nodeDetails.upstreamEdges.length})
             </h4>
             {nodeDetails.upstreamEdges.length === 0 ? (
-              <p className="text-xs text-[var(--text-muted)] italic p-3 rounded-xl bg-[var(--card-subtle)] border border-[var(--border-subtle)]">
+              <p className="text-xs text-[#6C8285] italic p-3 rounded-xl bg-[#F4F7F7] border border-[#DCE7E5]">
                 Nenhum documento prévio identificado alimentando este layout.
               </p>
             ) : (
@@ -553,22 +553,22 @@ function LineageDrawerBody({
                     key={e.id}
                     onClick={() => onSelectEdge && onSelectEdge(e)}
                     className={cn(
-                      'w-full text-left p-3 rounded-xl bg-[var(--card-bg)] border flex items-center justify-between text-xs transition-all cursor-pointer',
+                      'w-full text-left p-3 rounded-xl bg-white border flex items-center justify-between text-xs transition-all cursor-pointer',
                       e.isBroken
-                        ? 'border-rose-500/40 bg-rose-500/5 hover:border-rose-500/60'
-                        : 'border-[var(--border-subtle)] hover:border-[#CCF352]/40 hover:bg-[var(--card-hover)]'
+                        ? 'border-[#F3C7C5] bg-[#FDF4F4] hover:border-[#C83E3B]/50'
+                        : 'border-[#DCE7E5] hover:border-[#0F4C52]/40 hover:bg-[#F4F7F7]'
                     )}
                   >
                     <div className="min-w-0 pr-2">
                       <span
                         className={cn(
                           'font-mono text-[10px] font-bold block',
-                          e.isBroken ? 'text-rose-400' : e.isHybridV2 ? 'text-amber-400' : 'text-[var(--text-muted)]'
+                          e.isBroken ? 'text-[#A12B29]' : e.isHybridV2 ? 'text-[#8E5409]' : 'text-[#6C8285]'
                         )}
                       >
                         DOC {e.sourceDocId} {e.isBroken ? '• QUEBRADO' : e.isHybridV2 ? '• V2' : ''}
                       </span>
-                      <p className="font-bold text-[var(--text-primary)] text-xs truncate" title={e.sourceDocTitle}>
+                      <p className="font-bold text-[#0F2022] text-xs truncate" title={e.sourceDocTitle}>
                         {e.sourceDocTitle || `Documento ${e.sourceDocId}`}
                       </p>
                     </div>
@@ -583,12 +583,12 @@ function LineageDrawerBody({
 
           {/* Destinos de Dados (Downstream) */}
           <div className="space-y-2">
-            <h4 className="font-bold text-[var(--text-primary)] text-xs uppercase tracking-wider flex items-center gap-1.5">
-              <ArrowUpRight size={14} className="text-sky-400" />
+            <h4 className="font-bold text-[#0F2022] text-xs uppercase tracking-wider flex items-center gap-1.5">
+              <ArrowUpRight size={14} className="text-[#1D6E76]" />
               Destinos de Dados (Downstream - {nodeDetails.downstreamEdges.length})
             </h4>
             {nodeDetails.downstreamEdges.length === 0 ? (
-              <p className="text-xs text-[var(--text-muted)] italic p-3 rounded-xl bg-[var(--card-subtle)] border border-[var(--border-subtle)]">
+              <p className="text-xs text-[#6C8285] italic p-3 rounded-xl bg-[#F4F7F7] border border-[#DCE7E5]">
                 Nenhum documento posterior identificado consumindo dados deste layout.
               </p>
             ) : (
@@ -598,7 +598,7 @@ function LineageDrawerBody({
                     type="button"
                     key={e.id}
                     onClick={() => onSelectEdge && onSelectEdge(e)}
-                    className="w-full text-left p-3 rounded-xl bg-[var(--card-bg)] border border-[var(--border-subtle)] flex items-center justify-between text-xs hover:border-[#CCF352]/40 hover:bg-[var(--card-hover)] transition-all cursor-pointer"
+                    className="w-full text-left p-3 rounded-xl bg-white border border-[#DCE7E5] flex items-center justify-between text-xs hover:border-[#0F4C52]/40 hover:bg-[#F4F7F7] transition-all cursor-pointer"
                   >
                     <div className="min-w-0 pr-2">
                       <span className="font-mono text-[10px] font-bold text-[var(--text-muted)] block">

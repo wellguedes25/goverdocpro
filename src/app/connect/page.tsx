@@ -18,8 +18,6 @@ import {
   Check,
   Lock,
   Zap,
-  Sun,
-  Moon,
   Plus,
   X,
   Sparkles,
@@ -65,7 +63,7 @@ async function parseJsonSafe(res: Response): Promise<any> {
 function ConnectPageContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { setDocVersion, theme, toggleTheme, clearCache, setActiveConnInfo } = useUI();
+  const { setDocVersion, clearCache, setActiveConnInfo } = useUI();
   const redirectTarget = searchParams.get('redirect') || '/dashboard';
 
   // Etapa horizontal: 'login' (Slide 1) <-> 'connect' (Slide 2)
@@ -323,26 +321,6 @@ function ConnectPageContent() {
 
   return (
     <div className="min-h-screen sylva-canvas text-[var(--foreground)] flex flex-col items-center justify-center p-4 sm:p-6 md:p-10 relative overflow-x-hidden">
-      {/* Alternador Flutuante Light / Dark Mode */}
-      <button
-        type="button"
-        onClick={toggleTheme}
-        className="fixed top-5 right-5 z-20 h-9 px-3.5 rounded-full sylva-pill flex items-center gap-2 text-xs font-semibold text-[var(--foreground-secondary)] hover:text-[var(--foreground)] cursor-pointer shadow-xs"
-        title={theme === 'dark' ? 'Alternar para Modo Claro' : 'Alternar para Modo Escuro'}
-      >
-        {theme === 'dark' ? (
-          <>
-            <Sun size={14} className="text-[var(--accent-ink)]" />
-            <span className="hidden sm:inline">Modo Claro</span>
-          </>
-        ) : (
-          <>
-            <Moon size={14} className="text-[var(--foreground)]" />
-            <span className="hidden sm:inline">Modo Escuro</span>
-          </>
-        )}
-      </button>
-
       {/* Main Executive Asymmetric Container */}
       <div className="w-full max-w-5xl z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start my-auto">
         {/* Coluna Esquerda: Identidade Sylva & Confiança Clínica */}
@@ -353,7 +331,7 @@ function ConnectPageContent() {
               alt="Goverdoc Pro"
               width={48}
               height={48}
-              className="w-12 h-12 rounded-2xl object-contain shadow-[0_6px_22px_rgba(204,243,82,0.25)] ring-1 ring-[var(--border-strong)] shrink-0"
+              className="w-12 h-12 rounded-2xl object-contain shadow-[var(--shadow-sm)] ring-1 ring-[#DCE7E5] bg-white shrink-0"
             />
 
             <div className="space-y-1">
@@ -378,39 +356,39 @@ function ConnectPageContent() {
             </p>
           </div>
 
-          {/* 3 Cards Tinted Bento Sylva */}
+          {/* 3 Cards Clínicos */}
           <div className="space-y-2.5">
-            <div className="sylva-card-olive flex items-start gap-3 rounded-2xl p-3.5">
-              <div className="w-9 h-9 rounded-xl bg-[var(--tint-olive-btn)] text-[var(--accent-ink)] flex items-center justify-center shrink-0 border border-[var(--tint-olive-border)]">
+            <div className="bg-white border border-[#DCE7E5] shadow-[var(--shadow-sm)] flex items-start gap-3 rounded-2xl p-3.5">
+              <div className="w-9 h-9 rounded-xl bg-[#E7F4F3] text-[#0F3D42] flex items-center justify-center shrink-0 border border-[#CBE2DF]">
                 <Zap size={16} />
               </div>
               <div className="min-w-0">
-                <p className="text-xs font-bold text-[var(--tint-olive-fg)]">Handshake Fail-Fast &amp; Read-Only</p>
-                <p className="text-[11px] text-[var(--tint-olive-muted)] leading-snug mt-0.5">
+                <p className="text-xs font-bold text-[#0F2022]">Handshake Fail-Fast &amp; Read-Only</p>
+                <p className="text-[11px] text-[#465B5E] leading-snug mt-0.5">
                   Validação Oracle imediata com bloqueio automático contra escrita no banco.
                 </p>
               </div>
             </div>
 
-            <div className="sylva-card-slate flex items-start gap-3 rounded-2xl p-3.5">
-              <div className="w-9 h-9 rounded-xl bg-black/10 dark:bg-white/10 text-[var(--tint-slate-fg)] flex items-center justify-center shrink-0 border border-[var(--tint-slate-border)]">
+            <div className="bg-white border border-[#DCE7E5] shadow-[var(--shadow-sm)] flex items-start gap-3 rounded-2xl p-3.5">
+              <div className="w-9 h-9 rounded-xl bg-[#E8F3F5] text-[#13535B] flex items-center justify-center shrink-0 border border-[#C4DFE3]">
                 <Lock size={16} />
               </div>
               <div className="min-w-0">
-                <p className="text-xs font-bold text-[var(--tint-slate-fg)]">Controle por Perfil (RBAC) &amp; AES-256</p>
-                <p className="text-[11px] text-[var(--tint-slate-muted)] leading-snug mt-0.5">
+                <p className="text-xs font-bold text-[#0F2022]">Controle por Perfil (RBAC) &amp; AES-256</p>
+                <p className="text-[11px] text-[#465B5E] leading-snug mt-0.5">
                   Separação entre Administrador e Analista com sessão HttpOnly criptografada.
                 </p>
               </div>
             </div>
 
-            <div className="sylva-card-mocha flex items-start gap-3 rounded-2xl p-3.5">
-              <div className="w-9 h-9 rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0 border border-[var(--tint-mocha-border)]">
+            <div className="bg-white border border-[#DCE7E5] shadow-[var(--shadow-sm)] flex items-start gap-3 rounded-2xl p-3.5">
+              <div className="w-9 h-9 rounded-xl bg-[#FDF4E6] text-[#8E5409] flex items-center justify-center shrink-0 border border-[#F1D9B2]">
                 <Layers size={16} />
               </div>
               <div className="min-w-0">
-                <p className="text-xs font-bold text-[var(--tint-mocha-fg)]">Dual-Engine V3/V2 &amp; Sandbox Demo</p>
-                <p className="text-[11px] text-[var(--tint-mocha-muted)] leading-snug mt-0.5">
+                <p className="text-xs font-bold text-[#0F2022]">Dual-Engine V3/V2 &amp; Sandbox Demo</p>
+                <p className="text-[11px] text-[#465B5E] leading-snug mt-0.5">
                   Governança HTML5/Flex e modo demonstração isolado com dados fictícios.
                 </p>
               </div>
@@ -418,10 +396,10 @@ function ConnectPageContent() {
           </div>
         </div>
 
-        {/* Coluna Direita: Painel Interativo Sylva Dock em 2 Etapas (Deslizamento Lateral) */}
+        {/* Coluna Direita: Painel Interativo em 2 Etapas (Deslizamento Lateral) */}
         <div className="lg:col-span-7">
-          <div className="w-full sylva-dock rounded-[28px] border border-[var(--border)] shadow-2xl overflow-hidden transition-all">
-            <div className="h-1 w-full bg-gradient-to-r from-[var(--lime)] via-[var(--sky)] to-[var(--sand)]" />
+          <div className="w-full bg-white rounded-[26px] border border-[#DCE7E5] shadow-[var(--shadow-lg)] overflow-hidden transition-all">
+            <div className="h-1 w-full bg-gradient-to-r from-[#0F3D42] via-[#1D6E76] to-[#C87D1A]" />
 
             {/* Indicador de Etapas no Topo do Card */}
             <div className="px-5 sm:px-7 pt-4 pb-3 border-b border-[var(--border-subtle)] flex items-center justify-between gap-3">
@@ -982,7 +960,7 @@ function ConnectPageContent() {
                           </button>
 
                           {showTechDetails && (
-                            <div className="mt-2 p-2.5 bg-black/30 dark:bg-black/50 text-white rounded-xl font-mono text-[10px] break-all select-all">
+                            <div className="mt-2 p-2.5 bg-[#FDF4F4] border border-[#F3C7C5] text-[#A12B29] rounded-xl font-mono text-[10px] break-all select-all">
                               {errorInfo.technicalDetails}
                             </div>
                           )}

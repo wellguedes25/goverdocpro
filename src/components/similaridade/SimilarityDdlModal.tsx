@@ -44,19 +44,19 @@ export function SimilarityDdlModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
-      <div className="flex max-h-[88vh] w-full max-w-4xl flex-col overflow-hidden rounded-[22px] border border-[var(--border)] bg-[var(--card-solid)] shadow-2xl">
-        <div className="flex items-center justify-between border-b border-[var(--border)] bg-[var(--card-subtle)] px-6 py-4">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0B2E33]/45 p-4 backdrop-blur-xs">
+      <div className="flex max-h-[88vh] w-full max-w-4xl flex-col overflow-hidden rounded-[22px] border border-[#DCE7E5] bg-white shadow-2xl">
+        <div className="flex items-center justify-between border-b border-[#DCE7E5] bg-[#F4F7F7] px-6 py-4">
           <div className="flex items-center gap-3">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--background)] text-[var(--accent)]">
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#CBE2DF] bg-[#E7F4F3] text-[#0F3D42]">
               <Database className="h-5 w-5" />
             </span>
             <div>
               <div className="flex items-center gap-2">
-                <h3 className="text-base font-bold text-[var(--foreground)]">
+                <h3 className="text-base font-bold text-[#0F2022]">
                   Script DDL Oracle — Auditoria de Similaridade
                 </h3>
-                <span className="sylva-pill px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-[var(--accent)]">
+                <span className="px-2.5 py-0.5 rounded-full border border-[#CBE2DF] bg-[#E7F4F3] text-[11px] font-bold uppercase tracking-wider text-[#0F3D42]">
                   Schema: {normalizedOwner} • {engine === 'V3' ? 'Editor 3.0' : 'Editor 2.0'}
                 </span>
               </div>

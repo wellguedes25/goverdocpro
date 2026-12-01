@@ -21,7 +21,6 @@ interface KanbanColumnProps {
 export function KanbanColumn({
   id,
   label,
-  cor,
   limiteWip,
   items,
   onSelectMigracao,
@@ -59,19 +58,19 @@ export function KanbanColumn({
     <div 
       onDragOver={handleDragOver}
       onDrop={handleDrop}
-      className="flex flex-col sylva-glass bg-[var(--card-bg)]/70 rounded-2xl border border-[var(--border-subtle)] p-3 min-w-[260px] max-w-[280px] shrink-0 h-full max-h-[calc(100vh-280px)] shadow-2xs backdrop-blur-md"
+      className="flex flex-col bg-white rounded-[18px] border border-[#DCE7E5] p-3 min-w-[260px] max-w-[280px] shrink-0 h-full max-h-[calc(100vh-280px)] shadow-[var(--shadow-sm)]"
     >
       {/* Header da Coluna */}
-      <div className="flex items-center justify-between pb-3 mb-2 border-b border-[var(--border-subtle)]">
+      <div className="flex items-center justify-between pb-3 mb-2 border-b border-[#E9F0EF]">
         <div className="flex items-center gap-2">
-          <span className="text-xs font-bold text-[var(--text-primary)] tracking-wide uppercase">
+          <span className="text-xs font-bold text-[#0F2022] tracking-wide uppercase">
             {label}
           </span>
           <span className={cn(
             "text-[10px] font-mono font-bold px-2 py-0.5 rounded-full border",
             isWipExceeded
-              ? "bg-rose-500/10 text-rose-400 border-rose-500/30"
-              : "bg-[var(--dock-bg)] text-[var(--text-secondary)] border-[var(--border-subtle)]"
+              ? "tone-danger"
+              : "bg-[#F4F7F7] text-[#465B5E] border-[#DCE7E5]"
           )}>
             {items.length}{limiteWip ? `/${limiteWip}` : ''}
           </span>
@@ -80,7 +79,7 @@ export function KanbanColumn({
         {onNovaMigracaoNaEtapa && (
           <button
             onClick={() => onNovaMigracaoNaEtapa(id)}
-            className="p-1 rounded-md text-[var(--text-muted)] hover:text-[#CCF352] hover:bg-white/5 transition-all cursor-pointer"
+            className="p-1 rounded-md text-[#6C8285] hover:text-[#0F3D42] hover:bg-[#E7F4F3] transition-all cursor-pointer"
             title={`Adicionar documento em ${label}`}
           >
             <Plus size={14} />

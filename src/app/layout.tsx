@@ -4,6 +4,7 @@ import "./globals.css";
 
 import { UIProvider } from "@/context/UIContext";
 import LayoutContent from "@/components/LayoutContent";
+import { buildMetadata } from "@/lib/seo";
 
 const inter = Inter({
   variable: "--font-inter",
@@ -15,13 +16,7 @@ const manrope = Manrope({
   subsets: ["latin"],
 });
 
-export const metadata: Metadata = {
-  title: "Goverdoc Pro — Governança Clínica",
-  description: "Monitoramento e Auditoria Inteligente de Documentos Clínicos",
-  icons: {
-    icon: "/brand/goverdoc-icon.png",
-  },
-};
+export const metadata: Metadata = buildMetadata();
 
 export default function RootLayout({
   children,
@@ -29,7 +24,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="pt-BR" data-theme="dark" className="dark" suppressHydrationWarning>
+    <html lang="pt-BR" data-theme="light" suppressHydrationWarning>
       <body
         className={`${inter.variable} ${manrope.variable} antialiased`}
         suppressHydrationWarning

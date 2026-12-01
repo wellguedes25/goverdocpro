@@ -17,220 +17,123 @@
 }
 
 /* ==========================================================================
-   SYLVA FROSTED GLASS DESIGN SYSTEM — DARK (DEFAULT) & LIGHT
+   GOVERDOC PRO — CLINICAL LIGHT GOVERNANCE DESIGN SYSTEM
+   Low-fatigue hospital executive palette: Alabaster canvas + Pure white
+   surfaces + Deep Petroleum Teal primary + Semantic Emerald/Ochre/Crimson.
+   ZERO purple/violet/indigo. ZERO neon glare.
    ========================================================================== */
 
 :root,
-[data-theme="dark"] {
-  color-scheme: dark;
-
-  /* Core Canvas & Typography */
-  --background: #141312;
-  --background-elevated: #1B1A18;
-  --foreground: #F4F3EE;
-  --foreground-secondary: #A8A59E;
-  --muted: #84817A;
-
-  /* Frosted Glass Surfaces */
-  --card: rgba(29, 28, 26, 0.72);
-  --card-solid: #1E1D1B;
-  --card-subtle: rgba(255, 255, 255, 0.045);
-  --card-hover: rgba(255, 255, 255, 0.075);
-
-  /* Sylva Signature Tinted Glass KPI Cards */
-  --tint-slate: rgba(54, 71, 88, 0.62);
-  --tint-slate-border: rgba(138, 189, 247, 0.16);
-  --tint-slate-fg: #FFFFFF;
-  --tint-slate-muted: rgba(255, 255, 255, 0.75);
-  --tint-slate-track: rgba(255, 255, 255, 0.15);
-  --tint-slate-bar: #FFFFFF;
-
-  --tint-olive: rgba(74, 88, 48, 0.62);
-  --tint-olive-border: rgba(204, 243, 82, 0.16);
-  --tint-olive-fg: #FFFFFF;
-  --tint-olive-muted: rgba(255, 255, 255, 0.75);
-  --tint-olive-btn: rgba(255, 255, 255, 0.12);
-
-  --tint-mocha: rgba(96, 67, 54, 0.62);
-  --tint-mocha-border: rgba(244, 178, 146, 0.16);
-  --tint-mocha-fg: #FFFFFF;
-  --tint-mocha-muted: rgba(255, 255, 255, 0.75);
-
-  --tint-charcoal: rgba(34, 33, 31, 0.78);
-  --tint-charcoal-border: rgba(255, 255, 255, 0.09);
-
-  /* Sylva Accent Palette */
-  --lime: #CCF352;
-  --lime-hover: #D8FA6E;
-  --lime-ink: #141510;
-  --sky: #84BAF8;
-  --sky-soft: rgba(132, 186, 248, 0.18);
-  --sand: #E6D5A9;
-  --coral: #FF7B59;
-
-  /* Brand Semantic Mapping */
-  --primary: #CCF352;
-  --primary-light: #D8FA6E;
-  --primary-dark: #A9D42B;
-  --accent: rgba(204, 243, 82, 0.12);
-  --cta: #CCF352;
-
-  /* Borders & Dividers */
-  --border: rgba(255, 255, 255, 0.09);
-  --border-strong: rgba(255, 255, 255, 0.15);
-  --border-subtle: rgba(255, 255, 255, 0.055);
-  --teal: #84BAF8;
-
-  /* Status */
-  --destructive: #F87171;
-  --warning: #FBBF24;
-  --success: #CCF352;
-
-  /* Geometry & Shadows */
-  --radius: 20px;
-  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.25);
-  --shadow-md: 0 12px 32px -8px rgba(0, 0, 0, 0.45);
-  --shadow-lg: 0 24px 60px -12px rgba(0, 0, 0, 0.6);
-  --shadow-primary: 0 6px 20px -4px rgba(204, 243, 82, 0.35);
-
-  /* Glass Inner Specular Highlight */
-  --glass-highlight: inset 0 1px 0 0 rgba(255, 255, 255, 0.08);
-  --glass-sidebar: rgba(24, 23, 22, 0.78);
-  --glass-dock: rgba(26, 25, 23, 0.84);
-  --glass-pill: rgba(255, 255, 255, 0.06);
-  --glass-pill-active: #F4F3EE;
-  --glass-pill-active-ink: #151413;
-
-  /* Semantic Surfaces & Adaptive Tones (Dark) */
-  --accent-ink: #CCF352;
-  --surface-sticky: #1D1C1A;
-  --surface-sticky-hover: #252421;
-  --tone-success-bg: rgba(204, 243, 82, 0.12);
-  --tone-success-fg: #D4F36A;
-  --tone-success-border: rgba(204, 243, 82, 0.25);
-  --tone-warning-bg: rgba(251, 191, 36, 0.12);
-  --tone-warning-fg: #FCD34D;
-  --tone-warning-border: rgba(251, 191, 36, 0.28);
-  --tone-danger-bg: rgba(248, 113, 113, 0.12);
-  --tone-danger-fg: #FCA5A5;
-  --tone-danger-border: rgba(248, 113, 113, 0.28);
-  --tone-info-bg: rgba(132, 186, 248, 0.12);
-  --tone-info-fg: #A9CEFA;
-  --tone-info-border: rgba(132, 186, 248, 0.28);
-  --tone-neutral-bg: rgba(255, 255, 255, 0.06);
-  --tone-neutral-fg: #C9C6BF;
-  --tone-neutral-border: rgba(255, 255, 255, 0.12);
-
-  /* Compatibility Token Aliases (Dark) */
-  --tint-olive-bg: var(--tint-olive);
-  --tint-mocha-bg: var(--tint-mocha);
-  --tint-slate-bg: var(--tint-slate);
-  --canvas-bg: var(--background);
-  --card-bg: var(--card-solid);
-  --dock-bg: var(--glass-dock);
-  --hover-bg: var(--card-hover);
-  --text-primary: var(--foreground);
-  --text-secondary: var(--foreground-secondary);
-  --text-muted: var(--muted);
-  --lime-dark: var(--accent-ink);
-}
-
 [data-theme="light"] {
   color-scheme: light;
 
-  /* Sylva Warm Paper Light Mode */
-  --background: #F0EEE9;
-  --background-elevated: #FAF9F6;
-  --foreground: #171615;
-  --foreground-secondary: #5A5751;
-  --muted: #78746D;
+  /* Core Canvas & Typography */
+  --background: #F4F7F7;
+  --background-elevated: #FAFBFB;
+  --foreground: #0F2022;
+  --foreground-secondary: #465B5E;
+  --muted: #6C8285;
 
-  /* Frosted Light Surfaces */
-  --card: rgba(255, 255, 255, 0.76);
+  /* Crisp Solid Clinical Surfaces (No full-page blur haze) */
+  --card: #FFFFFF;
   --card-solid: #FFFFFF;
-  --card-subtle: rgba(23, 22, 21, 0.04);
-  --card-hover: rgba(23, 22, 21, 0.07);
+  --card-subtle: #EFF4F4;
+  --card-hover: #E7F0EF;
 
-  /* Tinted Light KPI Cards */
-  --tint-slate: rgba(214, 226, 238, 0.78);
-  --tint-slate-border: rgba(54, 71, 88, 0.18);
-  --tint-slate-fg: #132738;
-  --tint-slate-muted: #3B5368;
-  --tint-slate-track: rgba(19, 39, 56, 0.12);
-  --tint-slate-bar: #1E4668;
+  /* Clinical Brand & Accent Tokens */
+  --clinical-teal: #0F3D42;
+  --clinical-teal-hover: #155259;
+  --clinical-teal-mid: #1D6E76;
+  --clinical-teal-soft: #E7F4F3;
+  --clinical-emerald: #0F8B6D;
+  --clinical-ochre: #C87D1A;
+  --clinical-crimson: #C83E3B;
 
-  --tint-olive: rgba(220, 230, 198, 0.78);
-  --tint-olive-border: rgba(74, 88, 48, 0.20);
-  --tint-olive-fg: #1E2B0F;
-  --tint-olive-muted: #485A32;
-  --tint-olive-btn: rgba(30, 43, 15, 0.10);
+  /* Tinted Light KPI Cards (Restrained, high-contrast legibility) */
+  --tint-slate: #EFF5F7;
+  --tint-slate-border: #D2E1E5;
+  --tint-slate-fg: #0F2B33;
+  --tint-slate-muted: #45626B;
+  --tint-slate-track: #D8E6EA;
+  --tint-slate-bar: #155259;
 
-  --tint-mocha: rgba(236, 216, 206, 0.78);
-  --tint-mocha-border: rgba(96, 67, 54, 0.20);
-  --tint-mocha-fg: #3B2114;
-  --tint-mocha-muted: #644432;
+  --tint-olive: #EDF6F4;
+  --tint-olive-border: #C7E0DC;
+  --tint-olive-fg: #0D3D38;
+  --tint-olive-muted: #3A645F;
+  --tint-olive-btn: rgba(15, 61, 66, 0.08);
 
-  --tint-charcoal: rgba(255, 255, 255, 0.82);
-  --tint-charcoal-border: rgba(23, 22, 21, 0.09);
+  --tint-mocha: #FCF6ED;
+  --tint-mocha-border: #EEDBBF;
+  --tint-mocha-fg: #4F310A;
+  --tint-mocha-muted: #7C5520;
 
-  /* Accent Palette */
-  --lime: #B7E62E;
-  --lime-hover: #C8F345;
-  --lime-ink: #141510;
-  --sky: #5597E8;
-  --sky-soft: rgba(85, 151, 232, 0.16);
-  --sand: #C9A959;
-  --coral: #F26440;
+  --tint-charcoal: #FFFFFF;
+  --tint-charcoal-border: #DCE7E5;
 
-  --primary: #171615;
-  --primary-light: #353330;
-  --primary-dark: #0A0A09;
-  --accent: rgba(183, 230, 46, 0.24);
-  --cta: #B7E62E;
+  /* Legacy Accent Aliases Remapped to Clinical Petroleum Teal */
+  --lime: #0F4C52;
+  --lime-hover: #15636B;
+  --lime-ink: #FFFFFF;
+  --sky: #1D6E76;
+  --sky-soft: rgba(29, 110, 118, 0.12);
+  --sand: #C87D1A;
+  --coral: #C83E3B;
 
-  --border: rgba(23, 22, 21, 0.09);
-  --border-strong: rgba(23, 22, 21, 0.16);
-  --border-subtle: rgba(23, 22, 21, 0.06);
-  --teal: #5597E8;
+  /* Brand Semantic Mapping */
+  --primary: #0F3D42;
+  --primary-light: #1D6E76;
+  --primary-dark: #0A2A2E;
+  --accent: #E7F4F3;
+  --cta: #0F3D42;
 
-  --destructive: #DC2626;
-  --warning: #D97706;
-  --success: #16A34A;
+  /* Borders & Dividers */
+  --border: #DCE7E5;
+  --border-strong: #C5D6D3;
+  --border-subtle: #E9F0EF;
+  --teal: #1D6E76;
 
-  --radius: 20px;
-  --shadow-sm: 0 2px 8px rgba(23, 22, 21, 0.05);
-  --shadow-md: 0 12px 28px -8px rgba(23, 22, 21, 0.09);
-  --shadow-lg: 0 20px 44px -12px rgba(23, 22, 21, 0.14);
-  --shadow-primary: 0 6px 18px -4px rgba(183, 230, 46, 0.45);
+  /* Status */
+  --destructive: #C83E3B;
+  --warning: #C87D1A;
+  --success: #0F8B6D;
 
-  --glass-highlight: inset 0 1px 0 0 rgba(255, 255, 255, 0.75);
-  --glass-sidebar: rgba(250, 249, 246, 0.82);
-  --glass-dock: rgba(255, 255, 255, 0.88);
-  --glass-pill: rgba(23, 22, 21, 0.05);
-  --glass-pill-active: #171615;
-  --glass-pill-active-ink: #FAF9F6;
+  /* Geometry & Calibrated Elevation Shadows */
+  --radius: 18px;
+  --shadow-sm: 0 1px 2px rgba(15, 32, 34, 0.04), 0 4px 12px -4px rgba(15, 32, 34, 0.05);
+  --shadow-md: 0 4px 16px -4px rgba(15, 32, 34, 0.07), 0 10px 28px -8px rgba(15, 32, 34, 0.06);
+  --shadow-lg: 0 14px 36px -10px rgba(15, 32, 34, 0.12), 0 4px 12px -4px rgba(15, 32, 34, 0.05);
+  --shadow-primary: 0 6px 16px -4px rgba(15, 61, 66, 0.28);
 
-  /* Semantic Surfaces & Adaptive Tones (Light) */
-  --accent-ink: #4D6B0A;
+  /* Shell & Pill Surfaces */
+  --glass-highlight: inset 0 1px 0 0 rgba(255, 255, 255, 0.85);
+  --glass-sidebar: #FFFFFF;
+  --glass-dock: #FFFFFF;
+  --glass-pill: #F4F7F7;
+  --glass-pill-active: #0F3D42;
+  --glass-pill-active-ink: #FFFFFF;
+
+  /* Semantic Surfaces & Adaptive Tones */
+  --accent-ink: #0F4C52;
   --surface-sticky: #FFFFFF;
-  --surface-sticky-hover: #F7F6F2;
-  --tone-success-bg: rgba(183, 230, 46, 0.20);
-  --tone-success-fg: #3F5A06;
-  --tone-success-border: rgba(77, 107, 10, 0.25);
-  --tone-warning-bg: #FBF0D3;
-  --tone-warning-fg: #8A5A00;
-  --tone-warning-border: rgba(138, 90, 0, 0.22);
-  --tone-danger-bg: #FBE3E0;
-  --tone-danger-fg: #A3251B;
-  --tone-danger-border: rgba(163, 37, 27, 0.22);
-  --tone-info-bg: #E1ECF9;
-  --tone-info-fg: #1F4F86;
-  --tone-info-border: rgba(31, 79, 134, 0.22);
-  --tone-neutral-bg: rgba(23, 22, 21, 0.05);
-  --tone-neutral-fg: #4A4741;
-  --tone-neutral-border: rgba(23, 22, 21, 0.12);
+  --surface-sticky-hover: #F4F7F7;
+  --tone-success-bg: #E7F6F1;
+  --tone-success-fg: #0B6A52;
+  --tone-success-border: #BEE4D8;
+  --tone-warning-bg: #FDF4E6;
+  --tone-warning-fg: #8E5409;
+  --tone-warning-border: #F1D9B2;
+  --tone-danger-bg: #FCECEB;
+  --tone-danger-fg: #A12B29;
+  --tone-danger-border: #F3C7C5;
+  --tone-info-bg: #E8F3F5;
+  --tone-info-fg: #13535B;
+  --tone-info-border: #C4DFE3;
+  --tone-neutral-bg: #EFF4F4;
+  --tone-neutral-fg: #3B4F52;
+  --tone-neutral-border: #D4E0DE;
 
-  /* Compatibility Token Aliases (Light) */
+  /* Compatibility Token Aliases */
   --tint-olive-bg: var(--tint-olive);
   --tint-mocha-bg: var(--tint-mocha);
   --tint-slate-bg: var(--tint-slate);
@@ -254,24 +157,12 @@ body {
 }
 
 /* ==========================================================================
-   ATMOSPHERIC FROSTED CANVAS (Gives real depth behind backdrop-blur)
+   CLEAN CLINICAL CANVAS (Zero muddy blur blobs)
    ========================================================================== */
 
 .sylva-canvas {
   background-color: var(--background);
-  background-image:
-    radial-gradient(62% 48% at 14% 8%, rgba(86, 118, 146, 0.22) 0%, transparent 65%),
-    radial-gradient(50% 44% at 88% 12%, rgba(92, 112, 62, 0.18) 0%, transparent 62%),
-    radial-gradient(56% 50% at 62% 96%, rgba(124, 84, 58, 0.20) 0%, transparent 68%),
-    radial-gradient(45% 40% at 10% 88%, rgba(62, 76, 52, 0.16) 0%, transparent 65%);
-  background-attachment: fixed;
-}
-
-[data-theme="light"] .sylva-canvas {
-  background-image:
-    radial-gradient(55% 45% at 15% 10%, rgba(132, 186, 248, 0.16) 0%, transparent 65%),
-    radial-gradient(48% 42% at 86% 12%, rgba(183, 230, 46, 0.14) 0%, transparent 62%),
-    radial-gradient(55% 48% at 55% 95%, rgba(226, 188, 158, 0.18) 0%, transparent 68%);
+  background-image: linear-gradient(180deg, #F0F5F5 0%, #F4F7F7 240px, #F4F7F7 100%);
 }
 
 @layer base {
@@ -287,96 +178,126 @@ body {
   }
 
   button, a, input, select, textarea {
-    transition: background-color 180ms ease, border-color 180ms ease, color 180ms ease, transform 180ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 180ms ease;
+    transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease, transform 180ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 160ms ease;
   }
 
   :focus-visible {
-    outline: 2px solid var(--lime);
+    outline: 2px solid var(--clinical-teal-mid);
     outline-offset: 2px;
   }
 }
 
 /* ==========================================================================
-   SYLVA SURFACES & COMPONENTS
+   CLINICAL HERO BAND & FOCAL DARK SURFACE (Strictly 2 focal zones)
+   ========================================================================== */
+
+.clinical-hero {
+  background: linear-gradient(135deg, #0B2E33 0%, #104248 54%, #1A5D64 100%);
+  color: #FFFFFF;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 18px 40px -16px rgba(11, 46, 51, 0.45);
+  position: relative;
+}
+
+.clinical-hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background-image:
+    radial-gradient(60% 90% at 88% 15%, rgba(45, 168, 165, 0.18) 0%, transparent 65%),
+    linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+  background-size: 100% 100%, 32px 32px, 32px 32px;
+  mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.65) 0%, transparent 88%);
+}
+
+.clinical-hero-kpi {
+  background: rgba(8, 29, 33, 0.42);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+
+.clinical-hero-kpi:hover {
+  background: rgba(8, 29, 33, 0.56);
+  border-color: rgba(255, 255, 255, 0.26);
+}
+
+.clinical-focal-dark {
+  background: linear-gradient(160deg, #0D3439 0%, #13484F 65%, #16555D 100%);
+  color: #FFFFFF;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 16px 36px -14px rgba(11, 46, 51, 0.42);
+}
+
+/* ==========================================================================
+   CRISP CLINICAL SURFACES & COMPATIBILITY CLASSES
    ========================================================================== */
 
 .sylva-glass,
 .sylva-card {
   background: var(--card);
-  backdrop-filter: blur(22px) saturate(130%);
-  -webkit-backdrop-filter: blur(22px) saturate(130%);
   border: 1px solid var(--border);
-  box-shadow: var(--glass-highlight), var(--shadow-sm);
+  box-shadow: var(--shadow-sm);
 }
 
 .sylva-sidebar {
   background: var(--glass-sidebar);
-  backdrop-filter: blur(28px) saturate(140%);
-  -webkit-backdrop-filter: blur(28px) saturate(140%);
   border: 1px solid var(--border);
-  box-shadow: var(--glass-highlight), var(--shadow-md);
+  box-shadow: var(--shadow-sm);
 }
 
 .sylva-dock {
   background: var(--glass-dock);
-  backdrop-filter: blur(28px) saturate(150%);
-  -webkit-backdrop-filter: blur(28px) saturate(150%);
   border: 1px solid var(--border-strong);
-  box-shadow: var(--glass-highlight), var(--shadow-lg);
+  box-shadow: var(--shadow-md);
 }
 
 .sylva-card-slate {
   background: var(--tint-slate);
-  backdrop-filter: blur(20px) saturate(130%);
-  -webkit-backdrop-filter: blur(20px) saturate(130%);
   border: 1px solid var(--tint-slate-border);
-  box-shadow: var(--glass-highlight), var(--shadow-sm);
+  box-shadow: var(--shadow-sm);
 }
 
 .sylva-card-olive {
   background: var(--tint-olive);
-  backdrop-filter: blur(20px) saturate(130%);
-  -webkit-backdrop-filter: blur(20px) saturate(130%);
   border: 1px solid var(--tint-olive-border);
-  box-shadow: var(--glass-highlight), var(--shadow-sm);
+  box-shadow: var(--shadow-sm);
 }
 
 .sylva-card-mocha {
   background: var(--tint-mocha);
-  backdrop-filter: blur(20px) saturate(130%);
-  -webkit-backdrop-filter: blur(20px) saturate(130%);
   border: 1px solid var(--tint-mocha-border);
-  box-shadow: var(--glass-highlight), var(--shadow-sm);
+  box-shadow: var(--shadow-sm);
 }
 
 .sylva-card-charcoal {
   background: var(--tint-charcoal);
-  backdrop-filter: blur(20px) saturate(130%);
-  -webkit-backdrop-filter: blur(20px) saturate(130%);
   border: 1px solid var(--tint-charcoal-border);
-  box-shadow: var(--glass-highlight), var(--shadow-sm);
+  box-shadow: var(--shadow-sm);
 }
 
 .sylva-lime-btn {
-  background: var(--lime);
-  color: var(--lime-ink);
+  background: var(--clinical-teal);
+  color: #FFFFFF;
   box-shadow: var(--shadow-primary);
 }
 
 .sylva-lime-btn:hover {
-  background: var(--lime-hover);
+  background: var(--clinical-teal-hover);
   transform: translateY(-1px);
 }
 
 .sylva-lime-btn:active {
-  transform: scale(0.97);
+  transform: scale(0.98);
 }
 
 .sylva-pill {
   background: var(--glass-pill);
   border: 1px solid var(--border);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
 }
 
 .sylva-pill:hover {
@@ -385,7 +306,7 @@ body {
 }
 
 .sylva-spring {
-  transition: all 360ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: all 320ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .tone-success {
@@ -420,7 +341,7 @@ body {
 
 @keyframes sylva-sheet-in {
   from {
-    transform: translateY(28px);
+    transform: translateY(20px);
     opacity: 0;
   }
   to {
@@ -431,7 +352,7 @@ body {
 
 @keyframes sylva-drawer-in {
   from {
-    transform: translateX(28px);
+    transform: translateX(20px);
     opacity: 0;
   }
   to {
@@ -450,27 +371,25 @@ body {
 }
 
 .sylva-sheet-in {
-  animation: sylva-sheet-in 300ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: sylva-sheet-in 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .sylva-drawer-in {
-  animation: sylva-drawer-in 300ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: sylva-drawer-in 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .sylva-fade-in {
-  animation: sylva-fade-in 300ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: sylva-fade-in 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .glass {
   background: var(--card);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
   border: 1px solid var(--border);
 }
 
 .card-hover:hover {
   border-color: var(--border-strong);
-  box-shadow: var(--glass-highlight), var(--shadow-md);
+  box-shadow: var(--shadow-md);
 }
 
 /* === Density Modes for Tables === */
@@ -505,46 +424,32 @@ body {
 }
 
 .skeleton {
-  background: linear-gradient(90deg, rgba(255, 255, 255, 0.04) 25%, rgba(255, 255, 255, 0.09) 50%, rgba(255, 255, 255, 0.04) 75%);
+  background: linear-gradient(90deg, rgba(15, 61, 66, 0.05) 25%, rgba(15, 61, 66, 0.11) 50%, rgba(15, 61, 66, 0.05) 75%);
   background-size: 200% 100%;
   animation: shimmer 1.5s ease-in-out infinite;
-  border-radius: 12px;
+  border-radius: 10px;
 }
 
-/* === Custom Precision Scrollbar (Accessible in Light & Dark Mode) === */
+/* === Custom Precision Scrollbar === */
 .scrollbar-thin::-webkit-scrollbar {
   width: 8px;
   height: 8px;
 }
 
 .scrollbar-thin::-webkit-scrollbar-track {
-  background: rgba(0, 0, 0, 0.05);
+  background: rgba(15, 32, 34, 0.04);
   border-radius: 999px;
 }
 
 .scrollbar-thin::-webkit-scrollbar-thumb {
-  background: rgba(0, 0, 0, 0.28);
+  background: rgba(15, 61, 66, 0.22);
   border-radius: 999px;
   border: 1.5px solid transparent;
   background-clip: padding-box;
 }
 
 .scrollbar-thin::-webkit-scrollbar-thumb:hover {
-  background: rgba(0, 0, 0, 0.48);
-}
-
-:root[data-theme="dark"] .scrollbar-thin::-webkit-scrollbar-track {
-  background: rgba(255, 255, 255, 0.06);
-}
-
-:root[data-theme="dark"] .scrollbar-thin::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.25);
-  border: 1.5px solid transparent;
-  background-clip: padding-box;
-}
-
-:root[data-theme="dark"] .scrollbar-thin::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.45);
+  background: rgba(15, 61, 66, 0.42);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -560,82 +465,7 @@ body {
 }
 
 /* ==========================================================================
-   SYLVA DARK MODE ADAPTIVE BRIDGE (Harmonizes legacy pages & drawers)
-   ========================================================================== */
-
-:root[data-theme="dark"] .bg-white,
-:root.dark .bg-white {
-  background-color: rgba(29, 28, 26, 0.72) !important;
-  backdrop-filter: blur(20px) saturate(130%);
-  -webkit-backdrop-filter: blur(20px) saturate(130%);
-}
-
-:root[data-theme="dark"] .bg-\[\#F3F7F6\],
-:root[data-theme="dark"] .bg-\[\#EDF4F2\],
-:root[data-theme="dark"] .bg-\[\#F7FAF9\],
-:root.dark .bg-\[\#F3F7F6\],
-:root.dark .bg-\[\#EDF4F2\],
-:root.dark .bg-\[\#F7FAF9\] {
-  background-color: rgba(255, 255, 255, 0.045) !important;
-}
-
-:root[data-theme="dark"] .bg-\[\#E6F4F1\],
-:root.dark .bg-\[\#E6F4F1\] {
-  background-color: rgba(204, 243, 82, 0.12) !important;
-}
-
-:root[data-theme="dark"] .bg-\[\#074E52\],
-:root.dark .bg-\[\#074E52\] {
-  background-color: var(--tint-slate) !important;
-  border-color: var(--tint-slate-border) !important;
-}
-
-:root[data-theme="dark"] .border-\[\#E0ECE9\],
-:root[data-theme="dark"] .border-\[\#D5E4E0\],
-:root[data-theme="dark"] .border-\[\#EDF4F2\],
-:root[data-theme="dark"] .border-\[\#CBE5DF\],
-:root.dark .border-\[\#E0ECE9\],
-:root.dark .border-\[\#D5E4E0\],
-:root.dark .border-\[\#EDF4F2\],
-:root.dark .border-\[\#CBE5DF\] {
-  border-color: rgba(255, 255, 255, 0.09) !important;
-}
-
-:root[data-theme="dark"] .text-\[\#0F2426\],
-:root.dark .text-\[\#0F2426\] {
-  color: var(--foreground) !important;
-}
-
-:root[data-theme="dark"] .text-\[\#074E52\],
-:root[data-theme="dark"] .text-\[\#053A3D\],
-:root.dark .text-\[\#074E52\],
-:root.dark .text-\[\#053A3D\] {
-  color: var(--lime) !important;
-}
-
-:root[data-theme="dark"] .text-slate-700,
-:root[data-theme="dark"] .text-slate-600,
-:root.dark .text-slate-700,
-:root.dark .text-slate-600 {
-  color: var(--foreground-secondary) !important;
-}
-
-:root[data-theme="dark"] .text-slate-500,
-:root[data-theme="dark"] .text-slate-400,
-:root.dark .text-slate-500,
-:root.dark .text-slate-400 {
-  color: var(--muted) !important;
-}
-
-:root[data-theme="dark"] .hover\:bg-\[\#F3F7F6\]:hover,
-:root[data-theme="dark"] .hover\:bg-\[\#E6F4F1\]:hover,
-:root.dark .hover\:bg-\[\#F3F7F6\]:hover,
-:root.dark .hover\:bg-\[\#E6F4F1\]:hover {
-  background-color: rgba(255, 255, 255, 0.08) !important;
-}
-
-/* ==========================================================================
-   SYLVA LIGHT MODE CONTRAST BRIDGE (Legible neon/bright text on light paper)
+   CLINICAL LIGHT LEGACY CONTRAST BRIDGE (Harmonizes Phase 2/3 pages)
    ========================================================================== */
 
 :root[data-theme="light"] .text-\[\#CCF352\],
@@ -647,28 +477,26 @@ body {
 }
 
 :root[data-theme="light"] .text-sky-400 {
-  color: #0284c7 !important;
+  color: #0E6B74 !important;
 }
 
 :root[data-theme="light"] .text-amber-400,
 :root[data-theme="light"] .text-amber-300 {
-  color: #b45309 !important;
+  color: #A8630B !important;
 }
 
 :root[data-theme="light"] .text-emerald-400 {
-  color: #047857 !important;
+  color: #0B7A5E !important;
 }
 
 :root[data-theme="light"] .text-rose-400,
 :root[data-theme="light"] .text-rose-300 {
-  color: #be123c !important;
+  color: #B42E2B !important;
 }
 
-/* Native select dropdown contrast fix (Windows Chromium dark/light themes) */
+/* Native select dropdown contrast fix */
 select option,
 select optgroup {
   background-color: var(--card-solid);
   color: var(--foreground);
 }
-
-

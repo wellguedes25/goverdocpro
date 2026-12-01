@@ -11,7 +11,7 @@ import {
   Sparkles,
   Layers,
   Database,
-  UserCheck
+  UserCheck,
 } from 'lucide-react';
 import { useUI } from '@/context/UIContext';
 import { cn } from '@/lib/utils';
@@ -117,29 +117,28 @@ export function Topbar({ onOpenMobileMenu, onOpenSearch }: TopbarProps) {
   };
 
   const statusConfig: Record<OracleStatus, { dot: string; title: string; ring: string }> = {
-    unknown:  { dot: 'bg-[var(--muted)] animate-pulse', title: 'Verificando Oracle...', ring: '' },
-    active:   { dot: 'bg-[var(--lime)] shadow-[0_0_8px_var(--lime)]', title: 'Oracle Online', ring: 'border-[var(--tint-olive-border)]' },
-    inactive: { dot: 'bg-amber-400', title: 'Oracle Inativo', ring: 'border-amber-400/25' },
-    error:    { dot: 'bg-rose-400', title: 'Erro de Conexão Oracle', ring: 'border-rose-400/30' },
+    unknown:  { dot: 'bg-[#94A5A7] animate-pulse', title: 'Verificando Oracle...', ring: 'border-[#DCE7E5]' },
+    active:   { dot: 'bg-[#0F8B6D]', title: 'Oracle Online', ring: 'border-[#BEE4D8] bg-[#F4FBF8]' },
+    inactive: { dot: 'bg-[#C87D1A]', title: 'Oracle Inativo', ring: 'border-[#F1D9B2] bg-[#FDF8EF]' },
+    error:    { dot: 'bg-[#C83E3B]', title: 'Erro de Conexão Oracle', ring: 'border-[#F3C7C5] bg-[#FDF4F4]' },
   };
   const status = statusConfig[oracleStatus];
 
   return (
-    <header className="sticky top-0 z-30 h-16 px-4 md:px-7 lg:px-9 flex items-center justify-between gap-3 print:hidden bg-[var(--canvas-bg)]/85 backdrop-blur-md border-b border-[var(--border-subtle)]/50 transition-colors">
-      {/* Esquerda: Menu Mobile + Mini Space Pills (no modo Dock) + Breadcrumb */}
+    <header className="sticky top-0 z-30 h-16 px-4 md:px-7 lg:px-8 flex items-center justify-between gap-3 print:hidden bg-white/95 backdrop-blur-sm border-b border-[#DCE7E5] transition-colors">
+      {/* Esquerda: Menu Mobile + Switcher Compacto (quando rail recolhido) + Breadcrumb */}
       <div className="flex items-center gap-3 min-w-0">
         <button
           type="button"
           onClick={onOpenMobileMenu}
-          className="lg:hidden w-9 h-9 rounded-full sylva-pill flex items-center justify-center text-[var(--foreground)] cursor-pointer shrink-0"
+          className="lg:hidden w-9 h-9 rounded-xl border border-[#DCE7E5] bg-[#F4F7F7] hover:bg-[#E7F0EF] flex items-center justify-center text-[#0F2022] cursor-pointer shrink-0"
           title="Abrir menu de navegação"
         >
           <Menu size={17} />
         </button>
 
-        {/* Mini-pílulas de ambiente quando o Dock está recolhido — igual à imagem 2 do Sylva */}
         {!sidebarOpen && (
-          <div className="hidden lg:inline-flex items-center gap-1 p-1 rounded-full sylva-pill shrink-0">
+          <div className="hidden lg:inline-flex items-center gap-1 p-1 rounded-full bg-[#F4F7F7] border border-[#DCE7E5] shrink-0">
             <button
               type="button"
               onClick={() => setDocVersion('V3')}
@@ -147,11 +146,11 @@ export function Topbar({ onOpenMobileMenu, onOpenSearch }: TopbarProps) {
               className={cn(
                 "w-7 h-7 rounded-full flex items-center justify-center transition-all cursor-pointer",
                 activeVersion === 'V3'
-                  ? "bg-[var(--lime)] text-[var(--lime-ink)] shadow-xs scale-105"
-                  : "text-[var(--muted)] hover:text-[var(--foreground)]"
+                  ? "bg-[#0F3D42] text-white shadow-xs"
+                  : "text-[#6C8285] hover:text-[#0F2022]"
               )}
             >
-              <Sparkles size={13} strokeWidth={2.3} />
+              <Sparkles size={13} strokeWidth={2.2} />
             </button>
             <button
               type="button"
@@ -160,49 +159,48 @@ export function Topbar({ onOpenMobileMenu, onOpenSearch }: TopbarProps) {
               className={cn(
                 "w-7 h-7 rounded-full flex items-center justify-center transition-all cursor-pointer",
                 activeVersion === 'V2'
-                  ? "bg-[var(--coral)] text-[#1A1311] shadow-xs scale-105"
-                  : "text-[var(--muted)] hover:text-[var(--foreground)]"
+                  ? "bg-[#C87D1A] text-white shadow-xs"
+                  : "text-[#6C8285] hover:text-[#0F2022]"
               )}
             >
-              <Layers size={13} strokeWidth={2.3} />
+              <Layers size={13} strokeWidth={2.2} />
             </button>
           </div>
         )}
 
-        {/* Breadcrumb limpo estilo "Fjellgrønn / Reports" */}
+        {/* Breadcrumb Editorial Limpo */}
         <div className="flex items-center gap-2 text-[13px] min-w-0 truncate">
-          <span className="font-medium text-[var(--foreground-secondary)] truncate">
+          <span className="font-medium text-[#6C8285] truncate">
             Editor {activeVersion === 'V3' ? '3.0' : '2.0'}
           </span>
-          <span className="text-[var(--muted)]">/</span>
-          <span className="font-semibold text-[var(--foreground)] truncate">
+          <span className="text-[#B6C5C7]">/</span>
+          <span className="font-semibold text-[#0F2022] truncate">
             {currentLabel}
           </span>
         </div>
       </div>
 
-      {/* Direita: Busca Global ⌘K + Botão Lime Primário + Status Oracle + Logout */}
-      <div className="flex items-center gap-2.5 shrink-0">
+      {/* Direita: Busca Global ⌘K + Catálogo + Usuário + Status Oracle + Logout */}
+      <div className="flex items-center gap-2 shrink-0">
         <button
           type="button"
           onClick={onOpenSearch}
-          className="flex items-center justify-between gap-3 w-44 sm:w-64 lg:w-72 h-10 px-3.5 rounded-full sylva-pill text-left text-[12.5px] text-[var(--muted)] hover:text-[var(--foreground)] cursor-pointer group"
+          className="flex items-center justify-between gap-3 w-44 sm:w-64 lg:w-72 h-9 px-3.5 rounded-full bg-[#F4F7F7] hover:bg-[#ECF2F2] border border-[#DCE7E5] hover:border-[#C5D6D3] text-left text-[12.5px] text-[#6C8285] hover:text-[#0F2022] cursor-pointer group"
         >
           <span className="flex items-center gap-2 min-w-0">
-            <Search size={14} className="text-[var(--muted)] group-hover:text-[var(--foreground)] shrink-0" />
-            <span className="truncate">Buscar docs, tags, SQL...</span>
+            <Search size={14} className="text-[#6C8285] group-hover:text-[#0F3D42] shrink-0" />
+            <span className="truncate">Buscar documentos, tags, SQL...</span>
           </span>
-          <kbd className="hidden sm:inline-flex items-center px-1.5 py-0.5 rounded-md bg-[var(--card-subtle)] border border-[var(--border)] text-[10px] font-mono font-semibold text-[var(--muted)] shrink-0">
+          <kbd className="hidden sm:inline-flex items-center px-1.5 py-0.5 rounded-md bg-white border border-[#DCE7E5] text-[10px] font-mono font-semibold text-[#465B5E] shrink-0">
             ⌘K
           </kbd>
         </button>
 
-        {/* CTA Neon Lime igual ao "+ New" do Sylva */}
         <Link
           href="/documentos"
-          className="inline-flex items-center gap-1.5 h-10 px-4 rounded-full sylva-lime-btn text-[12.5px] font-bold tracking-tight shrink-0"
+          className="inline-flex items-center gap-1.5 h-9 px-4 rounded-full bg-[#0F3D42] hover:bg-[#155259] text-white text-[12.5px] font-semibold tracking-tight shadow-xs shrink-0"
         >
-          <Plus size={15} strokeWidth={2.5} />
+          <Plus size={14} strokeWidth={2.4} />
           <span className="hidden sm:inline">Catálogo</span>
         </Link>
 
@@ -212,23 +210,23 @@ export function Topbar({ onOpenMobileMenu, onOpenSearch }: TopbarProps) {
             <Link
               href="/configuracoes?tab=usuarios"
               title={`Gerenciar usuários (${sessionUser.name} • ADMIN)`}
-              className="hidden xl:inline-flex items-center gap-2 h-10 px-3 rounded-full sylva-pill text-[11.5px] font-medium text-[var(--foreground-secondary)] hover:text-[var(--foreground)]"
+              className="hidden xl:inline-flex items-center gap-2 h-9 px-3 rounded-full bg-[#F4F7F7] hover:bg-[#ECF2F2] border border-[#DCE7E5] text-[11.5px] font-medium text-[#465B5E]"
             >
-              <UserCheck size={13} className="text-[var(--accent-ink)] shrink-0" />
-              <span className="truncate max-w-[110px] font-semibold text-[var(--foreground)]">
+              <UserCheck size={13} className="text-[#0F3D42] shrink-0" />
+              <span className="truncate max-w-[110px] font-semibold text-[#0F2022]">
                 {sessionUser.name}
               </span>
-              <span className="text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-[var(--accent)] text-[var(--accent-ink)] border border-[var(--tint-olive-border)]">
+              <span className="text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-[#E7F4F3] text-[#0F3D42] border border-[#CBE2DF]">
                 ADMIN
               </span>
             </Link>
           ) : (
             <div
               title={`${sessionUser.name} • ANALISTA`}
-              className="hidden xl:inline-flex items-center gap-2 h-10 px-3 rounded-full sylva-pill text-[11.5px] font-medium text-[var(--foreground-secondary)]"
+              className="hidden xl:inline-flex items-center gap-2 h-9 px-3 rounded-full bg-[#F4F7F7] border border-[#DCE7E5] text-[11.5px] font-medium text-[#465B5E]"
             >
-              <UserCheck size={13} className="text-[var(--muted)] shrink-0" />
-              <span className="truncate max-w-[110px] font-semibold text-[var(--foreground)]">
+              <UserCheck size={13} className="text-[#6C8285] shrink-0" />
+              <span className="truncate max-w-[110px] font-semibold text-[#0F2022]">
                 {sessionUser.name}
               </span>
               <span className="text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full border tone-info">
@@ -244,28 +242,28 @@ export function Topbar({ onOpenMobileMenu, onOpenSearch }: TopbarProps) {
             href="/configuracoes?tab=conexoes"
             title={sessionConnName ? `${status.title} — ${sessionConnName}` : status.title}
             className={cn(
-              "relative h-10 px-3 rounded-full sylva-pill flex items-center gap-2 text-[11.5px] font-medium text-[var(--foreground-secondary)] hover:text-[var(--foreground)]",
+              "relative h-9 px-3 rounded-full border flex items-center gap-2 text-[11.5px] font-medium text-[#3B4F52] hover:border-[#C5D6D3]",
               status.ring
             )}
           >
             <span className={cn("w-2 h-2 rounded-full shrink-0", status.dot)} />
-            <Database size={13} className="hidden md:inline text-[var(--muted)]" />
+            <Database size={13} className="hidden md:inline text-[#6C8285]" />
             <span className="hidden md:inline font-mono text-[11px] max-w-[110px] truncate">
-              {sessionConnName || (oracleStatus === 'active' ? 'Oracle' : 'DB')}
+              {sessionConnName || (oracleStatus === 'active' ? 'Oracle MV' : 'DB')}
             </span>
           </Link>
         ) : (
           <div
             title={sessionConnName ? `${status.title} — ${sessionConnName}` : status.title}
             className={cn(
-              "relative h-10 px-3 rounded-full sylva-pill flex items-center gap-2 text-[11.5px] font-medium text-[var(--foreground-secondary)]",
+              "relative h-9 px-3 rounded-full border flex items-center gap-2 text-[11.5px] font-medium text-[#3B4F52]",
               status.ring
             )}
           >
             <span className={cn("w-2 h-2 rounded-full shrink-0", status.dot)} />
-            <Database size={13} className="hidden md:inline text-[var(--muted)]" />
+            <Database size={13} className="hidden md:inline text-[#6C8285]" />
             <span className="hidden md:inline font-mono text-[11px] max-w-[110px] truncate">
-              {sessionConnName || (oracleStatus === 'active' ? 'Oracle' : 'DB')}
+              {sessionConnName || (oracleStatus === 'active' ? 'Oracle MV' : 'DB')}
             </span>
           </div>
         )}
@@ -274,9 +272,9 @@ export function Topbar({ onOpenMobileMenu, onOpenSearch }: TopbarProps) {
           type="button"
           onClick={handleDisconnect}
           title="Desconectar ou Trocar Base de Dados"
-          className="h-10 w-10 rounded-full sylva-pill flex items-center justify-center text-[var(--foreground-secondary)] hover:text-rose-400 hover:border-rose-400/30 cursor-pointer"
+          className="h-9 w-9 rounded-full bg-[#F4F7F7] hover:bg-[#FCECEB] border border-[#DCE7E5] hover:border-[#F3C7C5] flex items-center justify-center text-[#465B5E] hover:text-[#A12B29] cursor-pointer"
         >
-          <LogOut size={15} />
+          <LogOut size={14} />
         </button>
       </div>
     </header>

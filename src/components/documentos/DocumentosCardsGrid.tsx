@@ -89,7 +89,7 @@ export function DocumentosCardsGrid({
           return (
             <div
               key={docId || idx}
-              className="sylva-glass rounded-[22px] hover:border-[var(--border-strong)] hover:-translate-y-0.5 transition-all p-5 flex flex-col justify-between group"
+              className="bg-white rounded-[20px] border border-[#DCE7E5] shadow-[var(--shadow-sm)] hover:border-[#B6D2CE] hover:-translate-y-0.5 transition-all p-5 flex flex-col justify-between group"
             >
               <div>
                 {/* Header do Card: Código e Métricas Rápidas */}
@@ -154,7 +154,7 @@ export function DocumentosCardsGrid({
                           className="inline-flex items-center gap-1.5 text-[10px] font-bold font-mono px-2 py-0.5 rounded-full tone-success border"
                           title={`Ativo em ${h.sigla}`}
                         >
-                          <span className="w-1.5 h-1.5 rounded-full bg-[var(--lime)]" />
+                          <span className="w-1.5 h-1.5 rounded-full bg-[#0F8B6D]" />
                           {h.sigla}
                         </span>
                       ))

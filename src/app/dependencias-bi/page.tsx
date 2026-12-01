@@ -426,9 +426,9 @@ export default function DependenciasBiPage() {
                 size="sm"
                 onClick={handleExportExcel}
                 disabled={artifacts.length === 0}
-                className="gap-2 text-xs font-semibold rounded-full sylva-pill h-9 px-4 cursor-pointer disabled:opacity-40"
+                className="gap-2 text-xs font-semibold rounded-full bg-white hover:bg-[#F4F7F7] border-[#DCE7E5] text-[#0F2022] h-9 px-4 cursor-pointer disabled:opacity-40"
               >
-                <Download className="w-3.5 h-3.5 text-[var(--lime-dark)] dark:text-[var(--lime)]" />
+                <Download className="w-3.5 h-3.5 text-[#0F4C52]" />
                 <span>Exportar Excel</span>
               </Button>
 
@@ -439,7 +439,7 @@ export default function DependenciasBiPage() {
                   setPreselectedDoc(null);
                   setModalOpen(true);
                 }}
-                className="gap-2 text-xs font-bold rounded-full bg-[var(--lime)] text-[var(--lime-ink)] hover:brightness-105 shadow-[0_4px_14px_rgba(204,243,82,0.25)] h-9 px-4 cursor-pointer"
+                className="gap-2 text-xs font-bold rounded-full bg-[#0F3D42] hover:bg-[#155259] text-white shadow-xs h-9 px-4 cursor-pointer"
               >
                 <Plus className="w-4 h-4" />
                 <span>Novo Vínculo BI</span>
@@ -449,97 +449,97 @@ export default function DependenciasBiPage() {
         />
       </div>
 
-      {/* 2. 4 Bento KPIs */}
+      {/* 2. 4 KPIs Clínicos (Superfícies Brancas Limpas) */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="sylva-card-olive rounded-[22px] p-5 flex flex-col justify-between min-h-[135px]">
+        <div className="bg-white border border-[#DCE7E5] shadow-[var(--shadow-sm)] rounded-[20px] p-5 flex flex-col justify-between min-h-[135px]">
           <div className="flex items-start justify-between">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--tint-olive-muted)]">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-[#6C8285]">
               Artefatos Mapeados
             </span>
-            <div className="p-2 rounded-xl bg-[var(--card-solid)]/60 text-[var(--tint-olive-fg)] border border-[var(--tint-olive-border)]">
+            <div className="p-2 rounded-xl bg-[#E7F4F3] text-[#0F3D42] border border-[#CBE2DF]">
               <BarChart3 size={17} />
             </div>
           </div>
           <div>
-            <div className="text-2xl font-bold font-mono text-[var(--tint-olive-fg)]">{kpis.totalArtifacts}</div>
-            <p className="text-[11px] text-[var(--tint-olive-muted)] mt-1">
+            <div className="text-2xl font-bold font-mono text-[#0F2022] tabular-nums">{kpis.totalArtifacts}</div>
+            <p className="text-[11px] text-[#465B5E] mt-1">
               Relatórios, painéis, KPIs e views
             </p>
           </div>
         </div>
 
-        <div className="sylva-card-mocha rounded-[22px] p-5 flex flex-col justify-between min-h-[135px]">
+        <div className="bg-white border border-[#DCE7E5] shadow-[var(--shadow-sm)] rounded-[20px] p-5 flex flex-col justify-between min-h-[135px]">
           <div className="flex items-start justify-between">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--tint-mocha-muted)]">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-[#6C8285]">
               Docs com Dependência BI
             </span>
-            <div className="p-2 rounded-xl bg-[var(--card-solid)]/60 text-[var(--tint-mocha-fg)] border border-[var(--tint-mocha-border)]">
+            <div className="p-2 rounded-xl bg-[#FDF4E6] text-[#8E5409] border border-[#F1D9B2]">
               <FileText size={17} />
             </div>
           </div>
           <div>
-            <div className="text-2xl font-bold font-mono text-[var(--tint-mocha-fg)]">{kpis.distinctDocsCount}</div>
-            <p className="text-[11px] text-[var(--tint-mocha-muted)] mt-1">
+            <div className="text-2xl font-bold font-mono text-[#0F2022] tabular-nums">{kpis.distinctDocsCount}</div>
+            <p className="text-[11px] text-[#465B5E] mt-1">
               Documentos clínicos monitorados
             </p>
           </div>
         </div>
 
-        <div className="sylva-card-slate rounded-[22px] p-5 flex flex-col justify-between min-h-[135px]">
+        <div className="bg-white border border-[#DCE7E5] shadow-[var(--shadow-sm)] rounded-[20px] p-5 flex flex-col justify-between min-h-[135px]">
           <div className="flex items-start justify-between">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--tint-slate-muted)]">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-[#6C8285]">
               Alta Criticidade
             </span>
-            <div className="p-2 rounded-xl bg-rose-500/15 text-rose-500 border border-rose-500/30">
+            <div className="p-2 rounded-xl bg-[#FCECEB] text-[#A12B29] border border-[#F3C7C5]">
               <ShieldAlert size={17} />
             </div>
           </div>
           <div>
-            <div className="text-2xl font-bold font-mono text-[var(--tint-slate-fg)]">{kpis.highCriticalityCount}</div>
-            <p className="text-[11px] text-[var(--tint-slate-muted)] mt-1">
+            <div className="text-2xl font-bold font-mono text-[#0F2022] tabular-nums">{kpis.highCriticalityCount}</div>
+            <p className="text-[11px] text-[#465B5E] mt-1">
               Impacto crítico se alterados
             </p>
           </div>
         </div>
 
-        <div className="sylva-glass rounded-[22px] p-5 flex flex-col justify-between min-h-[135px]">
+        <div className="bg-white border border-[#DCE7E5] shadow-[var(--shadow-sm)] rounded-[20px] p-5 flex flex-col justify-between min-h-[135px]">
           <div className="flex items-start justify-between">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--muted)]">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-[#6C8285]">
               Campos Rastreados
             </span>
-            <div className="p-2 rounded-xl bg-[var(--accent)] text-[var(--accent-ink)] border border-[var(--tint-olive-border)]">
+            <div className="p-2 rounded-xl bg-[#E7F6F1] text-[#0B6A52] border border-[#BEE4D8]">
               <Layers size={17} />
             </div>
           </div>
           <div>
-            <div className="text-2xl font-bold font-mono text-[var(--foreground)]">{kpis.totalFieldsTracked}</div>
-            <p className="text-[11px] text-[var(--muted)] mt-1">
+            <div className="text-2xl font-bold font-mono text-[#0F2022] tabular-nums">{kpis.totalFieldsTracked}</div>
+            <p className="text-[11px] text-[#465B5E] mt-1">
               Identificadores vinculados ao BI
             </p>
           </div>
         </div>
       </div>
 
-      {/* 3. Dock de Visões + Filtros */}
-      <div className="sylva-glass rounded-[22px] p-4 space-y-3.5">
+      {/* 3. Barra de Visões + Filtros */}
+      <div className="bg-white border border-[#DCE7E5] shadow-[var(--shadow-sm)] rounded-[20px] p-4 space-y-3.5">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           {/* Segmented View Toggle */}
-          <div className="inline-flex items-center gap-1 p-1 bg-[var(--card-subtle)] rounded-full border border-[var(--border)] self-start">
+          <div className="inline-flex items-center gap-1 p-1 bg-[#F4F7F7] rounded-full border border-[#DCE7E5] self-start">
             <button
               type="button"
               onClick={() => setViewMode('by_document')}
               className={cn(
                 'px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all flex items-center gap-2 cursor-pointer',
                 viewMode === 'by_document'
-                  ? 'bg-[var(--glass-pill-active)] text-[var(--glass-pill-active-ink)] font-bold shadow-xs'
-                  : 'text-[var(--foreground-secondary)] hover:text-[var(--foreground)]'
+                  ? 'bg-[#0F3D42] text-white font-bold shadow-xs'
+                  : 'text-[#465B5E] hover:text-[#0F2022]'
               )}
             >
               <FileText size={13} />
               <span>Por Documento (Impacto)</span>
               <span className={cn(
                 'px-1.5 py-0.2 rounded-full text-[10px] font-mono font-bold',
-                viewMode === 'by_document' ? 'bg-[var(--lime)] text-[var(--lime-ink)]' : 'bg-[var(--card-hover)]'
+                viewMode === 'by_document' ? 'bg-white/20 text-white' : 'bg-[#E9F0EF] text-[#465B5E]'
               )}>
                 {groupedByDocument.length}
               </span>
@@ -551,15 +551,15 @@ export default function DependenciasBiPage() {
               className={cn(
                 'px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all flex items-center gap-2 cursor-pointer',
                 viewMode === 'by_artifact'
-                  ? 'bg-[var(--glass-pill-active)] text-[var(--glass-pill-active-ink)] font-bold shadow-xs'
-                  : 'text-[var(--foreground-secondary)] hover:text-[var(--foreground)]'
+                  ? 'bg-[#0F3D42] text-white font-bold shadow-xs'
+                  : 'text-[#465B5E] hover:text-[#0F2022]'
               )}
             >
               <BarChart3 size={13} />
               <span>Catálogo de Artefatos BI</span>
               <span className={cn(
                 'px-1.5 py-0.2 rounded-full text-[10px] font-mono font-bold',
-                viewMode === 'by_artifact' ? 'bg-[var(--lime)] text-[var(--lime-ink)]' : 'bg-[var(--card-hover)]'
+                viewMode === 'by_artifact' ? 'bg-white/20 text-white' : 'bg-[#E9F0EF] text-[#465B5E]'
               )}>
                 {filteredArtifacts.length}
               </span>

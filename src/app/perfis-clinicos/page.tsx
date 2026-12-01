@@ -275,8 +275,9 @@ export default function PerfisClinicosPage() {
 
   return (
     <div className="flex flex-col space-y-5">
-      <div className="pb-3 border-b border-[var(--border)]">
+      <div className="pb-3 border-b border-[#DCE7E5]">
         <PageHeader
+          kicker="ASSISTENCIAL • PARAMETRIZAÇÃO DE PERFIS"
           title="Perfis Clínicos"
           subtitle="Catálogo de perfis assistenciais do ambiente, módulos habilitados e parâmetros configurados"
           icon={Stethoscope}
@@ -284,7 +285,7 @@ export default function PerfisClinicosPage() {
             profilesData.length > 0 ? (
               <Badge
                 variant="outline"
-                className="text-[10px] font-bold px-2.5 py-0.5 rounded-full border-[var(--tint-olive-border)] bg-[var(--accent)] text-[var(--accent-ink)] font-mono"
+                className="text-[10px] font-bold px-2.5 py-0.5 rounded-full border-[#CBE2DF] bg-[#E7F4F3] text-[#0F3D42] font-mono"
               >
                 {profilesData.length} perfis
               </Badge>
@@ -297,16 +298,16 @@ export default function PerfisClinicosPage() {
                 size="sm"
                 onClick={() => fetchProfiles(true)}
                 disabled={loading}
-                className="h-8 gap-1.5"
+                className="h-8 gap-1.5 bg-white border-[#DCE7E5] hover:bg-[#F4F7F7]"
               >
-                <RefreshCw size={13} className={cn(loading && 'animate-spin text-[var(--lime)]')} />
+                <RefreshCw size={13} className={cn(loading && 'animate-spin text-[#0F3D42]')} />
                 <span>Atualizar</span>
               </Button>
               <Button
                 variant="outline"
                 size="sm"
                 onClick={() => window.print()}
-                className="h-8 gap-1.5"
+                className="h-8 gap-1.5 bg-white border-[#DCE7E5] hover:bg-[#F4F7F7]"
               >
                 <Printer size={13} />
                 <span>Imprimir</span>

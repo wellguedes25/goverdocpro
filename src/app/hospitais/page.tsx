@@ -370,8 +370,8 @@ export default function HospitaisPage() {
   if (hospitals.length === 0 && !error) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[60vh] space-y-4">
-        <Loader2 className="w-9 h-9 animate-spin text-[#CCF352]" />
-        <p className="text-xs font-semibold text-[var(--text-muted)] uppercase tracking-wider">Carregando unidades hospitalares...</p>
+        <Loader2 className="w-9 h-9 animate-spin text-[#0F3D42]" />
+        <p className="text-xs font-semibold text-[#6C8285] uppercase tracking-wider">Carregando unidades hospitalares...</p>
       </div>
     );
   }
@@ -380,7 +380,7 @@ export default function HospitaisPage() {
     <div className="flex flex-col space-y-6">
       
       {/* 1. Header Padronizado */}
-      <div className="pb-3 border-b border-[var(--border-subtle)]">
+      <div className="pb-3 border-b border-[#DCE7E5]">
         <PageHeader 
           kicker="REDE ASSISTENCIAL • MONITORAMENTO OPERACIONAL"
           title="Unidades Hospitalares"
@@ -390,7 +390,7 @@ export default function HospitaisPage() {
             <Badge 
               variant="outline" 
               suppressHydrationWarning
-              className="text-[10px] font-bold px-2.5 py-0.5 rounded-full border-[var(--tint-olive-border)] bg-[var(--accent)] text-[var(--accent-ink)]"
+              className="text-[10px] font-bold px-2.5 py-0.5 rounded-full border-[#CBE2DF] bg-[#E7F4F3] text-[#0F3D42]"
             >
               Motor {resolvedVersion}
             </Badge>
@@ -404,9 +404,9 @@ export default function HospitaisPage() {
                   size="sm"
                   onClick={() => fetchData(String(selectedHospital.id), true)}
                   disabled={loading}
-                  className="gap-2 text-xs font-bold rounded-full bg-[#CCF352] hover:bg-[#b8dd3e] text-[#141312] shadow-2xs cursor-pointer h-9 px-4 transition-all"
+                  className="gap-2 text-xs font-bold rounded-full bg-[#0F3D42] hover:bg-[#155259] text-white shadow-xs cursor-pointer h-9 px-4 transition-all"
                 >
-                  <RotateCw className={cn("w-3.5 h-3.5 text-[#141312]", loading && "animate-spin")} />
+                  <RotateCw className={cn("w-3.5 h-3.5 text-white", loading && "animate-spin")} />
                   <span>Sincronizar Agora</span>
                 </Button>
               )}
@@ -415,9 +415,9 @@ export default function HospitaisPage() {
                 <Button
                   variant="outline"
                   size="sm"
-                  className="gap-2 text-xs font-semibold rounded-full bg-[var(--dock-bg)] hover:bg-[var(--card-bg)] border-[var(--border-subtle)] text-[var(--text-primary)] shadow-2xs h-9 px-4 cursor-pointer"
+                  className="gap-2 text-xs font-semibold rounded-full bg-white hover:bg-[#F4F7F7] border-[#DCE7E5] text-[#0F2022] shadow-2xs h-9 px-4 cursor-pointer"
                 >
-                  <FileText className="w-3.5 h-3.5 text-[var(--text-muted)]" />
+                  <FileText className="w-3.5 h-3.5 text-[#6C8285]" />
                   <span>Ver Todos os Documentos</span>
                 </Button>
               </Link>
@@ -426,9 +426,9 @@ export default function HospitaisPage() {
                 <Button
                   variant="outline"
                   size="sm"
-                  className="gap-2 text-xs font-semibold rounded-full bg-[var(--dock-bg)] hover:bg-[var(--card-bg)] border-[var(--border-subtle)] text-[var(--text-primary)] shadow-2xs h-9 px-4 cursor-pointer"
+                  className="gap-2 text-xs font-semibold rounded-full bg-white hover:bg-[#F4F7F7] border-[#DCE7E5] text-[#0F2022] shadow-2xs h-9 px-4 cursor-pointer"
                 >
-                  <ArrowLeft className="w-3.5 h-3.5 text-[var(--text-muted)]" />
+                  <ArrowLeft className="w-3.5 h-3.5 text-[#6C8285]" />
                   <span>Dashboard Geral</span>
                 </Button>
               </Link>
@@ -437,11 +437,11 @@ export default function HospitaisPage() {
         />
       </div>
 
-      {/* 2. Seletor de Hospitais em Dock Sylva */}
-      <div className="sylva-dock bg-[var(--dock-bg)]/80 p-2 rounded-2xl border border-[var(--border-subtle)] overflow-x-auto scrollbar-thin backdrop-blur-md">
+      {/* 2. Seletor de Hospitais */}
+      <div className="bg-white p-2 rounded-[18px] border border-[#DCE7E5] shadow-[var(--shadow-sm)] overflow-x-auto scrollbar-thin">
         <div className="flex items-center gap-1.5 min-w-max">
-          <span className="text-[11px] font-bold text-[var(--text-muted)] uppercase tracking-wider px-3 flex items-center gap-1.5">
-            <Building2 size={13} className="text-[var(--accent-ink)]" />
+          <span className="text-[11px] font-bold text-[#6C8285] uppercase tracking-wider px-3 flex items-center gap-1.5">
+            <Building2 size={13} className="text-[#0F3D42]" />
             Unidade:
           </span>
           {hospitals.map((h, idx) => {
@@ -454,16 +454,16 @@ export default function HospitaisPage() {
                 className={cn(
                   "px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all flex items-center gap-2 cursor-pointer",
                   isSelected
-                    ? "bg-[#CCF352] text-[#141312] shadow-2xs font-bold scale-102"
-                    : "bg-[var(--card-bg)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-white/5 border border-[var(--border-subtle)]"
+                    ? "bg-[#0F3D42] text-white shadow-xs font-bold"
+                    : "bg-[#F4F7F7] text-[#465B5E] hover:text-[#0F2022] hover:bg-[#E7F4F3] border border-[#E9F0EF]"
                 )}
               >
                 <span>{h.sigla}</span>
                 <span className={cn(
                   "text-[10px] font-mono px-1.5 py-0.2 rounded-full font-bold",
                   isSelected
-                    ? "bg-black/15 text-[#141312]"
-                    : "bg-[var(--dock-bg)] text-[var(--text-muted)]"
+                    ? "bg-white/18 text-white"
+                    : "bg-white text-[#6C8285] border border-[#DCE7E5]"
                 )}>
                   #{h.id}
                 </span>
@@ -475,12 +475,12 @@ export default function HospitaisPage() {
 
       {/* 3. Mensagem de Erro de Conectividade */}
       {error && (
-        <div className="bg-rose-500/10 border border-rose-500/30 p-4 rounded-2xl flex items-center justify-between gap-4 text-rose-400 shadow-2xs">
+        <div className="bg-white border border-[#F3C7C5] border-l-4 border-l-[#C83E3B] p-4 rounded-2xl flex items-center justify-between gap-4 text-[#A12B29] shadow-xs">
           <div className="flex items-center gap-3">
-            <AlertTriangle className="w-5 h-5 text-rose-500 shrink-0" />
+            <AlertTriangle className="w-5 h-5 text-[#C83E3B] shrink-0" />
             <div>
-              <p className="text-xs font-bold">Falha ao obter métricas da unidade hospitalar</p>
-              <p className="text-[11px] text-rose-400 font-mono mt-0.5">{error}</p>
+              <p className="text-xs font-bold text-[#0F2022]">Falha ao obter métricas da unidade hospitalar</p>
+              <p className="text-[11px] text-[#A12B29] font-mono mt-0.5">{error}</p>
             </div>
           </div>
           {selectedHospital && (
@@ -488,7 +488,7 @@ export default function HospitaisPage() {
               size="sm" 
               variant="outline"
               onClick={() => fetchData(String(selectedHospital.id), true)}
-              className="text-xs border-rose-500/30 text-rose-400 bg-transparent hover:bg-rose-500/20 rounded-full cursor-pointer shrink-0"
+              className="text-xs border-[#F3C7C5] text-[#A12B29] bg-[#FDF4F4] hover:bg-[#FCECEB] rounded-full cursor-pointer shrink-0"
             >
               Tentar Novamente
             </Button>
@@ -501,98 +501,98 @@ export default function HospitaisPage() {
         <div className="space-y-6">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             {Array.from({ length: 4 }).map((_, i) => (
-              <div key={i} className="sylva-glass bg-[var(--card-bg)] rounded-2xl p-5 border border-[var(--border-subtle)] shadow-2xs space-y-3 animate-pulse">
-                <div className="h-4 w-28 bg-black/10 dark:bg-white/10 rounded-md" />
-                <div className="h-8 w-24 bg-black/10 dark:bg-white/10 rounded-md" />
-                <div className="h-3 w-36 bg-black/10 dark:bg-white/10 rounded-md" />
+              <div key={i} className="bg-white rounded-[20px] p-5 border border-[#DCE7E5] shadow-[var(--shadow-sm)] space-y-3 animate-pulse">
+                <div className="h-4 w-28 bg-[#EFF4F4] rounded-md" />
+                <div className="h-8 w-24 bg-[#EFF4F4] rounded-md" />
+                <div className="h-3 w-36 bg-[#EFF4F4] rounded-md" />
               </div>
             ))}
           </div>
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            <div className="lg:col-span-2 sylva-glass bg-[var(--card-bg)] rounded-2xl p-6 border border-[var(--border-subtle)] shadow-2xs h-72 animate-pulse" />
-            <div className="sylva-glass bg-[var(--card-bg)] rounded-2xl p-6 border border-[var(--border-subtle)] shadow-2xs h-72 animate-pulse" />
+            <div className="lg:col-span-2 bg-white rounded-[20px] p-6 border border-[#DCE7E5] shadow-[var(--shadow-sm)] h-72 animate-pulse" />
+            <div className="bg-white rounded-[20px] p-6 border border-[#DCE7E5] shadow-[var(--shadow-sm)] h-72 animate-pulse" />
           </div>
         </div>
       ) : data?.kpis ? (
         <div className="space-y-6">
           
-          {/* 5. Linha Harmônica de 4 KPIs Principais (Bento Tinted Palette Sylva) */}
+          {/* 5. Linha Harmônica de 4 KPIs Principais (Clinical Light Cards) */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             
-            {/* Card 1: Total Preenchido (Olive Tint com Neon Lime) */}
-            <div className="sylva-card-olive text-[var(--tint-olive-fg)] p-5 rounded-2xl flex flex-col justify-between transition-all">
+            {/* Card 1: Total Preenchido */}
+            <div className="bg-white border border-[#DCE7E5] shadow-[var(--shadow-sm)] p-5 rounded-[20px] flex flex-col justify-between transition-all">
               <div className="flex items-center justify-between mb-2">
-                <span className="text-xs font-semibold uppercase tracking-wider opacity-80">Total Preenchido</span>
-                <Badge variant="outline" className="text-[10px] font-bold bg-[var(--tint-olive-btn)] text-[var(--tint-olive-fg)] border-[var(--tint-olive-border)] rounded-full px-2 py-0.5">
+                <span className="text-xs font-semibold uppercase tracking-wider text-[#6C8285]">Total Preenchido</span>
+                <Badge variant="outline" className="text-[10px] font-bold bg-[#E7F4F3] text-[#0F3D42] border-[#CBE2DF] rounded-full px-2 py-0.5">
                   Volume {periodLabel.short}
                 </Badge>
               </div>
-              <div className="text-3xl font-extrabold font-mono text-[var(--tint-olive-fg)] tracking-tight my-1">
+              <div className="text-3xl font-extrabold font-mono text-[#0F2022] tracking-tight my-1 tabular-nums">
                 {Number(data?.kpis?.TOTAL_DOCS || 0).toLocaleString('pt-BR')}
               </div>
-              <p className="text-[11px] text-[var(--tint-olive-muted)] mt-1 truncate">
+              <p className="text-[11px] text-[#465B5E] mt-1 truncate">
                 Prontuários eletrônicos na unidade
               </p>
-              <div className="w-full h-1.5 bg-black/15 dark:bg-white/10 rounded-full overflow-hidden mt-3">
-                <div className="h-full bg-[#CCF352] rounded-full w-4/5 shadow-[0_0_8px_rgba(204,243,82,0.5)]" />
+              <div className="w-full h-1.5 bg-[#EFF4F4] rounded-full overflow-hidden mt-3">
+                <div className="h-full bg-[#0F3D42] rounded-full w-4/5" />
               </div>
             </div>
 
-            {/* Card 2: Documentos Únicos em Uso (Mocha Tint) */}
-            <div className="sylva-card-mocha text-[var(--tint-mocha-fg)] p-5 rounded-2xl flex flex-col justify-between transition-all">
+            {/* Card 2: Modelos Ativos */}
+            <div className="bg-white border border-[#DCE7E5] shadow-[var(--shadow-sm)] p-5 rounded-[20px] flex flex-col justify-between transition-all">
               <div className="flex items-center justify-between mb-2">
-                <span className="text-xs font-semibold uppercase tracking-wider opacity-80">Modelos Ativos</span>
-                <Badge variant="outline" className="text-[10px] font-bold tone-warning rounded-full px-2 py-0.5 flex items-center gap-1">
+                <span className="text-xs font-semibold uppercase tracking-wider text-[#6C8285]">Modelos Ativos</span>
+                <Badge variant="outline" className="text-[10px] font-bold tone-success rounded-full px-2 py-0.5 flex items-center gap-1">
                   <CheckCircle2 className="w-3 h-3" />
                   Aderência Local
                 </Badge>
               </div>
-              <div className="text-3xl font-extrabold font-mono text-[var(--tint-mocha-fg)] tracking-tight my-1">
+              <div className="text-3xl font-extrabold font-mono text-[#0F2022] tracking-tight my-1 tabular-nums">
                 {Number(data?.kpis?.DOCS_ATIVOS || 0).toLocaleString('pt-BR')}
               </div>
-              <p className="text-[11px] text-[var(--tint-mocha-muted)] mt-1 truncate">
+              <p className="text-[11px] text-[#465B5E] mt-1 truncate">
                 Modelos com registros homologados
               </p>
-              <div className="w-full h-1.5 bg-black/15 dark:bg-white/10 rounded-full overflow-hidden mt-3">
-                <div className="h-full bg-amber-500 rounded-full w-2/3 shadow-[0_0_8px_rgba(245,158,11,0.5)]" />
+              <div className="w-full h-1.5 bg-[#EFF4F4] rounded-full overflow-hidden mt-3">
+                <div className="h-full bg-[#0F8B6D] rounded-full w-2/3" />
               </div>
             </div>
 
-            {/* Card 3: SLA de Assinatura (Slate Tint) */}
-            <div className="sylva-card-slate text-[var(--tint-slate-fg)] p-5 rounded-2xl flex flex-col justify-between transition-all">
+            {/* Card 3: SLA de Assinatura */}
+            <div className="bg-white border border-[#DCE7E5] shadow-[var(--shadow-sm)] p-5 rounded-[20px] flex flex-col justify-between transition-all">
               <div className="flex items-center justify-between mb-2">
-                <span className="text-xs font-semibold uppercase tracking-wider opacity-80">SLA Assinatura (24h)</span>
+                <span className="text-xs font-semibold uppercase tracking-wider text-[#6C8285]">SLA Assinatura (24h)</span>
                 <Badge variant="outline" className="text-[10px] font-bold tone-info rounded-full px-2 py-0.5">
                   Regra CFM
                 </Badge>
               </div>
-              <div className="text-3xl font-extrabold font-mono text-[var(--tint-slate-fg)] tracking-tight my-1">
+              <div className="text-3xl font-extrabold font-mono text-[#0F2022] tracking-tight my-1 tabular-nums">
                 {slaPercentage}%
               </div>
-              <p className="text-[11px] text-[var(--tint-slate-muted)] mt-1 truncate">
+              <p className="text-[11px] text-[#465B5E] mt-1 truncate">
                 Fechamento tempestivo de prontuários
               </p>
-              <div className="w-full h-1.5 bg-black/15 dark:bg-white/10 rounded-full overflow-hidden mt-3">
-                <div className="h-full bg-sky-400 rounded-full w-11/12 shadow-[0_0_8px_rgba(56,189,248,0.5)]" />
+              <div className="w-full h-1.5 bg-[#EFF4F4] rounded-full overflow-hidden mt-3">
+                <div className="h-full bg-[#1D6E76] rounded-full w-11/12" />
               </div>
             </div>
 
-            {/* Card 4: Última Atividade Registrada (Sylva Frosted Glass) */}
-            <div className="sylva-glass border border-[var(--border-subtle)] text-[var(--text-primary)] p-5 rounded-2xl shadow-xs flex flex-col justify-between transition-all">
+            {/* Card 4: Última Atividade Registrada */}
+            <div className="bg-white border border-[#DCE7E5] shadow-[var(--shadow-sm)] p-5 rounded-[20px] flex flex-col justify-between transition-all">
               <div className="flex items-center justify-between mb-2">
-                <span className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">Última Atividade</span>
-                <Badge variant="outline" className="text-[10px] font-bold bg-[var(--accent)] text-[var(--accent-ink)] border-[var(--tint-olive-border)] rounded-full px-2 py-0.5">
+                <span className="text-xs font-semibold uppercase tracking-wider text-[#6C8285]">Última Atividade</span>
+                <Badge variant="outline" className="text-[10px] font-bold tone-warning rounded-full px-2 py-0.5">
                   Tempo Real
                 </Badge>
               </div>
-              <div className="text-2xl font-bold font-mono text-[var(--text-primary)] tracking-tight my-1 truncate">
+              <div className="text-2xl font-bold font-mono text-[#0F2022] tracking-tight my-1 truncate tabular-nums">
                 {data?.kpis?.ULTIMO_REGISTRO ? formatDateTime(data.kpis.ULTIMO_REGISTRO).slice(0, 16) : 'Hoje'}
               </div>
-              <p className="text-[11px] text-[var(--text-muted)] mt-1 truncate">
+              <p className="text-[11px] text-[#465B5E] mt-1 truncate">
                 Último atendimento registrado na base
               </p>
-              <div className="w-full h-1.5 bg-black/10 dark:bg-white/10 rounded-full overflow-hidden mt-3">
-                <div className="h-full bg-gradient-to-r from-[#CCF352] to-amber-500 rounded-full w-full" />
+              <div className="w-full h-1.5 bg-[#EFF4F4] rounded-full overflow-hidden mt-3">
+                <div className="h-full bg-[#C87D1A] rounded-full w-full" />
               </div>
             </div>
 
@@ -602,19 +602,19 @@ export default function HospitaisPage() {
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             
             {/* Tabela de Documentos Recentes da Unidade */}
-            <div className="lg:col-span-2 sylva-glass bg-[var(--card-bg)] border border-[var(--border-subtle)] rounded-2xl p-6 shadow-xs flex flex-col justify-between">
+            <div className="lg:col-span-2 bg-white border border-[#DCE7E5] rounded-[20px] p-6 shadow-[var(--shadow-sm)] flex flex-col justify-between">
               <div>
-                <div className="flex items-center justify-between pb-4 mb-4 border-b border-[var(--border-subtle)]">
+                <div className="flex items-center justify-between pb-4 mb-4 border-b border-[#E9F0EF]">
                   <div>
-                    <h3 className="text-sm font-bold text-[var(--text-primary)] flex items-center gap-2">
-                      <FileText size={16} className="text-[var(--accent-ink)]" />
+                    <h3 className="text-sm font-bold text-[#0F2022] flex items-center gap-2">
+                      <FileText size={16} className="text-[#0F3D42]" />
                       Documentos Mais Movimentados na Unidade
                     </h3>
-                    <p className="text-xs text-[var(--text-muted)] mt-0.5">
+                    <p className="text-xs text-[#6C8285] mt-0.5">
                       Prontuários com maior volume recente em <b>{selectedHospital?.nome}</b>
                     </p>
                   </div>
-                  <span className="text-xs font-bold font-mono px-2.5 py-1 rounded-full bg-[var(--accent)] text-[var(--accent-ink)] border border-[var(--tint-olive-border)]">
+                  <span className="text-xs font-bold font-mono px-2.5 py-1 rounded-full bg-[#E7F4F3] text-[#0F3D42] border border-[#CBE2DF]">
                     {selectedHospital?.sigla}
                   </span>
                 </div>
@@ -622,40 +622,40 @@ export default function HospitaisPage() {
                 <div className="overflow-x-auto scrollbar-thin">
                   <table className="w-full text-left text-xs">
                     <thead>
-                      <tr className="border-b border-[var(--border-subtle)] text-[var(--text-muted)] font-semibold uppercase text-[10px] tracking-wider">
-                        <th className="py-2.5">Documento Clínico</th>
-                        <th className="py-2.5 text-center">Versão</th>
-                        <th className="py-2.5 text-right">Volume</th>
-                        <th className="py-2.5 text-right">Último Uso</th>
-                        <th className="py-2.5 text-center w-20">Ações</th>
+                      <tr className="bg-[#F4F7F7] border-y border-[#DCE7E5] text-[#6C8285] font-semibold uppercase text-[10px] tracking-wider">
+                        <th className="py-2.5 px-3 rounded-l-lg">Documento Clínico</th>
+                        <th className="py-2.5 px-3 text-center">Versão</th>
+                        <th className="py-2.5 px-3 text-right">Volume</th>
+                        <th className="py-2.5 px-3 text-right">Último Uso</th>
+                        <th className="py-2.5 px-3 text-center w-20 rounded-r-lg">Ações</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-[var(--border-subtle)]">
+                    <tbody className="divide-y divide-[#E9F0EF]">
                       {data?.details?.slice(0, 8).map((item: DetailItem, idx: number) => (
-                        <tr key={`${item.CD_DOCUMENTO}-${item.VERSAO || ''}-${idx}`} className="group hover:bg-[var(--hover-bg)] transition-colors">
-                          <td className="py-3">
+                        <tr key={`${item.CD_DOCUMENTO}-${item.VERSAO || ''}-${idx}`} className="group hover:bg-[#F7FAFA] transition-colors">
+                          <td className="py-3 px-3">
                             <div className="cursor-pointer" onClick={() => fetchDocDetails(item.CD_DOCUMENTO)}>
-                              <p className="font-semibold text-[var(--text-primary)] group-hover:text-[var(--accent-ink)] transition-colors">{item.NOME}</p>
-                              <p className="text-[10px] text-[var(--text-muted)] font-mono mt-0.5">CÓDIGO: #{item.CD_DOCUMENTO}</p>
+                              <p className="font-semibold text-[#0F2022] group-hover:text-[#0F3D42] transition-colors">{item.NOME}</p>
+                              <p className="text-[10px] text-[#6C8285] font-mono mt-0.5">CÓDIGO: #{item.CD_DOCUMENTO}</p>
                             </div>
                           </td>
-                          <td className="py-3 text-center font-mono">
-                            <span className="px-2 py-0.5 rounded-full bg-[var(--card-subtle)] text-[var(--text-secondary)] text-[10px] font-bold border border-[var(--border-subtle)]">
+                          <td className="py-3 px-3 text-center font-mono">
+                            <span className="px-2 py-0.5 rounded-full bg-[#F4F7F7] text-[#465B5E] text-[10px] font-bold border border-[#DCE7E5]">
                               v{item.VERSAO || '1.0'}
                             </span>
                           </td>
-                          <td className="py-3 text-right font-mono font-bold text-[var(--accent-ink)] tabular-nums">
+                          <td className="py-3 px-3 text-right font-mono font-bold text-[#0F4C52] tabular-nums">
                             {Number(item.USO_UNIDADE).toLocaleString('pt-BR')}
                           </td>
-                          <td className="py-3 text-right font-mono text-[var(--text-muted)] text-[11px]">
+                          <td className="py-3 px-3 text-right font-mono text-[#6C8285] text-[11px]">
                             {item.ULTIMO_USO ? formatDateTime(item.ULTIMO_USO) : '-'}
                           </td>
-                          <td className="py-3 text-center">
+                          <td className="py-3 px-3 text-center">
                             <Button
                               variant="ghost"
                               size="sm"
                               onClick={() => fetchDocDetails(item.CD_DOCUMENTO)}
-                              className="h-7 px-2 text-[10px] rounded-lg text-[var(--accent-ink)] hover:bg-[var(--accent)] cursor-pointer font-bold"
+                              className="h-7 px-2 text-[10px] rounded-lg text-[#0F3D42] hover:bg-[#E7F4F3] cursor-pointer font-bold"
                               title="Visualizar Metadados & Regras"
                             >
                               <Layers size={13} className="mr-1" />
@@ -669,11 +669,11 @@ export default function HospitaisPage() {
                 </div>
               </div>
 
-              <div className="mt-4 pt-3 border-t border-[var(--border-subtle)] flex items-center justify-between text-xs text-[var(--text-muted)]">
+              <div className="mt-4 pt-3 border-t border-[#E9F0EF] flex items-center justify-between text-xs text-[#6C8285]">
                 <span>Exibindo os modelos com maior volume na unidade</span>
                 <Link 
                   href={`/documentos?search=${selectedHospital?.sigla}`}
-                  className="font-bold text-[var(--accent-ink)] hover:underline flex items-center gap-1"
+                  className="font-bold text-[#0F4C52] hover:text-[#0F3D42] hover:underline flex items-center gap-1"
                 >
                   Abrir na Matriz Geral de Documentos <ChevronRight size={13} />
                 </Link>
@@ -684,10 +684,10 @@ export default function HospitaisPage() {
             <div className="space-y-6">
               
               {/* Ranking Top 5 */}
-              <div className="sylva-glass border border-[var(--border-subtle)] rounded-2xl p-6 shadow-xs">
+              <div className="bg-white border border-[#DCE7E5] rounded-[20px] p-6 shadow-[var(--shadow-sm)]">
                 <div className="flex items-center justify-between mb-4">
-                  <h3 className="text-sm font-bold text-[var(--text-primary)] flex items-center gap-2">
-                    <TrendingUp size={16} className="text-[var(--accent-ink)]" />
+                  <h3 className="text-sm font-bold text-[#0F2022] flex items-center gap-2">
+                    <TrendingUp size={16} className="text-[#0F3D42]" />
                     Top 5 Documentos Mais Usados
                   </h3>
                 </div>
@@ -699,19 +699,19 @@ export default function HospitaisPage() {
                     return (
                       <div key={i} className="group space-y-1.5">
                         <div className="flex justify-between items-center text-xs">
-                          <span className="font-semibold text-[var(--text-primary)] truncate max-w-[70%]" title={doc.NOME}>
-                            <span className="font-mono text-[var(--accent-ink)] font-bold mr-1.5">#{i + 1}</span>
+                          <span className="font-semibold text-[#0F2022] truncate max-w-[70%]" title={doc.NOME}>
+                            <span className="font-mono text-[#0F4C52] font-bold mr-1.5">#{i + 1}</span>
                             {doc.NOME}
                           </span>
-                          <span className="font-mono font-bold text-[var(--text-primary)] tabular-nums">
+                          <span className="font-mono font-bold text-[#0F2022] tabular-nums">
                             {Number(doc.USO).toLocaleString('pt-BR')}
                           </span>
                         </div>
-                        <div className="h-2 w-full bg-black/10 dark:bg-white/10 rounded-full overflow-hidden">
+                        <div className="h-2 w-full bg-[#EFF4F4] rounded-full overflow-hidden">
                           <div
                             className={cn(
                               "h-full rounded-full transition-all duration-500",
-                              i === 0 ? "bg-[#CCF352] shadow-[0_0_8px_rgba(204,243,82,0.5)]" : "bg-sky-400"
+                              i === 0 ? "bg-[#0F3D42]" : "bg-[#1D6E76]/75"
                             )}
                             style={{ width: `${percent}%` }}
                           />
@@ -723,13 +723,13 @@ export default function HospitaisPage() {
               </div>
 
               {/* Insight Operacional da Unidade na Rede */}
-              <div className="sylva-card border border-[var(--border-subtle)] rounded-2xl p-5 shadow-xs">
-                <h4 className="text-xs font-bold text-[var(--accent-ink)] flex items-center gap-2 mb-2 uppercase tracking-wide">
-                  <Activity size={14} className="text-[var(--accent-ink)]" />
+              <div className="bg-white border border-[#DCE7E5] rounded-[20px] p-5 shadow-[var(--shadow-sm)]">
+                <h4 className="text-xs font-bold text-[#0F3D42] flex items-center gap-2 mb-2 uppercase tracking-wide">
+                  <Activity size={14} className="text-[#0F3D42]" />
                   Representatividade na Rede
                 </h4>
-                <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
-                  A unidade <b>{selectedHospital?.sigla}</b> é responsável por <span className="font-bold text-[var(--accent-ink)]">{(data.globalTotal > 0 ? ((Number(data.kpis.TOTAL_DOCS) / Number(data.globalTotal)) * 100) : 0).toFixed(1)}%</span> de todo o volume de prontuários eletrônicos preenchidos na base <span className="font-semibold text-[var(--text-primary)]">{activeConnName || 'ativa'}</span> (filtro motor {resolvedVersion}).
+                <p className="text-xs text-[#465B5E] leading-relaxed">
+                  A unidade <b>{selectedHospital?.sigla}</b> é responsável por <span className="font-bold text-[#0F3D42]">{(data.globalTotal > 0 ? ((Number(data.kpis.TOTAL_DOCS) / Number(data.globalTotal)) * 100) : 0).toFixed(1)}%</span> de todo o volume de prontuários eletrônicos preenchidos na base <span className="font-semibold text-[#0F2022]">{activeConnName || 'ativa'}</span> (filtro motor {resolvedVersion}).
                 </p>
               </div>
 
@@ -737,18 +737,18 @@ export default function HospitaisPage() {
           </div>
 
           {/* 7. Seção de Qualidade e SLA de Assinatura */}
-          <div className="sylva-glass border border-[var(--border-subtle)] rounded-2xl p-6 shadow-xs space-y-6">
-            <div className="flex items-center justify-between pb-3 border-b border-[var(--border-subtle)]">
+          <div className="bg-white border border-[#DCE7E5] rounded-[20px] p-6 shadow-[var(--shadow-sm)] space-y-6">
+            <div className="flex items-center justify-between pb-3 border-b border-[#E9F0EF]">
               <div>
-                <h3 className="text-sm font-bold text-[var(--text-primary)] flex items-center gap-2">
-                  <Clock size={16} className="text-[var(--accent-ink)]" />
+                <h3 className="text-sm font-bold text-[#0F2022] flex items-center gap-2">
+                  <Clock size={16} className="text-[#0F3D42]" />
                   Governança Clínica: SLA de Fechamento e Assinatura Digital
                 </h3>
-                <p className="text-xs text-[var(--text-muted)] mt-0.5">
+                <p className="text-xs text-[#6C8285] mt-0.5">
                   Conformidade com resolução CFM nº 1.821 e diretrizes de integridade documental
                 </p>
               </div>
-              <Badge variant="outline" className="text-xs font-mono font-bold text-[var(--accent-ink)] bg-[var(--accent)] border-[var(--tint-olive-border)] px-2.5 py-0.5 rounded-full">
+              <Badge variant="outline" className="text-xs font-mono font-bold text-[#0B6A52] bg-[#E7F6F1] border-[#BEE4D8] px-2.5 py-0.5 rounded-full">
                 {slaPercentage}% em dia
               </Badge>
             </div>
@@ -757,7 +757,7 @@ export default function HospitaisPage() {
               
               {/* Coluna 1: Distribuição de SLA por Faixas */}
               <div className="space-y-4">
-                <span className="text-xs font-bold text-[var(--text-muted)] block uppercase tracking-wider">
+                <span className="text-xs font-bold text-[#6C8285] block uppercase tracking-wider">
                   Distribuição por Faixa de Tempo
                 </span>
                 <div className="space-y-3.5">
@@ -771,18 +771,18 @@ export default function HospitaisPage() {
                     return (
                       <div key={faixa} className="flex flex-col gap-1 text-xs">
                         <div className="flex justify-between items-center">
-                          <span className={cn("font-semibold", isLate ? "text-rose-400 font-bold" : "text-[var(--text-primary)]")}>
+                          <span className={cn("font-semibold", isLate ? "text-[#A12B29] font-bold" : "text-[#0F2022]")}>
                             {faixa}
                           </span>
-                          <span className="font-mono text-[var(--text-muted)] font-medium">
+                          <span className="font-mono text-[#6C8285] font-medium tabular-nums">
                             {total.toLocaleString('pt-BR')} prontuários
                           </span>
                         </div>
-                        <div className="h-2.5 w-full bg-black/10 dark:bg-white/10 rounded-full overflow-hidden">
+                        <div className="h-2.5 w-full bg-[#EFF4F4] rounded-full overflow-hidden">
                           <div 
                             className={cn(
                               "h-full rounded-full transition-all duration-500 ease-out", 
-                              isLate ? 'bg-rose-500 shadow-[0_0_8px_rgba(244,63,94,0.5)]' : 'bg-[#CCF352] shadow-[0_0_8px_rgba(204,243,82,0.4)]'
+                              isLate ? 'bg-[#C83E3B]' : 'bg-[#0F4C52]'
                             )}
                             style={{ width: `${pct}%` }}
                           />
@@ -794,35 +794,35 @@ export default function HospitaisPage() {
               </div>
 
               {/* Coluna 2: Card de Avaliação Regulatória e Faturamento */}
-              <div className="sylva-card rounded-2xl p-5 border border-[var(--border-subtle)] flex flex-col justify-between space-y-4">
+              <div className="bg-[#F4F7F7] rounded-[18px] p-5 border border-[#DCE7E5] flex flex-col justify-between space-y-4">
                 <div>
-                  <h4 className="text-xs font-bold text-[var(--text-primary)] flex items-center gap-2 mb-2 uppercase tracking-wide">
-                    <ShieldCheck size={16} className="text-[var(--accent-ink)]" />
+                  <h4 className="text-xs font-bold text-[#0F2022] flex items-center gap-2 mb-2 uppercase tracking-wide">
+                    <ShieldCheck size={16} className="text-[#0F3D42]" />
                     Diagnóstico Regulatório &amp; Faturamento
                   </h4>
-                  <p className="text-xs text-[var(--text-muted)] leading-relaxed mb-4">
+                  <p className="text-xs text-[#465B5E] leading-relaxed mb-4">
                     Prontuários médicos que excedem 24 horas para fechamento ou assinatura digital geram passivos em auditorias hospitalares (ONA/JCI) e bloqueios no faturamento de contas de convênios.
                   </p>
 
                   <div className="grid grid-cols-2 gap-3 text-center">
-                    <div className="sylva-glass p-3 rounded-xl border border-[var(--border-subtle)] shadow-2xs">
-                      <span className="text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-wider block">Dentro do Prazo (&le; 24h)</span>
-                      <span className="text-xl font-bold font-mono text-[var(--accent-ink)]">{within24h.toLocaleString('pt-BR')}</span>
-                      <span className="text-[10px] text-[var(--text-muted)] block font-medium">Conforme regulamentação</span>
+                    <div className="bg-[#E7F6F1] p-3.5 rounded-xl border border-[#BEE4D8]">
+                      <span className="text-[10px] font-bold text-[#0B6A52] uppercase tracking-wider block">Dentro do Prazo (&le; 24h)</span>
+                      <span className="text-xl font-bold font-mono text-[#0B6A52] tabular-nums">{within24h.toLocaleString('pt-BR')}</span>
+                      <span className="text-[10px] text-[#0B6A52]/80 block font-medium">Conforme regulamentação</span>
                     </div>
 
-                    <div className="sylva-glass p-3 rounded-xl border border-[var(--border-subtle)] shadow-2xs">
-                      <span className="text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-wider block">Acima de 24h (Risco)</span>
-                      <span className="text-xl font-bold font-mono text-rose-500">{over24h.toLocaleString('pt-BR')}</span>
-                      <span className="text-[10px] text-rose-500/90 block font-medium">Requer intervenção</span>
+                    <div className="bg-[#FCECEB] p-3.5 rounded-xl border border-[#F3C7C5]">
+                      <span className="text-[10px] font-bold text-[#A12B29] uppercase tracking-wider block">Acima de 24h (Risco)</span>
+                      <span className="text-xl font-bold font-mono text-[#A12B29] tabular-nums">{over24h.toLocaleString('pt-BR')}</span>
+                      <span className="text-[10px] text-[#A12B29]/85 block font-medium">Requer intervenção</span>
                     </div>
                   </div>
                 </div>
 
-                <div className="p-3 bg-[var(--card-subtle)] rounded-xl border border-[var(--border-subtle)] flex items-center gap-2.5 text-xs text-[var(--text-primary)] font-medium">
-                  <CheckCircle2 size={16} className="text-[var(--accent-ink)] shrink-0" />
+                <div className="p-3 bg-white rounded-xl border border-[#DCE7E5] flex items-center gap-2.5 text-xs text-[#0F2022] font-medium">
+                  <CheckCircle2 size={16} className="text-[#0F8B6D] shrink-0" />
                   <span>
-                    Índice de conformidade geral da unidade: <b className="text-[var(--accent-ink)]">{slaPercentage}%</b>.
+                    Índice de conformidade geral da unidade: <b className="text-[#0F3D42]">{slaPercentage}%</b>.
                   </span>
                 </div>
               </div>
@@ -832,10 +832,10 @@ export default function HospitaisPage() {
 
         </div>
       ) : (
-        <div className="sylva-glass bg-[var(--card-bg)] rounded-2xl p-16 text-center border border-[var(--border-subtle)] shadow-2xs space-y-3">
-          <Building2 size={42} className="mx-auto text-[var(--text-muted)]" />
-          <h3 className="text-sm font-bold text-[var(--text-primary)]">Nenhum dado encontrado para esta unidade</h3>
-          <p className="text-xs text-[var(--text-muted)] max-w-sm mx-auto">
+        <div className="bg-white rounded-[20px] p-16 text-center border border-[#DCE7E5] shadow-[var(--shadow-sm)] space-y-3">
+          <Building2 size={42} className="mx-auto text-[#6C8285]" />
+          <h3 className="text-sm font-bold text-[#0F2022]">Nenhum dado encontrado para esta unidade</h3>
+          <p className="text-xs text-[#6C8285] max-w-sm mx-auto">
             Não há registros de prontuários clínicos para o hospital selecionado {periodLabel.phrase} na conexão ativa.
           </p>
         </div>

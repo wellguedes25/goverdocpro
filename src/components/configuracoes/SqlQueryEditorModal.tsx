@@ -153,7 +153,7 @@ function SqlQueryEditorModalContent({
   return (
     <div className="fixed inset-0 z-[110] flex items-center justify-center p-3 sm:p-6 overflow-hidden">
       <div
-        className="absolute inset-0 bg-black/65 backdrop-blur-md sylva-fade-in"
+        className="absolute inset-0 bg-[#0B2E33]/45 backdrop-blur-xs sylva-fade-in"
         onClick={() => {
           if (!saving) onClose();
         }}
@@ -164,7 +164,7 @@ function SqlQueryEditorModalContent({
         role="dialog"
         aria-modal="true"
         aria-labelledby="sql-editor-modal-title"
-        className="relative w-full max-w-5xl max-h-[92vh] flex flex-col sylva-dock rounded-[26px] border border-[var(--border)] shadow-2xl overflow-hidden animate-in zoom-in-95 fade-in duration-150"
+        className="relative w-full max-w-5xl max-h-[92vh] flex flex-col bg-white rounded-[24px] border border-[#DCE7E5] shadow-2xl overflow-hidden animate-in zoom-in-95 fade-in duration-150"
       >
         {/* Header */}
         <div className="flex items-start justify-between gap-4 px-6 py-4 border-b border-[var(--border-subtle)] bg-[var(--card-subtle)]">

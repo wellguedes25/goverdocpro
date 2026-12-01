@@ -234,46 +234,46 @@ export function UsersAccessTab() {
         </div>
       )}
 
-      {/* KPIs Bento Sylva */}
+      {/* KPIs Clínicos */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="sylva-card-olive rounded-[22px] p-5 flex items-center justify-between">
+        <div className="bg-white border border-[#DCE7E5] shadow-[var(--shadow-sm)] rounded-[20px] p-5 flex items-center justify-between">
           <div>
-            <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--tint-olive-muted)]">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-[#6C8285]">
               Total de Contas
             </p>
-            <p className="text-3xl font-extrabold text-[var(--tint-olive-fg)] mt-1 tabular-nums">
+            <p className="text-3xl font-extrabold text-[#0F2022] mt-1 tabular-nums">
               {stats.total}
             </p>
           </div>
-          <div className="w-11 h-11 rounded-2xl bg-[var(--tint-olive-btn)] text-[var(--accent-ink)] flex items-center justify-center border border-[var(--tint-olive-border)]">
+          <div className="w-11 h-11 rounded-2xl bg-[#E7F4F3] text-[#0F3D42] flex items-center justify-center border border-[#CBE2DF]">
             <Users size={20} />
           </div>
         </div>
 
-        <div className="sylva-card-slate rounded-[22px] p-5 flex items-center justify-between">
+        <div className="bg-white border border-[#DCE7E5] shadow-[var(--shadow-sm)] rounded-[20px] p-5 flex items-center justify-between">
           <div>
-            <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--tint-slate-muted)]">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-[#6C8285]">
               Administradores
             </p>
-            <p className="text-3xl font-extrabold text-[var(--tint-slate-fg)] mt-1 tabular-nums">
+            <p className="text-3xl font-extrabold text-[#0F2022] mt-1 tabular-nums">
               {stats.admins}
             </p>
           </div>
-          <div className="w-11 h-11 rounded-2xl bg-black/10 dark:bg-white/10 text-[var(--tint-slate-fg)] flex items-center justify-center border border-[var(--tint-slate-border)]">
+          <div className="w-11 h-11 rounded-2xl bg-[#E8F3F5] text-[#13535B] flex items-center justify-center border border-[#C4DFE3]">
             <ShieldCheck size={20} />
           </div>
         </div>
 
-        <div className="sylva-card-mocha rounded-[22px] p-5 flex items-center justify-between">
+        <div className="bg-white border border-[#DCE7E5] shadow-[var(--shadow-sm)] rounded-[20px] p-5 flex items-center justify-between">
           <div>
-            <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--tint-mocha-muted)]">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-[#6C8285]">
               Contas Ativas
             </p>
-            <p className="text-3xl font-extrabold text-[var(--tint-mocha-fg)] mt-1 tabular-nums">
+            <p className="text-3xl font-extrabold text-[#0F2022] mt-1 tabular-nums">
               {stats.active}
             </p>
           </div>
-          <div className="w-11 h-11 rounded-2xl bg-amber-500/15 text-amber-600 dark:text-amber-400 flex items-center justify-center border border-[var(--tint-mocha-border)]">
+          <div className="w-11 h-11 rounded-2xl bg-[#E7F6F1] text-[#0B6A52] flex items-center justify-center border border-[#BEE4D8]">
             <Shield size={20} />
           </div>
         </div>
@@ -385,7 +385,7 @@ export function UsersAccessTab() {
       {/* Modal Criar / Editar Usuário */}
       {modalOpen && (
         <div
-          className="fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-[#0B2E33]/45 backdrop-blur-xs flex items-center justify-center p-4"
           onClick={() => setModalOpen(false)}
         >
           <div
@@ -522,7 +522,7 @@ export function UsersAccessTab() {
       {/* Modal Confirmação Exclusão */}
       {deletingUser && (
         <div
-          className="fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-[#0B2E33]/45 backdrop-blur-xs flex items-center justify-center p-4"
           onClick={() => setDeletingUser(null)}
         >
           <div

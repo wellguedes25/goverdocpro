@@ -659,16 +659,16 @@ export function DocumentDetailsModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-2.5 sm:p-5 overflow-hidden">
-      {/* Backdrop Frosted */}
+      {/* Backdrop Clínico */}
       <div
-        className="absolute inset-0 bg-black/60 backdrop-blur-md sylva-fade-in"
+        className="absolute inset-0 bg-[#0B2E33]/45 backdrop-blur-xs sylva-fade-in"
         onClick={onClose}
       />
 
-      {/* Centered Wide Bento Modal */}
-      <div className="relative w-full max-w-6xl h-[90vh] sylva-dock rounded-[26px] border border-[var(--border)] shadow-2xl overflow-hidden flex flex-col animate-in zoom-in-95 fade-in duration-200">
+      {/* Centered Wide Modal */}
+      <div className="relative w-full max-w-6xl h-[90vh] bg-white rounded-[24px] border border-[#DCE7E5] shadow-2xl overflow-hidden flex flex-col animate-in zoom-in-95 fade-in duration-200">
         {/* Header */}
-        <header className="px-6 py-4.5 border-b border-[var(--border)] flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-[var(--card-subtle)]/50">
+        <header className="px-6 py-4.5 border-b border-[#DCE7E5] flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-[#F4F7F7]/65">
           <div className="min-w-0">
             <div className="flex items-center gap-2 mb-1.5 flex-wrap">
               <span className="px-2.5 py-0.5 bg-[var(--accent)] text-[var(--accent-ink)] border border-[var(--tint-olive-border)] text-[10px] font-bold rounded-full uppercase tracking-wider font-mono">
@@ -716,7 +716,7 @@ export function DocumentDetailsModal({
               type="button"
               onClick={handleExportDossierExcel}
               disabled={isAnyLoading}
-              className="h-9 px-4 rounded-full bg-[var(--lime)] text-[var(--lime-ink)] hover:brightness-105 text-xs font-bold flex items-center gap-1.5 shadow-[0_4px_14px_rgba(204,243,82,0.25)] transition-all cursor-pointer disabled:opacity-40"
+              className="h-9 px-4 rounded-full bg-[#0F3D42] hover:bg-[#155259] text-white text-xs font-bold flex items-center gap-1.5 shadow-xs transition-all cursor-pointer disabled:opacity-40"
               title="Exportar Dossiê Completo em Excel (6 abas)"
             >
               <Download size={14} />
@@ -768,8 +768,8 @@ export function DocumentDetailsModal({
                       className={cn(
                         "text-[10px] px-1.5 py-0.2 rounded-full font-mono font-bold",
                         isActive
-                          ? "bg-[var(--lime)] text-[var(--lime-ink)]"
-                          : "bg-[var(--card-hover)] text-[var(--foreground-secondary)]"
+                          ? "bg-white/20 text-white"
+                          : "bg-[#E9F0EF] text-[#465B5E]"
                       )}
                     >
                       {tab.count}
@@ -818,19 +818,19 @@ export function DocumentDetailsModal({
               </div>
             ) : activeSpecs ? (
               <div className="space-y-5">
-                {/* 4 Tinted Summary Cards Bento */}
+                {/* 4 Clinical Summary Cards */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                  <div className="sylva-card-slate rounded-[20px] p-4 flex flex-col justify-between">
+                  <div className="bg-[#F4F7F7] border border-[#DCE7E5] rounded-[18px] p-4 flex flex-col justify-between">
                     <div>
-                      <span className="text-[11px] font-medium text-[var(--tint-slate-muted)] block">
+                      <span className="text-[11px] font-medium text-[#6C8285] block">
                         {hasPublishedVersion ? 'Versão publicada (ativa)' : 'Última versão (sem publicação)'}
                       </span>
-                      <span className="text-2xl font-bold font-mono text-[var(--tint-slate-fg)] mt-1 block">
+                      <span className="text-2xl font-bold font-mono text-[#0F2022] mt-1 block">
                         v{activeSpecs.VALOR_VERSAO || '1.0'}
                       </span>
                     </div>
                     <div className="mt-2 space-y-1.5">
-                      <span className="text-[11px] text-[var(--tint-slate-muted)] truncate block">
+                      <span className="text-[11px] text-[#465B5E] truncate block">
                         {getVersionLifecycleMeta(resolveVersionLifecycle(activeSpecs), docVersion).label} • ID {activeSpecs.CODIGO_VERSAO_DOCUMENTO || '—'}
                       </span>
                       {hasTestVersion && testVersion && (
@@ -849,35 +849,35 @@ export function DocumentDetailsModal({
                     </div>
                   </div>
 
-                  <div className="sylva-card-olive rounded-[20px] p-4 flex flex-col justify-between">
+                  <div className="bg-[#F4F7F7] border border-[#DCE7E5] rounded-[18px] p-4 flex flex-col justify-between">
                     <div>
-                      <span className="text-[11px] font-medium text-[var(--tint-olive-muted)] block">
+                      <span className="text-[11px] font-medium text-[#6C8285] block">
                         Regras no Editor
                       </span>
-                      <span className="text-2xl font-bold font-mono text-[var(--tint-olive-fg)] mt-1 block">
+                      <span className="text-2xl font-bold font-mono text-[#0F2022] mt-1 block">
                         {activeSpecs.QUANTIDADE_REGRAS ?? rules.length}
                       </span>
                     </div>
                     <button
                       type="button"
                       onClick={() => setActiveTab('rules')}
-                      className="mt-2 pt-2 border-t border-[var(--tint-olive-border)] text-[11px] font-semibold text-[var(--tint-olive-fg)] flex items-center justify-between cursor-pointer"
+                      className="mt-2 pt-2 border-t border-[#DCE7E5] text-[11px] font-semibold text-[#0F4C52] hover:text-[#0F3D42] flex items-center justify-between cursor-pointer"
                     >
                       <span>Inspecionar regras</span>
                       <span>→</span>
                     </button>
                   </div>
 
-                  <div className="sylva-card-mocha rounded-[20px] p-4 flex flex-col justify-between">
+                  <div className="bg-[#F4F7F7] border border-[#DCE7E5] rounded-[18px] p-4 flex flex-col justify-between">
                     <div>
-                      <span className="text-[11px] font-medium text-[var(--tint-mocha-muted)] block">
+                      <span className="text-[11px] font-medium text-[#6C8285] block">
                         Campos (Tela)
                       </span>
-                      <span className="text-2xl font-bold font-mono text-[var(--tint-mocha-fg)] mt-1 block">
+                      <span className="text-2xl font-bold font-mono text-[#0F2022] mt-1 block">
                         {activeSpecs.QUANTIDADE_CAMPOS ?? 0}
                       </span>
                       {relatorioSpecs?.QUANTIDADE_CAMPOS && (
-                        <span className="text-[10.5px] text-[var(--tint-mocha-muted)] mt-0.5 block">
+                        <span className="text-[10.5px] text-[#465B5E] mt-0.5 block">
                           +{relatorioSpecs.QUANTIDADE_CAMPOS} no Relatório
                         </span>
                       )}
@@ -888,26 +888,26 @@ export function DocumentDetailsModal({
                         setSelectedFieldLayout(1);
                         setActiveTab('fields');
                       }}
-                      className="mt-2 pt-2 border-t border-[var(--tint-mocha-border)] text-[11px] font-semibold text-[var(--tint-mocha-fg)] flex items-center justify-between cursor-pointer"
+                      className="mt-2 pt-2 border-t border-[#DCE7E5] text-[11px] font-semibold text-[#0F4C52] hover:text-[#0F3D42] flex items-center justify-between cursor-pointer"
                     >
                       <span>Ver campos de Tela</span>
                       <span>→</span>
                     </button>
                   </div>
 
-                  <div className="sylva-glass rounded-[20px] p-4 flex flex-col justify-between">
+                  <div className="bg-[#F4F7F7] border border-[#DCE7E5] rounded-[18px] p-4 flex flex-col justify-between">
                     <div>
-                      <span className="text-[11px] font-medium text-[var(--muted)] block">
+                      <span className="text-[11px] font-medium text-[#6C8285] block">
                         Perfis Vinculados
                       </span>
-                      <span className="text-2xl font-bold font-mono text-[var(--foreground)] mt-1 block">
+                      <span className="text-2xl font-bold font-mono text-[#0F2022] mt-1 block">
                         {profilesLoading ? '...' : profiles.length}
                       </span>
                     </div>
                     <button
                       type="button"
                       onClick={() => setActiveTab('profiles')}
-                      className="mt-2 pt-2 border-t border-[var(--border-subtle)] text-[11px] font-semibold text-[var(--accent-ink)] flex items-center justify-between cursor-pointer"
+                      className="mt-2 pt-2 border-t border-[#DCE7E5] text-[11px] font-semibold text-[#0F4C52] hover:text-[#0F3D42] flex items-center justify-between cursor-pointer"
                     >
                       <span>Ver perfis vinculados</span>
                       <span>→</span>

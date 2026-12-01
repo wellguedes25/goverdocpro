@@ -61,19 +61,19 @@ export function MigracaoBacklogTable({
   }, [filtered, currentPage, pageSize]);
 
   return (
-    <div className="sylva-glass bg-[var(--card-bg)] rounded-2xl border border-[var(--border-subtle)] shadow-2xs overflow-hidden flex flex-col">
+    <div className="bg-white rounded-[20px] border border-[#DCE7E5] shadow-[var(--shadow-sm)] overflow-hidden flex flex-col">
       
       {/* Barra de Filtros e Busca do Backlog Geral */}
-      <div className="p-4 border-b border-[var(--border-subtle)] flex flex-col md:flex-row md:items-center justify-between gap-3 bg-[var(--dock-bg)]/50">
+      <div className="p-4 border-b border-[#DCE7E5] flex flex-col md:flex-row md:items-center justify-between gap-3 bg-[#F4F7F7]">
         <div className="flex items-center gap-3">
-          <div className="p-2 rounded-xl bg-[#CCF352]/10 text-[#CCF352] border border-[#CCF352]/20">
+          <div className="p-2 rounded-xl bg-[#E7F4F3] text-[#0F3D42] border border-[#CBE2DF]">
             <Layers size={18} />
           </div>
           <div>
-            <h3 className="text-sm font-bold text-[var(--text-primary)] leading-tight">
+            <h3 className="text-sm font-bold text-[#0F2022] leading-tight">
               Inventário Backlog V2 (Oracle)
             </h3>
-            <p className="text-xs text-[var(--text-muted)]">
+            <p className="text-xs text-[#6C8285]">
               Todos os {docsFlexSemMigracao.length} modelos de prontuários legados Flex pendentes de transição
             </p>
           </div>
@@ -82,7 +82,7 @@ export function MigracaoBacklogTable({
         <div className="flex flex-wrap items-center gap-2">
           {/* Busca */}
           <div className="relative min-w-[220px]">
-            <Search className="absolute left-2.5 top-2.5 text-[var(--text-muted)]" size={14} />
+            <Search className="absolute left-2.5 top-2.5 text-[#6C8285]" size={14} />
             <input
               type="text"
               placeholder="Buscar por código ou nome..."
@@ -91,7 +91,7 @@ export function MigracaoBacklogTable({
                 setSearch(e.target.value);
                 setCurrentPage(1);
               }}
-              className="w-full pl-8 pr-3 py-1.5 text-xs rounded-xl border border-[var(--border-subtle)] bg-[var(--card-bg)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-1 focus:ring-[#CCF352] focus:border-[#CCF352]"
+              className="w-full pl-8 pr-3 py-1.5 text-xs rounded-xl border border-[#DCE7E5] bg-white text-[#0F2022] placeholder:text-[#6C8285] focus:outline-none focus:ring-2 focus:ring-[#0F4C52]/15 focus:border-[#0F4C52]"
             />
           </div>
 
@@ -102,7 +102,7 @@ export function MigracaoBacklogTable({
               setFilterUso(e.target.value as any);
               setCurrentPage(1);
             }}
-            className="text-xs py-1.5 px-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--card-bg)] text-[var(--text-primary)] focus:outline-none focus:ring-1 focus:ring-[#CCF352] focus:border-[#CCF352]"
+            className="text-xs py-1.5 px-2.5 rounded-xl border border-[#DCE7E5] bg-white text-[#0F2022] focus:outline-none focus:ring-2 focus:ring-[#0F4C52]/15 focus:border-[#0F4C52]"
           >
             <option value="todos">Todos os Documentos</option>
             <option value="com_uso">Apenas com Uso Clínico</option>
@@ -116,7 +116,7 @@ export function MigracaoBacklogTable({
               setSortBy(e.target.value as any);
               setCurrentPage(1);
             }}
-            className="text-xs py-1.5 px-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--card-bg)] text-[var(--text-primary)] focus:outline-none focus:ring-1 focus:ring-[#CCF352] focus:border-[#CCF352]"
+            className="text-xs py-1.5 px-2.5 rounded-xl border border-[#DCE7E5] bg-white text-[#0F2022] focus:outline-none focus:ring-2 focus:ring-[#0F4C52]/15 focus:border-[#0F4C52]"
           >
             <option value="usos">Mais Utilizados (Uso)</option>
             <option value="recente">Uso Mais Recente</option>
@@ -130,7 +130,7 @@ export function MigracaoBacklogTable({
       <div className="overflow-x-auto scrollbar-thin">
         <table className="w-full text-left border-collapse">
           <thead>
-            <tr className="bg-[var(--dock-bg)] text-[var(--text-secondary)] text-[11px] font-semibold uppercase tracking-wider select-none border-b border-[var(--border-subtle)]">
+            <tr className="bg-[#F4F7F7] text-[#6C8285] text-[11px] font-semibold uppercase tracking-wider select-none border-b border-[#DCE7E5]">
               <th className="py-3.5 px-4 w-28">Código MV</th>
               <th className="py-3.5 px-4">Nome do Prontuário Flex V2</th>
               <th className="py-3.5 px-4 w-36 text-right">Volume de Usos</th>
@@ -139,42 +139,42 @@ export function MigracaoBacklogTable({
               <th className="py-3.5 px-4 w-36 text-right">Ação</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-[var(--border-subtle)] text-xs text-[var(--text-primary)]">
+          <tbody className="divide-y divide-[#E9F0EF] text-xs text-[#0F2022]">
             {paginatedDocs.length === 0 ? (
               <tr>
-                <td colSpan={6} className="py-12 text-center text-[var(--text-muted)]">
+                <td colSpan={6} className="py-12 text-center text-[#6C8285]">
                   Nenhum documento encontrado no backlog para os critérios selecionados.
                 </td>
               </tr>
             ) : (
               paginatedDocs.map((doc) => (
-                <tr key={doc.id || doc.cd_documento_mv} className="hover:bg-white/5 dark:hover:bg-white/[0.03] transition-colors">
-                  <td className="py-3 px-4 font-mono font-bold text-amber-500">
+                <tr key={doc.id || doc.cd_documento_mv} className="hover:bg-[#F7FAFA] transition-colors">
+                  <td className="py-3 px-4 font-mono font-bold text-[#8E5409]">
                     #{doc.cd_documento_mv}
                   </td>
                   <td className="py-3 px-4">
-                    <span className="font-semibold text-[var(--text-primary)] block">
+                    <span className="font-semibold text-[#0F2022] block">
                       {doc.nome}
                     </span>
-                    <span className="text-[10px] text-[var(--text-muted)] font-mono">
+                    <span className="text-[10px] text-[#6C8285] font-mono">
                       Legado Flex PEP MV
                     </span>
                   </td>
                   <td className="py-3 px-4 text-right">
                     {doc.total_usos !== undefined && doc.total_usos > 0 ? (
-                      <span className="inline-flex items-center gap-1 font-mono font-semibold text-[#CCF352] dark:text-[#CCF352] light:text-[#3f5205] bg-[#CCF352]/10 px-2 py-0.5 rounded border border-[#CCF352]/30">
+                      <span className="inline-flex items-center gap-1 font-mono font-semibold text-[#0F3D42] bg-[#E7F4F3] px-2 py-0.5 rounded border border-[#CBE2DF]">
                         <TrendingUp size={11} />
                         {doc.total_usos.toLocaleString('pt-BR')}
                       </span>
                     ) : (
-                      <span className="text-[var(--text-muted)] font-mono text-[11px]">0</span>
+                      <span className="text-[#6C8285] font-mono text-[11px]">0</span>
                     )}
                   </td>
-                  <td className="py-3 px-4 text-[var(--text-muted)] font-mono text-[11px]">
+                  <td className="py-3 px-4 text-[#6C8285] font-mono text-[11px]">
                     {doc.ultimo_uso ? new Date(doc.ultimo_uso).toLocaleDateString('pt-BR') : '—'}
                   </td>
                   <td className="py-3 px-4 text-center">
-                    <Badge variant="outline" className="text-[10px] bg-[var(--dock-bg)] text-amber-500 border-amber-500/30 font-medium">
+                    <Badge variant="outline" className="text-[10px] tone-warning font-medium">
                       Backlog Puro
                     </Badge>
                   </td>
@@ -182,7 +182,7 @@ export function MigracaoBacklogTable({
                     <Button
                       size="sm"
                       onClick={() => onPromoverDoc(doc)}
-                      className="bg-[#CCF352] hover:bg-[#b8dd3e] text-[#141312] text-xs h-7 px-3 rounded-lg gap-1.5 shadow-2xs font-bold cursor-pointer transition-all"
+                      className="bg-[#0F3D42] hover:bg-[#155259] text-white text-xs h-7 px-3 rounded-lg gap-1.5 shadow-2xs font-bold cursor-pointer transition-all"
                     >
                       <Plus size={12} />
                       <span>Migrar</span>
@@ -196,7 +196,7 @@ export function MigracaoBacklogTable({
       </div>
 
       {/* Paginação */}
-      <div className="p-3 border-t border-[var(--border-subtle)] flex items-center justify-between text-xs text-[var(--text-muted)] bg-[var(--dock-bg)]/40">
+      <div className="p-3 border-t border-[#DCE7E5] flex items-center justify-between text-xs text-[#6C8285] bg-[#F4F7F7]">
         <span>
           Mostrando <strong>{paginatedDocs.length}</strong> de <strong>{filtered.length}</strong> prontuários no Backlog
         </span>

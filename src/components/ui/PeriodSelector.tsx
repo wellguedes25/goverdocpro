@@ -16,6 +16,7 @@ interface PeriodSelectorProps {
   onChange: (filter: PeriodFilter) => void;
   disabled?: boolean;
   className?: string;
+  variant?: 'default' | 'hero';
 }
 
 function toIsoDateLocal(date: Date): string {
@@ -42,6 +43,7 @@ export function PeriodSelector({
   onChange,
   disabled = false,
   className,
+  variant = 'default',
 }: PeriodSelectorProps) {
   const [popoverOpen, setPopoverOpen] = useState(false);
   const [draftStart, setDraftStart] = useState('');
@@ -113,11 +115,16 @@ export function PeriodSelector({
     });
   };
 
+  const isHero = variant === 'hero';
+
   return (
     <div ref={containerRef} className={cn('relative inline-flex items-center', className)}>
       <div
         className={cn(
-          'inline-flex items-center gap-1 p-1 rounded-full bg-[var(--card-subtle)] border border-[var(--border)] backdrop-blur-md flex-wrap',
+          'inline-flex items-center gap-1 p-1 rounded-full border flex-wrap',
+          isHero
+            ? 'bg-white/10 border-white/20 backdrop-blur-md'
+            : 'bg-[var(--card-subtle)] border-[var(--border)]',
           disabled && 'opacity-65 pointer-events-none'
         )}
         role="group"
@@ -137,8 +144,12 @@ export function PeriodSelector({
               className={cn(
                 'px-2.5 py-1 rounded-full text-[11px] font-bold transition-all cursor-pointer tabular-nums',
                 active
-                  ? 'bg-[var(--lime)] text-[var(--lime-ink)] shadow-2xs'
-                  : 'text-[var(--foreground-secondary)] hover:text-[var(--foreground)] hover:bg-[var(--card-hover)]'
+                  ? isHero
+                    ? 'bg-white text-[#0F3D42] shadow-xs'
+                    : 'bg-[var(--lime)] text-[var(--lime-ink)] shadow-2xs'
+                  : isHero
+                    ? 'text-white/80 hover:text-white hover:bg-white/15'
+                    : 'text-[var(--foreground-secondary)] hover:text-[var(--foreground)] hover:bg-[var(--card-hover)]'
               )}
               title={`Filtrar últimos ${days} dias`}
             >
@@ -147,7 +158,10 @@ export function PeriodSelector({
           );
         })}
 
-        <span className="h-4 w-px bg-[var(--border)] mx-0.5" aria-hidden="true" />
+        <span
+          className={cn('h-4 w-px mx-0.5', isHero ? 'bg-white/20' : 'bg-[var(--border)]')}
+          aria-hidden="true"
+        />
 
         <button
           type="button"
@@ -157,8 +171,12 @@ export function PeriodSelector({
           className={cn(
             'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold transition-all cursor-pointer tabular-nums',
             value.mode === 'custom'
-              ? 'bg-[var(--lime)] text-[var(--lime-ink)] shadow-2xs'
-              : 'text-[var(--foreground-secondary)] hover:text-[var(--foreground)] hover:bg-[var(--card-hover)]'
+              ? isHero
+                ? 'bg-white text-[#0F3D42] shadow-xs'
+                : 'bg-[var(--lime)] text-[var(--lime-ink)] shadow-2xs'
+              : isHero
+                ? 'text-white/80 hover:text-white hover:bg-white/15'
+                : 'text-[var(--foreground-secondary)] hover:text-[var(--foreground)] hover:bg-[var(--card-hover)]'
           )}
           title={
             customLabel

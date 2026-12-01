@@ -290,13 +290,13 @@ export function BiArtifactModal({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-2.5 sm:p-5 overflow-hidden">
       <div
-        className="absolute inset-0 bg-black/60 backdrop-blur-md sylva-fade-in"
+        className="absolute inset-0 bg-[#0B2E33]/45 backdrop-blur-xs sylva-fade-in"
         onClick={onClose}
       />
 
       <form
         onSubmit={handleSubmit}
-        className="relative w-full max-w-4xl max-h-[92vh] sylva-dock rounded-[26px] border border-[var(--border)] shadow-2xl overflow-hidden flex flex-col animate-in zoom-in-95 fade-in duration-200"
+        className="relative w-full max-w-4xl max-h-[92vh] bg-white rounded-[24px] border border-[#DCE7E5] shadow-2xl overflow-hidden flex flex-col animate-in zoom-in-95 fade-in duration-200"
       >
         {/* Header */}
         <header className="px-6 py-4.5 border-b border-[var(--border)] flex items-center justify-between gap-4 bg-[var(--card-subtle)]/50">
@@ -547,7 +547,7 @@ export function BiArtifactModal({
                         <span className="text-[9px] px-1.5 rounded-full bg-[var(--card-solid)] text-[var(--muted)] font-mono">
                           {doc.motor}
                         </span>
-                        {!alreadyAdded && <Plus size={11} className="text-[var(--lime-dark)] dark:text-[var(--lime)]" />}
+                        {!alreadyAdded && <Plus size={11} className="text-[#0F4C52]" />}
                       </button>
                     );
                   })}
@@ -627,9 +627,9 @@ export function BiArtifactModal({
                             title="Buscar campos deste documento no Oracle"
                           >
                             {isLoadingFields ? (
-                              <Loader2 size={12} className="animate-spin text-[var(--lime)]" />
+                              <Loader2 size={12} className="animate-spin text-[#0F3D42]" />
                             ) : (
-                              <Sparkles size={12} className="text-[var(--lime-dark)] dark:text-[var(--lime)]" />
+                              <Sparkles size={12} className="text-[#0F4C52]" />
                             )}
                             <span>{oracleOptions.length > 0 ? 'Recarregar Campos' : 'Carregar Campos Oracle'}</span>
                           </button>
@@ -765,7 +765,7 @@ export function BiArtifactModal({
           <button
             type="submit"
             disabled={saving}
-            className="px-5 py-2 rounded-full bg-[var(--lime)] text-[var(--lime-ink)] font-bold text-xs shadow-[0_4px_14px_rgba(204,243,82,0.25)] hover:brightness-105 transition-all cursor-pointer disabled:opacity-50 flex items-center gap-1.5"
+            className="px-5 py-2 rounded-full bg-[#0F3D42] hover:bg-[#155259] text-white font-bold text-xs shadow-xs transition-all cursor-pointer disabled:opacity-50 flex items-center gap-1.5"
           >
             {saving && <Loader2 size={14} className="animate-spin" />}
             <span>{artifact ? 'Salvar Alterações' : 'Cadastrar Vínculo BI'}</span>

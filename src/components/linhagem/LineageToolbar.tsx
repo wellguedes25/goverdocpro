@@ -103,21 +103,21 @@ export function LineageToolbar({
   }, []);
 
   return (
-    <div className="sylva-dock bg-[var(--dock-bg)]/85 border border-[var(--border-subtle)] rounded-2xl p-3.5 shadow-xs space-y-3 backdrop-blur-md relative z-30">
+    <div className="bg-white border border-[#DCE7E5] rounded-[18px] p-3.5 shadow-[var(--shadow-sm)] space-y-3 relative z-30">
       {/* Linha Principal de Controles */}
       <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
         {/* Esquerda: Modo Visual + Busca Rápida + Profundidade */}
         <div className="flex items-center gap-2.5 flex-wrap">
           {/* Toggle Colunas vs Rede */}
-          <div className="flex items-center bg-[var(--card-bg)] p-1 rounded-full border border-[var(--border-subtle)] text-xs font-semibold">
+          <div className="flex items-center bg-[#F4F7F7] p-1 rounded-full border border-[#DCE7E5] text-xs font-semibold">
             <button
               type="button"
               onClick={() => onChangeViewMode('columns')}
               className={cn(
                 'px-3 py-1 rounded-full transition-all flex items-center gap-1.5 cursor-pointer text-xs',
                 viewMode === 'columns'
-                  ? 'bg-[#CCF352] text-[#141312] shadow-2xs font-bold'
-                  : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                  ? 'bg-[#0F3D42] text-white shadow-2xs font-bold'
+                  : 'text-[#465B5E] hover:text-[#0F2022]'
               )}
             >
               <Columns3 size={13} />
@@ -130,8 +130,8 @@ export function LineageToolbar({
               className={cn(
                 'px-3 py-1 rounded-full transition-all flex items-center gap-1.5 cursor-pointer text-xs',
                 viewMode === 'network'
-                  ? 'bg-[#CCF352] text-[#141312] shadow-2xs font-bold'
-                  : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                  ? 'bg-[#0F3D42] text-white shadow-2xs font-bold'
+                  : 'text-[#465B5E] hover:text-[#0F2022]'
               )}
             >
               <Network size={13} />
@@ -141,7 +141,7 @@ export function LineageToolbar({
 
           {/* Combobox Pesquisável de Documento */}
           <div ref={comboRef} className="relative">
-            <div className="flex items-center bg-[var(--card-bg)] border border-[var(--border-subtle)] focus-within:border-[#CCF352] rounded-full pl-3 pr-2 py-1 text-xs shadow-2xs min-w-[260px] sm:min-w-[320px]">
+            <div className="flex items-center bg-[#F4F7F7] border border-[#DCE7E5] focus-within:bg-white focus-within:border-[#0F4C52] rounded-full pl-3 pr-2 py-1 text-xs shadow-2xs min-w-[260px] sm:min-w-[320px]">
               <Search size={13} className="text-[var(--text-muted)] shrink-0 mr-2" />
               <input
                 type="text"
@@ -199,8 +199,8 @@ export function LineageToolbar({
                   className={cn(
                     'w-full text-left px-3 py-2 rounded-xl text-xs font-semibold flex items-center justify-between transition-colors cursor-pointer',
                     focusDocId === null
-                      ? 'bg-[#CCF352]/15 text-[#CCF352]'
-                      : 'hover:bg-[var(--card-hover)] text-[var(--text-primary)]'
+                      ? 'bg-[#E7F4F3] text-[#0F3D42]'
+                      : 'hover:bg-[#F4F7F7] text-[#0F2022]'
                   )}
                 >
                   <span>Visão de Cadeias / Global</span>
@@ -226,8 +226,8 @@ export function LineageToolbar({
                       className={cn(
                         'w-full text-left px-3 py-2 rounded-xl text-xs transition-colors cursor-pointer flex items-center justify-between gap-2',
                         focusDocId === doc.id
-                          ? 'bg-[#CCF352]/15 text-[#CCF352]'
-                          : 'hover:bg-[var(--card-hover)] text-[var(--text-primary)]'
+                          ? 'bg-[#E7F4F3] text-[#0F3D42]'
+                          : 'hover:bg-[#F4F7F7] text-[#0F2022]'
                       )}
                     >
                       <div className="min-w-0">
@@ -335,24 +335,24 @@ export function LineageToolbar({
           </div>
 
           {/* Contadores */}
-          <div className="flex items-center gap-2 px-3 py-1 rounded-full bg-[var(--card-bg)] border border-[var(--border-subtle)] text-[11px] font-semibold text-[var(--text-secondary)]">
+          <div className="flex items-center gap-2 px-3 py-1 rounded-full bg-[#F4F7F7] border border-[#DCE7E5] text-[11px] font-semibold text-[#465B5E]">
             <span className="flex items-center gap-1.5">
-              <span className="w-2 h-2 rounded-full bg-[#CCF352]" />
-              <b className="text-[var(--text-primary)]">{totalDocs}</b> {totalDocs === 1 ? 'Doc' : 'Docs'}
+              <span className="w-2 h-2 rounded-full bg-[#0F4C52]" />
+              <b className="text-[#0F2022]">{totalDocs}</b> {totalDocs === 1 ? 'Doc' : 'Docs'}
             </span>
             <span className="opacity-40">•</span>
             <span>
-              <b className="text-[var(--text-primary)]">{totalEdges}</b> {totalEdges === 1 ? 'Fluxo' : 'Fluxos'}
+              <b className="text-[#0F2022]">{totalEdges}</b> {totalEdges === 1 ? 'Fluxo' : 'Fluxos'}
             </span>
             <span className="opacity-40">•</span>
-            <span className="text-[#CCF352] font-bold">
+            <span className="text-[#0F4C52] font-bold">
               <b>{totalFieldsLinked}</b> Vínculos
             </span>
             {focusDocId === null && (
               <>
                 <span className="opacity-40">•</span>
                 <span>
-                  <b className="text-[var(--text-primary)]">{totalClusters}</b>{' '}
+                  <b className="text-[#0F2022]">{totalClusters}</b>{' '}
                   {totalClusters === 1 ? 'Cadeia' : 'Cadeias'}
                 </span>
               </>
@@ -364,10 +364,10 @@ export function LineageToolbar({
             type="button"
             onClick={onRefresh}
             disabled={loading}
-            className="py-1 px-3.5 text-xs font-semibold text-[var(--text-primary)] bg-[var(--card-bg)] hover:bg-[var(--card-hover)] border border-[var(--border-subtle)] hover:border-[#CCF352]/40 rounded-full transition-all flex items-center gap-1.5 shadow-2xs cursor-pointer"
+            className="py-1 px-3.5 text-xs font-semibold text-[#0F2022] bg-white hover:bg-[#F4F7F7] border border-[#DCE7E5] hover:border-[#0F4C52]/40 rounded-full transition-all flex items-center gap-1.5 shadow-2xs cursor-pointer"
             title="Recarregar Linhagem Diretamente do Oracle"
           >
-            <RotateCw size={13} className={cn('text-[#CCF352]', loading && 'animate-spin')} />
+            <RotateCw size={13} className={cn('text-[#0F3D42]', loading && 'animate-spin')} />
             <span>Atualizar</span>
           </button>
         </div>
@@ -375,9 +375,9 @@ export function LineageToolbar({
 
       {/* Faixa de Cadeias / Clusters (quando sem foco e > 1 cluster) */}
       {focusDocId === null && clusters.length > 1 && (
-        <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-thin pt-2 border-t border-[var(--border-subtle)] pb-0.5">
-          <span className="text-[10.5px] font-bold uppercase tracking-wider text-[var(--text-muted)] flex items-center gap-1 shrink-0 mr-1">
-            <GitBranch size={12} className="text-[#CCF352]" />
+        <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-thin pt-2 border-t border-[#E9F0EF] pb-0.5">
+          <span className="text-[10.5px] font-bold uppercase tracking-wider text-[#6C8285] flex items-center gap-1 shrink-0 mr-1">
+            <GitBranch size={12} className="text-[#0F3D42]" />
             Cadeias:
           </span>
 
@@ -387,8 +387,8 @@ export function LineageToolbar({
             className={cn(
               'px-2.5 py-1 rounded-full text-[11px] font-semibold border shrink-0 transition-all cursor-pointer',
               selectedClusterId === null
-                ? 'bg-[#CCF352] text-[#141312] border-transparent font-bold'
-                : 'bg-[var(--card-bg)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                ? 'bg-[#0F3D42] text-white border-transparent font-bold'
+                : 'bg-[#F4F7F7] border-[#DCE7E5] text-[#465B5E] hover:text-[#0F2022]'
             )}
           >
             Todas ({clusters.length})
@@ -402,8 +402,8 @@ export function LineageToolbar({
               className={cn(
                 'px-2.5 py-1 rounded-full text-[11px] font-semibold border shrink-0 flex items-center gap-1.5 transition-all cursor-pointer',
                 selectedClusterId === c.clusterId
-                  ? 'bg-[#CCF352] text-[#141312] border-transparent font-bold'
-                  : 'bg-[var(--card-bg)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[#CCF352]/40'
+                  ? 'bg-[#0F3D42] text-white border-transparent font-bold'
+                  : 'bg-[#F4F7F7] border-[#DCE7E5] text-[#465B5E] hover:text-[#0F2022] hover:border-[#0F4C52]/40'
               )}
               title={`${c.docCount} documentos · ${c.edgeCount} fluxos · ${c.totalFieldsLinked} vínculos`}
             >

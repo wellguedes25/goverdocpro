@@ -462,7 +462,7 @@ export function MapeamentosTab({
         <div>
           <div className="flex flex-wrap items-center gap-2.5">
             <h2 className="flex items-center gap-2 text-lg font-bold text-[var(--foreground)]">
-              <BookOpen className="text-[var(--lime-dark)] dark:text-[var(--lime)]" size={20} />
+              <BookOpen className="text-[#0F4C52]" size={20} />
               Seleção de Documentos &amp; Campos para Auditoria
             </h2>
             <span className="sylva-pill px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-[var(--foreground-secondary)]">
@@ -481,7 +481,7 @@ export function MapeamentosTab({
               onClick={onOpenDdlModal}
               className="sylva-pill inline-flex cursor-pointer items-center gap-2 rounded-full px-4 py-2.5 text-xs font-semibold text-[var(--foreground)] transition-colors hover:border-[var(--lime)]"
             >
-              <Database size={14} className="text-[var(--lime-dark)] dark:text-[var(--lime)]" />
+              <Database size={14} className="text-[#0F4C52]" />
               <span>Script DDL ({normalizedOwner})</span>
             </button>
           )}
@@ -489,7 +489,7 @@ export function MapeamentosTab({
             type="button"
             onClick={handleSaveAll}
             disabled={saving}
-            className="sylva-lime-btn flex cursor-pointer items-center justify-center gap-2 rounded-full px-5 py-2.5 text-xs font-bold shadow-[0_4px_14px_rgba(204,243,82,0.25)] transition-all hover:brightness-105 disabled:opacity-50"
+            className="sylva-lime-btn flex cursor-pointer items-center justify-center gap-2 rounded-full px-5 py-2.5 text-xs font-bold shadow-xs transition-all hover:brightness-105 disabled:opacity-50"
           >
             {saving ? <Loader2 size={15} className="animate-spin" /> : <Save size={15} />}
             <span>{saving ? 'Salvando...' : 'Salvar Escopo de Auditoria'}</span>
@@ -502,7 +502,7 @@ export function MapeamentosTab({
         <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
           <div>
             <h3 className="flex items-center gap-2 text-sm font-bold text-[var(--foreground)]">
-              <Sparkles size={15} className="text-[var(--lime-dark)] dark:text-[var(--lime)]" />
+              <Sparkles size={15} className="text-[#0F4C52]" />
               Explorar Catálogo de Documentos Oracle ({docVersion})
             </h3>
             <p className="mt-0.5 text-xs text-[var(--muted)]">
@@ -518,7 +518,7 @@ export function MapeamentosTab({
             {loadingCatalog ? (
               <Loader2 size={14} className="animate-spin" />
             ) : (
-              <RefreshCw size={14} className="text-[var(--lime-dark)] dark:text-[var(--lime)]" />
+              <RefreshCw size={14} className="text-[#0F4C52]" />
             )}
             <span>
               {loadingCatalog
@@ -573,7 +573,7 @@ export function MapeamentosTab({
                   >
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-1.5">
-                        <span className="font-mono text-[10px] font-bold text-[var(--lime-dark)] dark:text-[var(--lime)]">
+                        <span className="font-mono text-[10px] font-bold text-[#0F4C52]">
                           #{doc.id}
                         </span>
                         <span className="truncate font-semibold">{doc.name}</span>
@@ -583,7 +583,7 @@ export function MapeamentosTab({
                       )}
                     </div>
                     {alreadyAdded ? (
-                      <Check size={14} className="shrink-0 text-[var(--lime-dark)] dark:text-[var(--lime)]" />
+                      <Check size={14} className="shrink-0 text-[#0F4C52]" />
                     ) : (
                       <Plus size={14} className="shrink-0 text-[var(--muted)]" />
                     )}
@@ -648,12 +648,12 @@ export function MapeamentosTab({
             >
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] bg-[var(--card-bg)]/60 px-6 py-4">
                 <div className="flex items-center gap-3">
-                  <div className="flex h-8 w-8 items-center justify-center rounded-xl border border-[var(--lime)]/30 bg-[var(--lime)]/15 text-[var(--lime-dark)] dark:text-[var(--lime)]">
+                  <div className="flex h-8 w-8 items-center justify-center rounded-xl border border-[var(--lime)]/30 bg-[var(--lime)]/15 text-[#0F4C52]">
                     <FileText size={16} />
                   </div>
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="rounded-full border border-[var(--lime)]/30 bg-[var(--lime)]/15 px-2 py-0.5 font-mono text-[10px] font-bold text-[var(--lime-dark)] dark:text-[var(--lime)]">
+                      <span className="rounded-full border border-[var(--lime)]/30 bg-[var(--lime)]/15 px-2 py-0.5 font-mono text-[10px] font-bold text-[#0F4C52]">
                         COD: {doc.id}
                       </span>
                       <h4 className="text-sm font-bold text-[var(--foreground)]">{doc.name}</h4>
@@ -676,7 +676,7 @@ export function MapeamentosTab({
                     {loadingFieldsDocId === doc.id ? (
                       <Loader2 size={13} className="animate-spin" />
                     ) : (
-                      <RefreshCw size={13} className="text-[var(--lime-dark)] dark:text-[var(--lime)]" />
+                      <RefreshCw size={13} className="text-[#0F4C52]" />
                     )}
                     <span>
                       {loadedFields ? 'Recarregar Campos Oracle' : 'Buscar Campos do Documento'}
@@ -718,7 +718,7 @@ export function MapeamentosTab({
                         >
                           <div className="flex flex-col">
                             <span className="font-semibold text-[var(--foreground)]">{f.name}</span>
-                            <span className="font-mono text-[10px] text-[var(--lime-dark)] dark:text-[var(--lime)]">
+                            <span className="font-mono text-[10px] text-[#0F4C52]">
                               ID: {f.id}
                             </span>
                           </div>
@@ -748,7 +748,7 @@ export function MapeamentosTab({
                             onChange={(e) => setOnlyTextFields(e.target.checked)}
                             className="h-3.5 w-3.5 rounded accent-[var(--lime)]"
                           />
-                          <Filter size={12} className="text-[var(--lime-dark)] dark:text-[var(--lime)]" />
+                          <Filter size={12} className="text-[#0F4C52]" />
                           <span>Apenas campos de texto (Texto / TextArea)</span>
                         </label>
                         <span className="text-[11px] text-[var(--muted)]">

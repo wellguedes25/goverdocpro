@@ -27,27 +27,26 @@ export function PageHeader({
       <div className="flex flex-col gap-1.5 min-w-0">
         {kicker && (
           <div className="flex items-center">
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-[var(--accent)] text-[var(--accent-ink)] border border-[var(--tint-olive-border)]">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-[#E7F4F3] text-[#0F4C52] border border-[#C4DFE3]">
               {kicker}
             </span>
           </div>
         )}
         <div className="flex items-center gap-3">
           {Icon && (
-            <div className="w-10 h-10 rounded-2xl sylva-pill text-[var(--accent-ink)] flex items-center justify-center shrink-0">
+            <div className="w-10 h-10 rounded-xl bg-[#E7F4F3] border border-[#CBE2DF] text-[#0F3D42] flex items-center justify-center shrink-0">
               <Icon size={19} strokeWidth={2} />
             </div>
           )}
           <div className="flex flex-wrap items-center gap-2.5 min-w-0">
-            <h1 className="text-2xl md:text-3xl font-bold text-[var(--foreground)] tracking-tight leading-tight relative inline-block pb-1">
+            <h1 className="text-2xl md:text-[28px] font-bold text-[#0F2022] tracking-tight leading-tight">
               {title}
-              <span className="absolute left-0 bottom-0 h-[3px] w-16 rounded-full bg-[var(--lime)]" />
             </h1>
             {badge &&
               (typeof badge === 'string' ? (
                 <Badge
                   variant="outline"
-                  className="px-2.5 py-0.5 text-[10px] font-bold tracking-wider rounded-full border-[var(--border-strong)] bg-[var(--card-subtle)] text-[var(--foreground-secondary)]"
+                  className="px-2.5 py-0.5 text-[10px] font-bold tracking-wider rounded-full border-[#DCE7E5] bg-[#EFF4F4] text-[#465B5E]"
                 >
                   {badge}
                 </Badge>
@@ -59,7 +58,7 @@ export function PageHeader({
         {subtitle && (
           <p
             className={cn(
-              "text-xs md:text-[13px] text-[var(--foreground-secondary)] font-normal max-w-3xl leading-relaxed mt-0.5",
+              "text-xs md:text-[13.5px] text-[#465B5E] font-normal max-w-3xl leading-relaxed",
               Icon ? "sm:pl-[52px]" : ""
             )}
           >

@@ -191,11 +191,11 @@ function GlobalSearchModalBody({ onClose }: { onClose: () => void }) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center pt-[12vh] px-4 bg-black/65 backdrop-blur-md"
+      className="fixed inset-0 z-50 flex items-start justify-center pt-[12vh] px-4 bg-[#0B2E33]/45 backdrop-blur-xs"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-xl sylva-dock rounded-[24px] overflow-hidden"
+        className="w-full max-w-xl bg-white border border-[#DCE7E5] shadow-2xl rounded-[24px] overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Barra de Input */}

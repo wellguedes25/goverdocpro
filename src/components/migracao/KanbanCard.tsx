@@ -1,16 +1,14 @@
 "use client";
 
 import React from 'react';
-import { 
-  User, Layers, ArrowRight
-} from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { DocumentoMigracao } from '@/types/migracao.types';
+import { DocumentoMigracao, StatusMigracao } from '@/types/migracao.types';
 
 interface KanbanCardProps {
   migracao: DocumentoMigracao;
   onSelect: (migracao: DocumentoMigracao) => void;
-  onMoveToStatus?: (id: string, status: any) => void;
+  onMoveToStatus?: (id: string, status: StatusMigracao) => void;
 }
 
 export function KanbanCard({
@@ -24,9 +22,9 @@ export function KanbanCard({
 
   // Badges de Complexidade
   const complexidadeBadge = {
-    BAIXA: { label: 'Baixa', class: 'bg-[var(--dock-bg)] text-[var(--text-secondary)] border-[var(--border-subtle)]' },
-    MEDIA: { label: 'Média', class: 'bg-amber-500/10 text-amber-400 border-amber-500/30' },
-    ALTA: { label: 'Alta', class: 'bg-rose-500/10 text-rose-400 border-rose-500/30' }
+    BAIXA: { label: 'Baixa', class: 'tone-neutral' },
+    MEDIA: { label: 'Média', class: 'tone-warning' },
+    ALTA: { label: 'Alta', class: 'tone-danger' }
   }[migracao.complexidade || 'MEDIA'];
 
   // Formatação de datas
@@ -43,12 +41,12 @@ export function KanbanCard({
   return (
     <div
       onClick={() => onSelect(migracao)}
-      className="group sylva-card bg-[var(--card-bg)] rounded-xl border border-[var(--border-subtle)] hover:border-[#CCF352]/40 hover:shadow-md transition-all p-3.5 flex flex-col justify-between cursor-pointer space-y-3 relative text-[var(--text-primary)]"
+      className="group bg-[#FAFBFB] hover:bg-white rounded-xl border border-[#DCE7E5] hover:border-[#0F4C52]/40 hover:shadow-md transition-all p-3.5 flex flex-col justify-between cursor-pointer space-y-3 relative text-[#0F2022]"
     >
       {/* Top Header: Nome + Complexidade */}
       <div>
         <div className="flex items-start justify-between gap-2 mb-1.5">
-          <h4 className="text-xs font-bold text-[var(--text-primary)] group-hover:text-[#CCF352] transition-colors leading-snug line-clamp-2 normal-case tracking-normal">
+          <h4 className="text-xs font-bold text-[#0F2022] group-hover:text-[#0F3D42] transition-colors leading-snug line-clamp-2 normal-case tracking-normal">
             {nomeDoc}
           </h4>
           <span className={cn(
@@ -60,17 +58,17 @@ export function KanbanCard({
         </div>
 
         {/* Tags de Identificação Técnica */}
-        <div className="flex items-center gap-1.5 flex-wrap text-[10px] font-mono font-medium text-[var(--text-muted)] mt-1">
-          <span className="bg-[var(--dock-bg)] px-1.5 py-0.5 rounded text-[var(--text-secondary)] border border-[var(--border-subtle)]">
-            Flex: <strong className="text-[var(--text-primary)]">{flexCod}</strong>
+        <div className="flex items-center gap-1.5 flex-wrap text-[10px] font-mono font-medium text-[#6C8285] mt-1">
+          <span className="bg-[#F4F7F7] px-1.5 py-0.5 rounded text-[#465B5E] border border-[#DCE7E5]">
+            Flex: <strong className="text-[#0F2022]">{flexCod}</strong>
           </span>
           {html5Cod && (
-            <span className="bg-[#CCF352]/10 px-1.5 py-0.5 rounded text-[#CCF352] dark:text-[#CCF352] light:text-[#3f5205] border border-[#CCF352]/30">
+            <span className="bg-[#E7F4F3] px-1.5 py-0.5 rounded text-[#0F3D42] border border-[#CBE2DF]">
               HTML5: <strong>{html5Cod}</strong>
             </span>
           )}
           {migracao.lecom && (
-            <span className="bg-sky-500/10 px-1.5 py-0.5 rounded text-sky-400 border border-sky-500/30">
+            <span className="tone-info px-1.5 py-0.5 rounded border">
               LECOM: <strong>{migracao.lecom}</strong>
             </span>
           )}
@@ -78,33 +76,33 @@ export function KanbanCard({
       </div>
 
       {/* Datas e Cronograma */}
-      <div className="bg-[var(--dock-bg)]/50 rounded-lg p-2 border border-[var(--border-subtle)] text-[10px] space-y-1">
-        <div className="flex justify-between items-center text-[var(--text-muted)]">
+      <div className="bg-[#F4F7F7] rounded-lg p-2 border border-[#E9F0EF] text-[10px] space-y-1">
+        <div className="flex justify-between items-center text-[#6C8285]">
           <span>Limite dev:</span>
-          <span className="font-mono font-semibold text-[var(--text-primary)]">
+          <span className="font-mono font-semibold text-[#0F2022]">
             {formatDate(migracao.data_conclusao_prevista)}
           </span>
         </div>
-        <div className="flex justify-between items-center text-[var(--text-muted)]">
+        <div className="flex justify-between items-center text-[#6C8285]">
           <span>Entrada produção:</span>
-          <span className="font-mono font-semibold text-[var(--text-primary)]">
+          <span className="font-mono font-semibold text-[#0F2022]">
             {formatDate(migracao.data_conclusao_efetiva)}
           </span>
         </div>
       </div>
 
       {/* Footer: Responsável */}
-      <div className="pt-2 border-t border-[var(--border-subtle)] flex items-center justify-between text-[11px] text-[var(--text-secondary)]">
+      <div className="pt-2 border-t border-[#E9F0EF] flex items-center justify-between text-[11px] text-[#465B5E]">
         <div className="flex items-center gap-1.5 truncate">
-          <div className="w-5 h-5 rounded-full bg-[var(--dock-bg)] flex items-center justify-center text-[10px] font-bold text-[var(--text-primary)] border border-[var(--border-subtle)] shrink-0">
+          <div className="w-5 h-5 rounded-full bg-[#E7F4F3] flex items-center justify-center text-[10px] font-bold text-[#0F3D42] border border-[#CBE2DF] shrink-0">
             {resp.charAt(0).toUpperCase()}
           </div>
-          <span className="truncate text-[10px] text-[var(--text-secondary)] font-medium">
+          <span className="truncate text-[10px] text-[#465B5E] font-medium">
             {resp}
           </span>
         </div>
 
-        <span className="text-[10px] font-semibold text-[#CCF352] flex items-center gap-0.5 group-hover:translate-x-0.5 transition-transform">
+        <span className="text-[10px] font-semibold text-[#0F4C52] flex items-center gap-0.5 group-hover:translate-x-0.5 transition-transform">
           Detalhes <ArrowRight size={11} />
         </span>
       </div>

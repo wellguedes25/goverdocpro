@@ -40,23 +40,23 @@ export function MigracaoViewTabs({
   totalBacklog = 0
 }: MigracaoViewTabsProps) {
   return (
-    <div className="sylva-dock bg-[var(--dock-bg)]/80 p-4 rounded-2xl border border-[var(--border-subtle)] shadow-xs flex flex-col gap-3.5 backdrop-blur-md">
+    <div className="bg-white p-4 rounded-[20px] border border-[#DCE7E5] shadow-[var(--shadow-sm)] flex flex-col gap-3.5">
       
       {/* Top Row: Visões (Quadro vs Backlog vs Tabela) e Botões de Ação */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
         {/* Alternador de Visões em Pílula */}
-        <div className="flex items-center bg-[var(--card-bg)] p-1 rounded-xl border border-[var(--border-subtle)] text-xs self-start overflow-x-auto">
+        <div className="flex items-center bg-[#F4F7F7] p-1 rounded-xl border border-[#DCE7E5] text-xs self-start overflow-x-auto">
           <button
             type="button"
             onClick={() => setActiveTab('quadro')}
             className={cn(
               "px-3.5 py-1.5 rounded-lg transition-all flex items-center gap-2 cursor-pointer font-semibold whitespace-nowrap",
               activeTab === 'quadro'
-                ? "bg-[#CCF352] text-[#141312] shadow-2xs font-bold"
-                : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                ? "bg-[#0F3D42] text-white shadow-xs font-bold"
+                : "text-[#465B5E] hover:text-[#0F2022]"
             )}
           >
-            <LayoutGrid size={14} className={cn(activeTab === 'quadro' ? "text-[#141312]" : "text-[var(--text-muted)]")} />
+            <LayoutGrid size={14} className={cn(activeTab === 'quadro' ? "text-white" : "text-[#6C8285]")} />
             <span>00 - Quadro (Kanban)</span>
           </button>
 
@@ -66,14 +66,19 @@ export function MigracaoViewTabs({
             className={cn(
               "px-3.5 py-1.5 rounded-lg transition-all flex items-center gap-2 cursor-pointer font-semibold whitespace-nowrap",
               activeTab === 'backlog'
-                ? "bg-[#CCF352] text-[#141312] shadow-2xs font-bold"
-                : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                ? "bg-[#0F3D42] text-white shadow-xs font-bold"
+                : "text-[#465B5E] hover:text-[#0F2022]"
             )}
           >
-            <Layers size={14} className={cn(activeTab === 'backlog' ? "text-[#141312]" : "text-[var(--text-muted)]")} />
+            <Layers size={14} className={cn(activeTab === 'backlog' ? "text-white" : "text-[#6C8285]")} />
             <span>01 - Backlog Geral V2</span>
             {totalBacklog > 0 && (
-              <span className="text-[10px] px-1.5 py-0.2 rounded-full font-mono bg-amber-500/20 text-amber-500 font-bold border border-amber-500/30">
+              <span className={cn(
+                "text-[10px] px-1.5 py-0.2 rounded-full font-mono font-bold",
+                activeTab === 'backlog'
+                  ? "bg-white/20 text-white"
+                  : "bg-[#FDF4E6] text-[#8E5409] border border-[#F1D9B2]"
+              )}>
                 {totalBacklog}
               </span>
             )}
@@ -85,11 +90,11 @@ export function MigracaoViewTabs({
             className={cn(
               "px-3.5 py-1.5 rounded-lg transition-all flex items-center gap-2 cursor-pointer font-semibold whitespace-nowrap",
               activeTab === 'tabela'
-                ? "bg-[#CCF352] text-[#141312] shadow-2xs font-bold"
-                : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                ? "bg-[#0F3D42] text-white shadow-xs font-bold"
+                : "text-[#465B5E] hover:text-[#0F2022]"
             )}
           >
-            <Table size={14} className={cn(activeTab === 'tabela' ? "text-[#141312]" : "text-[var(--text-muted)]")} />
+            <Table size={14} className={cn(activeTab === 'tabela' ? "text-white" : "text-[#6C8285]")} />
             <span>02 - Dossiê / De-Para</span>
           </button>
         </div>
@@ -101,9 +106,9 @@ export function MigracaoViewTabs({
               variant="outline"
               size="sm"
               onClick={onExportarTabela}
-              className="h-9 px-3.5 text-xs font-semibold rounded-full border-[var(--border-subtle)] bg-[var(--card-bg)] hover:bg-[var(--dock-bg)] text-[var(--text-primary)] cursor-pointer shadow-2xs gap-1.5"
+              className="h-9 px-3.5 text-xs font-semibold rounded-full border-[#DCE7E5] bg-white hover:bg-[#F4F7F7] text-[#0F2022] cursor-pointer shadow-2xs gap-1.5"
             >
-              <FileSpreadsheet size={13} className="text-[#CCF352]" />
+              <FileSpreadsheet size={13} className="text-[#0F4C52]" />
               <span>Exportar Dossiê</span>
             </Button>
           )}
@@ -111,7 +116,7 @@ export function MigracaoViewTabs({
           <Button
             size="sm"
             onClick={onNovaDemanda}
-            className="h-9 px-4 text-xs font-bold rounded-full bg-[#CCF352] hover:bg-[#b8dd3e] text-[#141312] cursor-pointer shadow-2xs gap-1.5 transition-all"
+            className="h-9 px-4 text-xs font-bold rounded-full bg-[#0F3D42] hover:bg-[#155259] text-white cursor-pointer shadow-xs gap-1.5 transition-all"
           >
             <Plus size={14} />
             <span>Nova Demanda</span>
@@ -121,23 +126,23 @@ export function MigracaoViewTabs({
 
       {/* Bottom Row: Barra de Busca e Filtros Contextuais */}
       {activeTab !== 'backlog' && (
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2 border-t border-[var(--border-subtle)]">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2 border-t border-[#E9F0EF]">
           <div className="flex flex-1 items-center gap-3 flex-wrap">
             {/* Input de Busca */}
             <div className="relative flex-1 min-w-[240px]">
-              <Search className="absolute left-3 top-2.5 text-[var(--text-muted)]" size={14} />
+              <Search className="absolute left-3 top-2.5 text-[#6C8285]" size={14} />
               <input
                 type="text"
                 placeholder="Filtrar prontuário, código Flex ou LECOM..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full pl-9 pr-8 py-2 text-xs rounded-xl border border-[var(--border-subtle)] bg-[var(--card-bg)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-1 focus:ring-[#CCF352] focus:border-[#CCF352] transition-all"
+                className="w-full pl-9 pr-8 py-2 text-xs rounded-xl border border-[#DCE7E5] bg-[#F4F7F7] focus:bg-white text-[#0F2022] placeholder:text-[#6C8285] focus:outline-none focus:ring-2 focus:ring-[#0F4C52]/15 focus:border-[#0F4C52] transition-all"
               />
               {searchTerm && (
                 <button
                   type="button"
                   onClick={() => setSearchTerm('')}
-                  className="absolute right-2.5 top-2.5 text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
+                  className="absolute right-2.5 top-2.5 text-[#6C8285] hover:text-[#0F2022] cursor-pointer"
                 >
                   <X size={13} />
                 </button>
@@ -151,8 +156,8 @@ export function MigracaoViewTabs({
               className={cn(
                 "h-8 px-3 rounded-xl text-xs font-semibold transition-all flex items-center gap-1.5 border cursor-pointer",
                 apenasMinhas
-                  ? "bg-[#CCF352]/10 text-[#CCF352] border-[#CCF352]/30 shadow-2xs"
-                  : "bg-[var(--card-bg)] text-[var(--text-secondary)] border-[var(--border-subtle)] hover:bg-[var(--dock-bg)]"
+                  ? "bg-[#E7F4F3] text-[#0F3D42] border-[#CBE2DF] shadow-2xs"
+                  : "bg-white text-[#465B5E] border-[#DCE7E5] hover:bg-[#F4F7F7]"
               )}
             >
               <User size={13} />
@@ -165,7 +170,7 @@ export function MigracaoViewTabs({
                 <select
                   value={filtroResponsavel}
                   onChange={(e) => setFiltroResponsavel(e.target.value)}
-                  className="h-8 pl-3 pr-7 text-xs rounded-xl border border-[var(--border-subtle)] bg-[var(--card-bg)] text-[var(--text-primary)] focus:outline-none focus:ring-1 focus:ring-[#CCF352] focus:border-[#CCF352] appearance-none cursor-pointer"
+                  className="h-8 pl-3 pr-7 text-xs rounded-xl border border-[#DCE7E5] bg-white text-[#0F2022] focus:outline-none focus:ring-2 focus:ring-[#0F4C52]/15 focus:border-[#0F4C52] appearance-none cursor-pointer"
                 >
                   <option value="TODOS">Todos os Responsáveis</option>
                   {responsaveis.map((resp) => (

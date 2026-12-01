@@ -401,36 +401,36 @@ function LineageFlowContent() {
             <Badge
               variant="outline"
               suppressHydrationWarning
-              className="text-[10px] font-bold px-2.5 py-0.5 rounded-full border-[#CCF352]/30 bg-[#CCF352]/10 text-[#CCF352]"
+              className="text-[10px] font-bold px-2.5 py-0.5 rounded-full border-[#CBE2DF] bg-[#E7F4F3] text-[#0F3D42]"
             >
               Motor {resolvedVersion}
             </Badge>
           }
           action={
             <div className="flex items-center gap-2">
-              <div className="flex items-center gap-3 bg-[var(--dock-bg)] px-3.5 py-1.5 rounded-full border border-[var(--border-subtle)] text-xs shadow-2xs backdrop-blur-md flex-wrap">
+              <div className="flex items-center gap-3 bg-white px-3.5 py-1.5 rounded-full border border-[#DCE7E5] text-xs shadow-2xs flex-wrap">
                 <div className="flex items-center gap-1.5">
-                  <span className="w-2.5 h-2.5 rounded-full bg-[#CCF352]" />
-                  <span className="font-semibold text-[var(--text-primary)] text-[11px]">Ação SQL</span>
+                  <span className="w-2.5 h-2.5 rounded-full bg-[#0F4C52]" />
+                  <span className="font-semibold text-[#0F2022] text-[11px]">Ação SQL</span>
                 </div>
-                <div className="w-px h-3 bg-[var(--border-subtle)]" />
+                <div className="w-px h-3 bg-[#DCE7E5]" />
                 <div className="flex items-center gap-1.5">
-                  <span className="w-2.5 h-2.5 rounded-full bg-[#84BAF8]" />
-                  <span className="font-semibold text-[var(--text-primary)] text-[11px]">Regra SQL</span>
+                  <span className="w-2.5 h-2.5 rounded-full bg-[#1D6E76]" />
+                  <span className="font-semibold text-[#0F2022] text-[11px]">Regra SQL</span>
                 </div>
-                <div className="w-px h-3 bg-[var(--border-subtle)]" />
+                <div className="w-px h-3 bg-[#DCE7E5]" />
                 <div className="flex items-center gap-1.5">
-                  <span className="w-2.5 h-2.5 rounded-full bg-amber-500" />
-                  <span className="font-semibold text-amber-400 text-[11px]">Legado V2</span>
+                  <span className="w-2.5 h-2.5 rounded-full bg-[#C87D1A]" />
+                  <span className="font-semibold text-[#8E5409] text-[11px]">Legado V2</span>
                 </div>
-                <div className="w-px h-3 bg-[var(--border-subtle)]" />
+                <div className="w-px h-3 bg-[#DCE7E5]" />
                 <div className="flex items-center gap-1.5">
-                  <span className="w-2.5 h-2.5 rounded-full bg-rose-500" />
-                  <span className="font-semibold text-rose-400 text-[11px]">Quebrado</span>
+                  <span className="w-2.5 h-2.5 rounded-full bg-[#C83E3B]" />
+                  <span className="font-semibold text-[#A12B29] text-[11px]">Quebrado</span>
                 </div>
-                <div className="hidden md:block w-px h-3 bg-[var(--border-subtle)]" />
-                <div className="hidden md:flex items-center gap-1 text-[var(--text-muted)] text-[11px]">
-                  <Info size={13} className="text-[#CCF352]" />
+                <div className="hidden md:block w-px h-3 bg-[#DCE7E5]" />
+                <div className="hidden md:flex items-center gap-1 text-[#6C8285] text-[11px]">
+                  <Info size={13} className="text-[#0F4C52]" />
                   <span>Clique no fluxo para ver SQL</span>
                 </div>
               </div>
@@ -467,12 +467,12 @@ function LineageFlowContent() {
 
       {/* 3. Canvas Principal (Grade de Cadeias, Colunas ou Rede ELK/Cytoscape) */}
       <div
-        className="w-full sylva-canvas bg-[var(--canvas-bg)] rounded-2xl border border-[var(--border-subtle)] shadow-xs relative overflow-hidden backdrop-blur-md"
+        className="w-full bg-[#FAFBFB] rounded-[20px] border border-[#DCE7E5] shadow-[var(--shadow-sm)] relative overflow-hidden"
         style={{ height: 'calc(100vh - 235px)', minHeight: '560px' }}
       >
         {loading ? (
-          <div className="flex flex-col items-center justify-center h-full gap-3 text-[var(--text-muted)]">
-            <Loader2 className="animate-spin text-[#CCF352]" size={36} />
+          <div className="flex flex-col items-center justify-center h-full gap-3 text-[#6C8285]">
+            <Loader2 className="animate-spin text-[#0F3D42]" size={36} />
             <p className="text-xs font-semibold">Mapeando linhagem executiva ({resolvedVersion})...</p>
           </div>
         ) : visibleNodes.length === 0 ? (
@@ -501,15 +501,15 @@ function LineageFlowContent() {
         ) : showChainOverviewGrid ? (
           <div className="h-full overflow-y-auto scrollbar-thin p-5 md:p-6 space-y-5">
             {/* Barra introdutória do Mapa de Cadeias */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-2xl bg-[var(--dock-bg)]/85 border border-[var(--border-subtle)]">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-2xl bg-white border border-[#DCE7E5] shadow-2xs">
               <div className="space-y-0.5">
                 <div className="flex items-center gap-2">
-                  <GitBranch size={15} className="text-[#CCF352]" />
-                  <h3 className="text-sm font-bold text-[var(--text-primary)]">
+                  <GitBranch size={15} className="text-[#0F3D42]" />
+                  <h3 className="text-sm font-bold text-[#0F2022]">
                     Mapa Executivo de Cadeias ({clusters.length} cadeias independentes)
                   </h3>
                 </div>
-                <p className="text-xs text-[var(--text-secondary)]">
+                <p className="text-xs text-[#465B5E]">
                   Selecione uma cadeia para explorar seu fluxo em colunas sem poluição visual, ou clique direto em um
                   documento para abrir o Modo Foco.
                 </p>
@@ -518,15 +518,15 @@ function LineageFlowContent() {
                 <button
                   type="button"
                   onClick={() => setViewMode('network')}
-                  className="px-3 py-1.5 rounded-full bg-[var(--card-bg)] hover:bg-[var(--card-hover)] border border-[var(--border-subtle)] text-xs font-semibold text-[var(--text-primary)] flex items-center gap-1.5 cursor-pointer"
+                  className="px-3 py-1.5 rounded-full bg-[#F4F7F7] hover:bg-[#E7F4F3] border border-[#DCE7E5] text-xs font-semibold text-[#0F2022] flex items-center gap-1.5 cursor-pointer"
                 >
-                  <Network size={13} className="text-[#CCF352]" />
+                  <Network size={13} className="text-[#0F3D42]" />
                   <span>Ver Rede ELK</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setForceExpandAllChains(true)}
-                  className="px-3 py-1.5 rounded-full bg-[var(--card-subtle)] hover:bg-[var(--card-hover)] border border-[var(--border-subtle)] text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] flex items-center gap-1.5 cursor-pointer"
+                  className="px-3 py-1.5 rounded-full bg-[#F4F7F7] hover:bg-[#E7F0EF] border border-[#DCE7E5] text-xs font-semibold text-[#465B5E] hover:text-[#0F2022] flex items-center gap-1.5 cursor-pointer"
                 >
                   <Layers size={13} />
                   <span>Abrir todas no canvas</span>
@@ -544,7 +544,7 @@ function LineageFlowContent() {
                   <div
                     key={cluster.clusterId}
                     onClick={() => handleSelectCluster(cluster.clusterId)}
-                    className="group rounded-2xl sylva-glass bg-[var(--card-bg)] border border-[var(--border-subtle)] hover:border-[#CCF352]/50 p-4 flex flex-col justify-between gap-3.5 transition-all cursor-pointer shadow-xs hover:shadow-md"
+                    className="group rounded-[18px] bg-white border border-[#DCE7E5] hover:border-[#0F4C52]/50 p-4 flex flex-col justify-between gap-3.5 transition-all cursor-pointer shadow-[var(--shadow-sm)] hover:shadow-md"
                   >
                     <div className="space-y-2">
                       <div className="flex items-center justify-between gap-2">
@@ -566,27 +566,27 @@ function LineageFlowContent() {
                         </div>
                       </div>
 
-                      <h4 className="font-bold text-sm text-[var(--text-primary)] group-hover:text-[#CCF352] transition-colors line-clamp-1">
+                      <h4 className="font-bold text-sm text-[#0F2022] group-hover:text-[#0F3D42] transition-colors line-clamp-1">
                         {cluster.label.replace(/^Cadeia \d+ · /, '')}
                       </h4>
 
-                      <div className="flex items-center gap-2 text-[11px] text-[var(--text-secondary)] font-medium">
+                      <div className="flex items-center gap-2 text-[11px] text-[#465B5E] font-medium">
                         <span>
-                          <b className="text-[var(--text-primary)]">{cluster.docCount}</b> docs
+                          <b className="text-[#0F2022]">{cluster.docCount}</b> docs
                         </span>
                         <span className="opacity-40">•</span>
                         <span>
-                          <b className="text-[var(--text-primary)]">{cluster.edgeCount}</b> fluxos
+                          <b className="text-[#0F2022]">{cluster.edgeCount}</b> fluxos
                         </span>
                         <span className="opacity-40">•</span>
-                        <span className="text-[#CCF352] font-bold">
+                        <span className="text-[#0F4C52] font-bold">
                           {cluster.totalFieldsLinked} {cluster.totalFieldsLinked === 1 ? 'vínculo' : 'vínculos'}
                         </span>
                       </div>
                     </div>
 
                     {/* Principais documentos da cadeia */}
-                    <div className="space-y-1 pt-2 border-t border-[var(--border-subtle)]">
+                    <div className="space-y-1 pt-2 border-t border-[#E9F0EF]">
                       {clusterNodes.slice(0, 4).map((doc) => (
                         <button
                           key={doc.docId}
@@ -595,24 +595,24 @@ function LineageFlowContent() {
                             e.stopPropagation();
                             handleSelectFocusDoc(doc.docId);
                           }}
-                          className="w-full text-left px-2.5 py-1.5 rounded-xl bg-[var(--dock-bg)]/60 hover:bg-[#CCF352]/15 border border-[var(--border-subtle)] hover:border-[#CCF352]/40 text-[11px] flex items-center justify-between gap-2 transition-colors cursor-pointer"
+                          className="w-full text-left px-2.5 py-1.5 rounded-xl bg-[#F4F7F7] hover:bg-[#E7F4F3] border border-[#E9F0EF] hover:border-[#CBE2DF] text-[11px] flex items-center justify-between gap-2 transition-colors cursor-pointer"
                           title={`Focar no Doc ${doc.docId}`}
                         >
-                          <span className="truncate text-[var(--text-primary)] font-medium">
-                            <span className="font-mono font-bold text-[#CCF352] mr-1.5">{doc.docId}</span>
+                          <span className="truncate text-[#0F2022] font-medium">
+                            <span className="font-mono font-bold text-[#0F3D42] mr-1.5">{doc.docId}</span>
                             {doc.title}
                           </span>
-                          <Focus size={11} className="text-[var(--text-muted)] shrink-0" />
+                          <Focus size={11} className="text-[#6C8285] shrink-0" />
                         </button>
                       ))}
                       {clusterNodes.length > 4 && (
-                        <p className="text-[10.5px] text-[var(--text-muted)] px-1 pt-0.5">
+                        <p className="text-[10.5px] text-[#6C8285] px-1 pt-0.5">
                           + {clusterNodes.length - 4} outro(s) documento(s) nesta cadeia
                         </p>
                       )}
                     </div>
 
-                    <div className="flex items-center justify-between pt-2 border-t border-[var(--border-subtle)] text-xs font-semibold text-[#CCF352]">
+                    <div className="flex items-center justify-between pt-2 border-t border-[#E9F0EF] text-xs font-semibold text-[#0F4C52] group-hover:text-[#0F3D42]">
                       <span>Explorar fluxo em colunas</span>
                       <ArrowRight size={14} className="group-hover:translate-x-0.5 transition-transform" />
                     </div>

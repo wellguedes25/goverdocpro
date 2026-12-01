@@ -10,7 +10,7 @@ O **Goverdoc Pro** opera como uma aplicação web standalone (Node.js + Next.js 
 
 ```mermaid
 flowchart TB
-    Browser["Navegador do Usuário (UI Sylva Dark/Light + sessionStorage Quota-Safe)"]
+    Browser["Navegador do Usuário (UI Clinical Light + sessionStorage Quota-Safe)"]
     MW["Middleware RBAC & Sessão HMAC-SHA256 (src/middleware.ts)"]
     API["Next.js App Router APIs (/api/*)"]
     Macro["Motor SQL Dinâmico (Period + Hospitais + Default Queries)"]
@@ -47,7 +47,7 @@ Extraído diretamente de [`package.json`](../package.json):
 ### Interface, Visualização de Grafos & Dados
 | Biblioteca | Versão | Aplicação no Sistema |
 | :--- | :--- | :--- |
-| **Tailwind CSS** | `^4` (`@tailwindcss/postcss`) | Design System **Sylva Frosted Glass** (`Dark` & `Light` com CSS variables semânticas) |
+| **Tailwind CSS** | `^4` (`@tailwindcss/postcss`) | Design System **Clinical Light** (canvas `#F4F7F7`, superfícies `#FFFFFF`, Teal Petróleo `#0F3D42` e metadados centralizados em `src/lib/seo.ts`) |
 | **Cytoscape.js** | `^3.35.0` | Renderização do **Mapa em Rede** no grafo de linhagem global |
 | **ELKjs** | `^0.12.2` | Algoritmo de layout hierárquico ortogonal para grafos complexos no Cytoscape |
 | **@xyflow/react** | `^12.12.0` | Fluxo visual em canvas interativo |

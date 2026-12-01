@@ -40,7 +40,7 @@ export function ConfirmModal({ open, options, onConfirm, onCancel }: ConfirmModa
     <div className="fixed inset-0 z-[120] flex items-center justify-center p-4 overflow-hidden">
       {/* Backdrop */}
       <div
-        className="absolute inset-0 bg-black/60 backdrop-blur-md sylva-fade-in"
+        className="absolute inset-0 bg-[#0B2E33]/45 backdrop-blur-xs sylva-fade-in"
         onClick={onCancel}
       />
 
@@ -48,7 +48,7 @@ export function ConfirmModal({ open, options, onConfirm, onCancel }: ConfirmModa
       <div
         role="dialog"
         aria-modal="true"
-        className="relative w-full max-w-md sylva-dock rounded-[24px] border border-[var(--border)] shadow-2xl p-6 space-y-5 animate-in zoom-in-95 fade-in duration-150"
+        className="relative w-full max-w-md bg-white rounded-[24px] border border-[#DCE7E5] shadow-2xl p-6 space-y-5 animate-in zoom-in-95 fade-in duration-150"
       >
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-start gap-3.5">
@@ -97,8 +97,8 @@ export function ConfirmModal({ open, options, onConfirm, onCancel }: ConfirmModa
             className={cn(
               'px-5 py-2 rounded-full text-xs font-bold transition-all cursor-pointer',
               isDanger
-                ? 'bg-rose-500 hover:bg-rose-600 text-white shadow-[0_4px_14px_rgba(244,63,94,0.3)]'
-                : 'bg-[var(--lime)] text-[var(--lime-ink)] hover:brightness-105 shadow-[0_4px_14px_rgba(204,243,82,0.25)]'
+                ? 'bg-[#C83E3B] hover:bg-[#A12B29] text-white shadow-xs'
+                : 'bg-[#0F3D42] hover:bg-[#155259] text-white shadow-xs'
             )}
           >
             {options.confirmLabel || 'Confirmar'}

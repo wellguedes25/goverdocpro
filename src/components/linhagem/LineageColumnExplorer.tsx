@@ -347,16 +347,12 @@ export function LineageColumnExplorer({
       const midY = x2 >= x1 - 12 ? (y1 + y2) / 2 : Math.min(y1, y2) - 44;
 
       const stroke = edge.isBroken
-        ? '#f43f5e'
+        ? '#C83E3B'
         : edge.isHybridV2
-          ? '#f59e0b'
+          ? '#C87D1A'
           : edge.hasDocRules && !edge.hasFieldActions
-            ? isDark
-              ? '#84BAF8'
-              : '#1F4F86'
-            : isDark
-              ? '#CCF352'
-              : '#4D6B0A';
+            ? '#1D6E76'
+            : '#0F4C52';
 
       const isDimmed =
         (hoveredEdgeId !== null && hoveredEdgeId !== edge.id) ||
@@ -484,12 +480,12 @@ export function LineageColumnExplorer({
     >
       {/* Barra contextual de conexões sob demanda para cadeias densas */}
       {isDenseGraph && (
-        <div className="sticky top-0 left-0 z-30 mb-4 flex flex-wrap items-center justify-between gap-2 px-3.5 py-2 rounded-2xl bg-[var(--dock-bg)]/95 border border-[var(--border-subtle)] backdrop-blur-md shadow-xs text-[11px]">
-          <div className="flex items-center gap-2 text-[var(--text-secondary)]">
-            <Route size={14} className="text-[#CCF352] shrink-0" />
+        <div className="sticky top-0 left-0 z-30 mb-4 flex flex-wrap items-center justify-between gap-2 px-3.5 py-2 rounded-2xl bg-white/95 border border-[#DCE7E5] backdrop-blur-sm shadow-xs text-[11px]">
+          <div className="flex items-center gap-2 text-[#465B5E]">
+            <Route size={14} className="text-[#0F3D42] shrink-0" />
             <span>
-              Cadeia densa (<b className="text-[var(--text-primary)]">{nodes.length} docs</b> ·{' '}
-              <b className="text-[var(--text-primary)]">{edges.length} fluxos</b>) —{' '}
+              Cadeia densa (<b className="text-[#0F2022]">{nodes.length} docs</b> ·{' '}
+              <b className="text-[#0F2022]">{edges.length} fluxos</b>) —{' '}
               {showAllLines
                 ? 'exibindo todas as linhas de fluxo.'
                 : 'passe o mouse ou clique em um documento para traçar suas conexões sem poluição visual.'}
@@ -500,7 +496,7 @@ export function LineageColumnExplorer({
               <button
                 type="button"
                 onClick={() => setPinnedDocId(null)}
-                className="px-2.5 py-1 rounded-full bg-[var(--card-subtle)] hover:bg-[var(--card-hover)] border border-[var(--border-subtle)] text-[10.5px] font-semibold text-[var(--text-primary)] flex items-center gap-1 cursor-pointer"
+                className="px-2.5 py-1 rounded-full bg-[#F4F7F7] hover:bg-[#E7F0EF] border border-[#DCE7E5] text-[10.5px] font-semibold text-[#0F2022] flex items-center gap-1 cursor-pointer"
               >
                 <X size={11} />
                 <span>Limpar seleção (Doc {pinnedDocId})</span>
@@ -512,8 +508,8 @@ export function LineageColumnExplorer({
               className={cn(
                 'px-2.5 py-1 rounded-full border text-[10.5px] font-semibold cursor-pointer transition-colors',
                 showAllLines
-                  ? 'bg-[#CCF352] text-[#141312] border-transparent font-bold'
-                  : 'bg-[var(--card-bg)] border-[var(--border-subtle)] text-[var(--text-primary)] hover:border-[#CCF352]/40'
+                  ? 'bg-[#0F3D42] text-white border-transparent font-bold'
+                  : 'bg-white border-[#DCE7E5] text-[#0F2022] hover:border-[#0F4C52]/40'
               )}
             >
               {showAllLines ? 'Ocultar linhas não selecionadas' : 'Mostrar todas as linhas'}
@@ -530,16 +526,16 @@ export function LineageColumnExplorer({
       >
         <defs>
           <marker id="arrow-lime" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-            <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill={isDark ? '#CCF352' : '#4D6B0A'} />
+            <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#0F4C52" />
           </marker>
           <marker id="arrow-sky" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-            <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill={isDark ? '#84BAF8' : '#1F4F86'} />
+            <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#1D6E76" />
           </marker>
           <marker id="arrow-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-            <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#f59e0b" />
+            <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#C87D1A" />
           </marker>
           <marker id="arrow-rose" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-            <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#f43f5e" />
+            <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#C83E3B" />
           </marker>
         </defs>
 
@@ -587,10 +583,10 @@ export function LineageColumnExplorer({
               onMouseLeave={() => setHoveredEdgeId(null)}
               style={{ left: `${c.midX}px`, top: `${c.midY}px` }}
               className={cn(
-                'pointer-events-auto absolute -translate-x-1/2 -translate-y-1/2 px-2 py-0.5 rounded-full border text-[10px] font-bold shadow-sm backdrop-blur-md transition-all cursor-pointer whitespace-nowrap',
+                'pointer-events-auto absolute -translate-x-1/2 -translate-y-1/2 px-2 py-0.5 rounded-full border text-[10px] font-bold shadow-sm transition-all cursor-pointer whitespace-nowrap',
                 badgeTone,
                 c.isDimmed && 'opacity-15 scale-95',
-                c.isHighlighted && 'scale-105 ring-2 ring-[#CCF352]/40 z-20'
+                c.isHighlighted && 'scale-105 ring-2 ring-[#0F4C52]/35 z-20'
               )}
               title={`Inspecionar fluxo Doc ${c.edge.sourceDocId} → Doc ${c.edge.targetDocId}`}
             >
@@ -643,18 +639,18 @@ export function LineageColumnExplorer({
                       setPinnedDocId((prev) => (prev === node.docId ? null : node.docId))
                     }
                     className={cn(
-                      'rounded-2xl border p-3 transition-all duration-200 flex flex-col gap-2 backdrop-blur-md cursor-pointer',
+                      'rounded-2xl border p-3 transition-all duration-200 flex flex-col gap-2 cursor-pointer',
                       node.isBroken
-                        ? 'bg-rose-500/10 border-rose-500/40'
+                        ? 'bg-[#FDF4F4] border-[#F3C7C5]'
                         : isNodeFocus
-                          ? 'sylva-glass bg-[var(--card-bg)] border-[#CCF352] ring-2 ring-[#CCF352]/30 shadow-lg'
+                          ? 'bg-white border-[#0F3D42] ring-2 ring-[#0F3D42]/20 shadow-lg'
                           : isPinned
-                            ? 'sylva-glass bg-[var(--card-bg)] border-[#CCF352] ring-2 ring-[#CCF352]/25 shadow-md'
+                            ? 'bg-white border-[#0F4C52] ring-2 ring-[#0F4C52]/15 shadow-md'
                             : node.isLegacyV2
-                              ? 'sylva-glass bg-[var(--card-bg)] border-amber-500/35 hover:border-amber-500/70'
-                              : 'sylva-glass bg-[var(--card-bg)] border-[var(--border-subtle)] hover:border-[#CCF352]/50',
+                              ? 'bg-white border-[#F1D9B2] hover:border-[#C87D1A] shadow-xs'
+                              : 'bg-white border-[#DCE7E5] hover:border-[#0F4C52]/50 shadow-xs',
                       isDimmed && 'opacity-20 scale-[0.98]',
-                      isHighlighted && !isNodeFocus && !isPinned && 'ring-1 ring-[#CCF352]/40 shadow-md'
+                      isHighlighted && !isNodeFocus && !isPinned && 'ring-1 ring-[#0F4C52]/35 shadow-md'
                     )}
                   >
                     {/* Linha de Badges do Card */}
@@ -664,10 +660,10 @@ export function LineageColumnExplorer({
                           className={cn(
                             'px-2 py-0.5 rounded-full font-mono font-bold text-[10px]',
                             node.isBroken
-                              ? 'bg-rose-500 text-white'
+                              ? 'bg-[#C83E3B] text-white'
                               : isNodeFocus || isPinned
-                                ? 'bg-[#CCF352] text-[#141312]'
-                                : 'bg-[var(--dock-bg)] text-[var(--text-primary)] border border-[var(--border-subtle)]'
+                                ? 'bg-[#0F3D42] text-white'
+                                : 'bg-[#F4F7F7] text-[#0F2022] border border-[#DCE7E5]'
                           )}
                         >
                           DOC {node.docId}
@@ -707,7 +703,7 @@ export function LineageColumnExplorer({
                     <h4
                       className={cn(
                         'font-bold text-[11.5px] leading-snug line-clamp-2',
-                        node.isBroken ? 'text-rose-400' : 'text-[var(--text-primary)]'
+                        node.isBroken ? 'text-[#A12B29]' : 'text-[#0F2022]'
                       )}
                       title={node.title}
                     >
@@ -715,28 +711,28 @@ export function LineageColumnExplorer({
                     </h4>
 
                     {/* Métricas in / out / auto */}
-                    <div className="flex items-center justify-between text-[10.5px] text-[var(--text-muted)] pt-1.5 border-t border-[var(--border-subtle)]">
+                    <div className="flex items-center justify-between text-[10.5px] text-[#6C8285] pt-1.5 border-t border-[#E9F0EF]">
                       <div className="flex items-center gap-2">
                         <span
-                          className="flex items-center gap-1 font-semibold text-[var(--text-secondary)]"
+                          className="flex items-center gap-1 font-semibold text-[#465B5E]"
                           title="Documentos que alimentam este layout"
                         >
-                          <ArrowDownLeft size={12} className="text-[#CCF352]" />
+                          <ArrowDownLeft size={12} className="text-[#0F4C52]" />
                           {node.upstreamCount} in
                         </span>
                         <span className="opacity-40">•</span>
                         <span
-                          className="flex items-center gap-1 font-semibold text-[var(--text-secondary)]"
+                          className="flex items-center gap-1 font-semibold text-[#465B5E]"
                           title="Documentos que consomem este layout"
                         >
-                          <ArrowUpRight size={12} className="text-sky-400" />
+                          <ArrowUpRight size={12} className="text-[#1D6E76]" />
                           {node.downstreamCount} out
                         </span>
                         {node.selfLinksCount > 0 && (
                           <>
                             <span className="opacity-40">•</span>
                             <span
-                              className="flex items-center gap-0.5 font-bold text-[#CCF352]"
+                              className="flex items-center gap-0.5 font-bold text-[#0F4C52]"
                               title="Auto-herança de registros anteriores"
                             >
                               <RefreshCw size={10} />
@@ -752,18 +748,18 @@ export function LineageColumnExplorer({
                     {isNodeFocus && focusFieldRows.length > 0 && (
                       <div
                         onClick={(e) => e.stopPropagation()}
-                        className="pt-2 border-t border-[var(--border-subtle)] space-y-1.5"
+                        className="pt-2 border-t border-[#E9F0EF] space-y-1.5"
                       >
-                        <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+                        <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-[#6C8285]">
                           <span className="flex items-center gap-1">
-                            <Layers size={11} className="text-[#CCF352]" />
+                            <Layers size={11} className="text-[#0F4C52]" />
                             Campos Vinculados ({focusFieldRows.length})
                           </span>
                           {activeFieldTag && (
                             <button
                               type="button"
                               onClick={() => setActiveFieldTag(null)}
-                              className="text-[9.5px] text-[#CCF352] hover:underline cursor-pointer"
+                              className="text-[9.5px] text-[#0F4C52] hover:underline cursor-pointer"
                             >
                               Limpar filtro
                             </button>
@@ -784,15 +780,15 @@ export function LineageColumnExplorer({
                                 className={cn(
                                   'w-full text-left px-2.5 py-1.5 rounded-xl border text-[10.5px] transition-all cursor-pointer flex items-center justify-between gap-2',
                                   isFieldActive
-                                    ? 'bg-[#CCF352]/15 border-[#CCF352]/50 text-[var(--text-primary)]'
-                                    : 'bg-[var(--dock-bg)]/60 border-[var(--border-subtle)] hover:border-[#CCF352]/35 text-[var(--text-secondary)]'
+                                    ? 'bg-[#E7F4F3] border-[#CBE2DF] text-[#0F2022]'
+                                    : 'bg-[#F4F7F7] border-[#E9F0EF] hover:border-[#0F4C52]/35 text-[#465B5E]'
                                 )}
                               >
                                 <div className="min-w-0">
-                                  <p className="font-semibold truncate text-[var(--text-primary)]" title={fr.targetName}>
+                                  <p className="font-semibold truncate text-[#0F2022]" title={fr.targetName}>
                                     {fr.targetName}
                                   </p>
-                                  <code className="font-mono text-[9.5px] text-[#CCF352] block truncate">
+                                  <code className="font-mono text-[9.5px] text-[#0F4C52] block truncate">
                                     {fr.targetTag}
                                   </code>
                                 </div>
@@ -807,7 +803,7 @@ export function LineageColumnExplorer({
                                       <ShieldCheck size={9} />
                                     </span>
                                   )}
-                                  <span className="text-[9.5px] font-bold px-1.5 py-0.5 rounded-full bg-[var(--card-subtle)]">
+                                  <span className="text-[9.5px] font-bold px-1.5 py-0.5 rounded-full bg-white border border-[#DCE7E5]">
                                     {fr.inCount > 0 ? `${fr.inCount}←` : ''}
                                     {fr.outCount > 0 ? ` →${fr.outCount}` : ''}
                                   </span>
@@ -827,7 +823,7 @@ export function LineageColumnExplorer({
                           e.stopPropagation();
                           onInspectNode(node.docId);
                         }}
-                        className="flex-1 py-1.5 px-2.5 rounded-xl bg-[var(--dock-bg)] hover:bg-[#CCF352]/15 hover:text-[#CCF352] text-[var(--text-secondary)] text-[10.5px] font-semibold flex items-center justify-center gap-1 border border-[var(--border-subtle)] transition-all cursor-pointer"
+                        className="flex-1 py-1.5 px-2.5 rounded-xl bg-[#F4F7F7] hover:bg-[#E7F4F3] hover:text-[#0F3D42] text-[#465B5E] text-[10.5px] font-semibold flex items-center justify-center gap-1 border border-[#DCE7E5] transition-all cursor-pointer"
                       >
                         <Eye size={12} />
                         <span>Inspecionar</span>
@@ -840,10 +836,10 @@ export function LineageColumnExplorer({
                             e.stopPropagation();
                             onFocusDoc(node.docId);
                           }}
-                          className="py-1.5 px-2.5 rounded-xl bg-[var(--card-subtle)] hover:bg-[var(--card-hover)] text-[var(--text-primary)] hover:text-[#CCF352] text-[10.5px] font-semibold flex items-center justify-center gap-1 border border-[var(--border-subtle)] transition-all cursor-pointer"
+                          className="py-1.5 px-2.5 rounded-xl bg-[#F4F7F7] hover:bg-[#E7F4F3] text-[#0F2022] hover:text-[#0F3D42] text-[10.5px] font-semibold flex items-center justify-center gap-1 border border-[#DCE7E5] transition-all cursor-pointer"
                           title="Focar cadeia neste documento"
                         >
-                          <Focus size={12} className="text-[#CCF352]" />
+                          <Focus size={12} className="text-[#0F4C52]" />
                           <span>Focar</span>
                         </button>
                       )}

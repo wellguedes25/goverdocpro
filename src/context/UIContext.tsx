@@ -12,7 +12,7 @@ import {
   type PeriodFilter,
 } from '@/lib/period';
 
-export type AppTheme = 'dark' | 'light';
+export type AppTheme = 'light';
 
 export interface ActiveConnInfo {
   id: string;
@@ -25,8 +25,6 @@ interface UIContextType {
   setSidebarOpen: (open: boolean) => void;
   toggleSidebar: () => void;
   theme: AppTheme;
-  setTheme: (theme: AppTheme) => void;
-  toggleTheme: () => void;
   oracleData: Record<string, unknown>[] | null;
   setOracleData: (data: Record<string, unknown>[] | null) => void;
   columnWidths: Record<string, number>;
@@ -50,7 +48,7 @@ const UIContext = createContext<UIContextType | undefined>(undefined);
 
 export function UIProvider({ children }: { children: React.ReactNode }) {
   const [sidebarOpen, setSidebarOpen] = useState(true);
-  const [theme, setThemeState] = useState<AppTheme>('dark');
+  const theme: AppTheme = 'light';
   const [oracleData, setOracleData] = useState<Record<string, unknown>[] | null>(null);
   const [columnWidths, setColumnWidths] = useState<Record<string, number>>({});
   const [docVersion, setDocVersionState] = useState<'V2' | 'V3' | null>(null);
@@ -177,16 +175,6 @@ export function UIProvider({ children }: { children: React.ReactNode }) {
     }
   }, [memoryCache]);
 
-  const applyThemeToDom = useCallback((nextTheme: AppTheme) => {
-    if (typeof document === 'undefined') return;
-    document.documentElement.setAttribute('data-theme', nextTheme);
-    if (nextTheme === 'dark') {
-      document.documentElement.classList.add('dark');
-    } else {
-      document.documentElement.classList.remove('dark');
-    }
-  }, []);
-
   // Carregar preferências salvas no navegador após a montagem inicial
   useEffect(() => {
     const raf = window.requestAnimationFrame(() => {
@@ -198,47 +186,25 @@ export function UIProvider({ children }: { children: React.ReactNode }) {
           setSidebarOpen(savedSidebar === 'true');
         }
 
-        const savedTheme = localStorage.getItem('sylva_theme') as AppTheme | null;
-        const resolvedTheme: AppTheme = savedTheme === 'light' || savedTheme === 'dark' ? savedTheme : 'dark';
-        setThemeState(resolvedTheme);
-        applyThemeToDom(resolvedTheme);
+        if (typeof document !== 'undefined') {
+          document.documentElement.setAttribute('data-theme', 'light');
+          document.documentElement.classList.remove('dark');
+        }
 
         const savedVersion = sessionStorage.getItem('app_doc_version') as 'V2' | 'V3' | null;
         if (savedVersion === 'V2' || savedVersion === 'V3') {
           setDocVersionState(savedVersion);
         }
 
+        localStorage.removeItem('sylva_theme');
         localStorage.removeItem('sylva_period_days');
       } catch {
-        applyThemeToDom('dark');
+        // Ignore storage errors
       }
     });
 
     return () => window.cancelAnimationFrame(raf);
-  }, [applyThemeToDom]);
-
-  const setTheme = useCallback((nextTheme: AppTheme) => {
-    setThemeState(nextTheme);
-    applyThemeToDom(nextTheme);
-    try {
-      localStorage.setItem('sylva_theme', nextTheme);
-    } catch {
-      // Ignore
-    }
-  }, [applyThemeToDom]);
-
-  const toggleTheme = useCallback(() => {
-    setThemeState((prev) => {
-      const next: AppTheme = prev === 'dark' ? 'light' : 'dark';
-      applyThemeToDom(next);
-      try {
-        localStorage.setItem('sylva_theme', next);
-      } catch {
-        // Ignore
-      }
-      return next;
-    });
-  }, [applyThemeToDom]);
+  }, []);
 
   const setDocVersion = useCallback((version: 'V2' | 'V3' | null) => {
     setDocVersionState(version);
@@ -301,8 +267,6 @@ export function UIProvider({ children }: { children: React.ReactNode }) {
         setSidebarOpen: handleSetSidebarOpen,
         toggleSidebar,
         theme,
-        setTheme,
-        toggleTheme,
         oracleData,
         setOracleData,
         columnWidths,

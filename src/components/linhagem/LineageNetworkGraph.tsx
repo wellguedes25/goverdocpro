@@ -169,13 +169,13 @@ export function LineageNetworkGraph({
             }),
         ];
 
-        const bgCard = isDark ? '#1E1D1B' : '#FFFFFF';
-        const fgText = isDark ? '#F4F3EE' : '#171615';
-        const borderNeutral = isDark ? 'rgba(255,255,255,0.16)' : 'rgba(23,22,21,0.18)';
-        const limeColor = isDark ? '#CCF352' : '#4D6B0A';
-        const skyColor = isDark ? '#84BAF8' : '#1F4F86';
-        const amberColor = isDark ? '#FBBF24' : '#B45309';
-        const roseColor = isDark ? '#F43F5E' : '#BE123C';
+        const bgCard = '#FFFFFF';
+        const fgText = '#0F2022';
+        const borderNeutral = '#C5D6D3';
+        const limeColor = '#0F4C52';
+        const skyColor = '#1D6E76';
+        const amberColor = '#C87D1A';
+        const roseColor = '#C83E3B';
 
         instance = cytoscape({
           container: containerRef.current,
@@ -419,9 +419,9 @@ export function LineageNetworkGraph({
       <div ref={containerRef} className="w-full h-full" />
 
       {layouting && (
-        <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-[var(--canvas-bg)]/70 backdrop-blur-xs z-20">
-          <Loader2 className="animate-spin text-[#CCF352]" size={28} />
-          <span className="text-xs font-semibold text-[var(--text-secondary)]">
+        <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-[#FAFBFB]/80 backdrop-blur-xs z-20">
+          <Loader2 className="animate-spin text-[#0F3D42]" size={28} />
+          <span className="text-xs font-semibold text-[#465B5E]">
             Calculando roteamento ortogonal ELK...
           </span>
         </div>
@@ -434,24 +434,24 @@ export function LineageNetworkGraph({
             left: Math.min(tooltip.x + 14, (containerRef.current?.clientWidth || 600) - 270),
             top: Math.max(12, tooltip.y - 16),
           }}
-          className="pointer-events-none absolute z-30 w-64 p-3 rounded-2xl sylva-dock bg-[var(--card-solid)] border border-[var(--border-strong)] shadow-xl text-xs space-y-1"
+          className="pointer-events-none absolute z-30 w-64 p-3 rounded-2xl bg-white border border-[#DCE7E5] shadow-lg text-xs space-y-1"
         >
           <div className="flex items-center justify-between gap-2">
-            <span className="font-bold text-[var(--text-primary)] line-clamp-2 text-[11.5px]">
+            <span className="font-bold text-[#0F2022] line-clamp-2 text-[11.5px]">
               {tooltip.title}
             </span>
           </div>
-          <p className="text-[10.5px] font-semibold text-[#CCF352]">{tooltip.subtitle}</p>
-          <p className="text-[10px] text-[var(--text-muted)]">{tooltip.meta}</p>
+          <p className="text-[10.5px] font-semibold text-[#0F4C52]">{tooltip.subtitle}</p>
+          <p className="text-[10px] text-[#6C8285]">{tooltip.meta}</p>
         </div>
       )}
 
       {/* Barra Flutuante de Controles */}
-      <div className="absolute bottom-4 left-4 z-20 flex items-center gap-1.5 p-1.5 rounded-2xl sylva-dock bg-[var(--dock-bg)] border border-[var(--border-subtle)] shadow-lg backdrop-blur-md">
+      <div className="absolute bottom-4 left-4 z-20 flex items-center gap-1.5 p-1.5 rounded-2xl bg-white border border-[#DCE7E5] shadow-md">
         <button
           type="button"
           onClick={() => handleZoom(1.2)}
-          className="p-2 rounded-xl hover:bg-[var(--card-hover)] text-[var(--text-primary)] transition-colors cursor-pointer"
+          className="p-2 rounded-xl hover:bg-[#F4F7F7] text-[#0F2022] transition-colors cursor-pointer"
           title="Aproximar zoom"
         >
           <ZoomIn size={15} />
@@ -459,7 +459,7 @@ export function LineageNetworkGraph({
         <button
           type="button"
           onClick={() => handleZoom(0.82)}
-          className="p-2 rounded-xl hover:bg-[var(--card-hover)] text-[var(--text-primary)] transition-colors cursor-pointer"
+          className="p-2 rounded-xl hover:bg-[#F4F7F7] text-[#0F2022] transition-colors cursor-pointer"
           title="Afastar zoom"
         >
           <ZoomOut size={15} />
@@ -467,20 +467,20 @@ export function LineageNetworkGraph({
         <button
           type="button"
           onClick={handleFit}
-          className="p-2 rounded-xl hover:bg-[var(--card-hover)] text-[var(--text-primary)] transition-colors cursor-pointer"
+          className="p-2 rounded-xl hover:bg-[#F4F7F7] text-[#0F2022] transition-colors cursor-pointer"
           title="Ajustar tudo à tela"
         >
           <Maximize2 size={15} />
         </button>
-        <div className="w-px h-5 bg-[var(--border-subtle)]" />
+        <div className="w-px h-5 bg-[#DCE7E5]" />
         <button
           type="button"
           onClick={() => setShowLabels((prev) => !prev)}
           className={cn(
             'px-2.5 py-1.5 rounded-xl text-[11px] font-semibold flex items-center gap-1.5 transition-colors cursor-pointer',
             showLabels
-              ? 'bg-[#CCF352] text-[#141312]'
-              : 'hover:bg-[var(--card-hover)] text-[var(--text-secondary)]'
+              ? 'bg-[#0F3D42] text-white'
+              : 'hover:bg-[#F4F7F7] text-[#465B5E]'
           )}
           title="Mostrar ou ocultar contagem nas linhas"
         >
@@ -490,7 +490,7 @@ export function LineageNetworkGraph({
         <button
           type="button"
           onClick={handleExportPng}
-          className="px-2.5 py-1.5 rounded-xl hover:bg-[var(--card-hover)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] text-[11px] font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
+          className="px-2.5 py-1.5 rounded-xl hover:bg-[#F4F7F7] text-[#465B5E] hover:text-[#0F2022] text-[11px] font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
           title="Exportar mapa como imagem PNG"
         >
           <Download size={13} />
@@ -498,7 +498,7 @@ export function LineageNetworkGraph({
         </button>
       </div>
 
-      <div className="absolute bottom-4 right-4 z-20 px-3 py-1.5 rounded-full bg-[var(--dock-bg)]/90 border border-[var(--border-subtle)] text-[10.5px] text-[var(--text-muted)] backdrop-blur-md">
+      <div className="absolute bottom-4 right-4 z-20 px-3 py-1.5 rounded-full bg-white/95 border border-[#DCE7E5] text-[10.5px] text-[#6C8285] shadow-xs">
         Clique no nó para inspecionar · Duplo clique para focar
       </div>
     </div>

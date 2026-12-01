@@ -579,11 +579,11 @@ export function AmbulatoryProfilesView({
     <div className="flex flex-col gap-5">
       {/* Barra de Filtros: Empresa (Hospital) e Tipo de Prestador */}
       {!loading && masterList.length > 0 && (
-        <div className="sylva-glass rounded-[20px] p-4 flex flex-col gap-3">
+        <div className="bg-white border border-[#DCE7E5] shadow-[var(--shadow-sm)] rounded-[20px] p-4 flex flex-col gap-3">
           {/* Linha 1: Empresa (Hospital) */}
           <div className="flex items-start sm:items-center gap-2.5 flex-wrap">
-            <span className="text-[10.5px] font-bold uppercase tracking-wider text-[var(--muted)] flex items-center gap-1.5 shrink-0 mr-1">
-              <Building2 size={13} className="text-[var(--accent-ink)]" />
+            <span className="text-[10.5px] font-bold uppercase tracking-wider text-[#6C8285] flex items-center gap-1.5 shrink-0 mr-1">
+              <Building2 size={13} className="text-[#0F3D42]" />
               Empresa:
             </span>
             <div className="flex items-center gap-1.5 flex-wrap">
@@ -591,10 +591,10 @@ export function AmbulatoryProfilesView({
                 type="button"
                 onClick={() => handleSelectEmpresa('ALL')}
                 className={cn(
-                  'px-2.5 py-1 rounded-full text-[11px] border transition-all cursor-pointer',
+                  'px-3 py-1 rounded-full text-[11px] border transition-all cursor-pointer',
                   selectedEmpresaId === 'ALL'
-                    ? 'bg-[var(--accent)] text-[var(--accent-ink)] border-[var(--tint-olive-border)] font-bold'
-                    : 'bg-[var(--card-subtle)] text-[var(--foreground-secondary)] border-[var(--border)] hover:bg-[var(--card-hover)] font-medium'
+                    ? 'bg-[#0F3D42] text-white border-[#0F3D42] font-bold shadow-xs'
+                    : 'bg-[#F4F7F7] text-[#465B5E] border-[#DCE7E5] hover:bg-[#E7F4F3] hover:text-[#0F2022] font-medium'
                 )}
               >
                 Todas ({masterList.length})
@@ -607,10 +607,10 @@ export function AmbulatoryProfilesView({
                   title={emp.nome}
                   onClick={() => handleSelectEmpresa(emp.id)}
                   className={cn(
-                    'px-2.5 py-1 rounded-full text-[11px] border transition-all cursor-pointer',
+                    'px-3 py-1 rounded-full text-[11px] border transition-all cursor-pointer',
                     selectedEmpresaId === emp.id
-                      ? 'bg-[var(--accent)] text-[var(--accent-ink)] border-[var(--tint-olive-border)] font-bold'
-                      : 'bg-[var(--card-subtle)] text-[var(--foreground-secondary)] border-[var(--border)] hover:bg-[var(--card-hover)] font-medium'
+                      ? 'bg-[#0F3D42] text-white border-[#0F3D42] font-bold shadow-xs'
+                      : 'bg-[#F4F7F7] text-[#465B5E] border-[#DCE7E5] hover:bg-[#E7F4F3] hover:text-[#0F2022] font-medium'
                   )}
                 >
                   {emp.sigla}{' '}
@@ -623,10 +623,10 @@ export function AmbulatoryProfilesView({
                   type="button"
                   onClick={() => handleSelectEmpresa('NONE')}
                   className={cn(
-                    'px-2.5 py-1 rounded-full text-[11px] border transition-all cursor-pointer',
+                    'px-3 py-1 rounded-full text-[11px] border transition-all cursor-pointer',
                     selectedEmpresaId === 'NONE'
-                      ? 'bg-[var(--accent)] text-[var(--accent-ink)] border-[var(--tint-olive-border)] font-bold'
-                      : 'bg-[var(--card-subtle)] text-[var(--muted)] border-[var(--border)] hover:bg-[var(--card-hover)] font-medium'
+                      ? 'bg-[#0F3D42] text-white border-[#0F3D42] font-bold shadow-xs'
+                      : 'bg-[#F4F7F7] text-[#6C8285] border-[#DCE7E5] hover:bg-[#E7F4F3] hover:text-[#0F2022] font-medium'
                   )}
                 >
                   Sem empresa ({empresaOptions.noneCount})
@@ -696,7 +696,7 @@ export function AmbulatoryProfilesView({
       {/* Master-Detail */}
       <div className="flex flex-col md:flex-row gap-5 min-h-[500px]">
         {/* Master: Lista de Perfis */}
-        <div className="w-full md:w-96 sylva-glass rounded-[22px] flex flex-col shrink-0 overflow-hidden">
+        <div className="w-full md:w-96 bg-white border border-[#DCE7E5] shadow-[var(--shadow-sm)] rounded-[20px] flex flex-col shrink-0 overflow-hidden">
           <div className="p-4 border-b border-[var(--border-subtle)] flex flex-col gap-3">
             <div className="flex items-center justify-between">
               <h3 className="text-xs font-bold text-[var(--foreground)] uppercase tracking-wide flex items-center gap-2">
@@ -748,14 +748,14 @@ export function AmbulatoryProfilesView({
                     className={cn(
                       'w-full text-left p-3 rounded-2xl transition-all flex items-start gap-2.5 border cursor-pointer',
                       isSelected
-                        ? 'bg-[var(--accent)] border-[var(--tint-olive-border)] shadow-2xs'
-                        : 'bg-transparent border-transparent hover:border-[var(--border)] hover:bg-[var(--card-subtle)]'
+                        ? 'bg-[#E7F4F3] border-[#CBE2DF] shadow-2xs'
+                        : 'bg-transparent border-transparent hover:border-[#DCE7E5] hover:bg-[#F4F7F7]'
                     )}
                   >
                     <div
                       className={cn(
                         'mt-1 w-2 h-2 rounded-full shrink-0',
-                        isSelected ? 'bg-[var(--lime)] shadow-[0_0_8px_var(--lime)]' : 'bg-[var(--border-strong)]'
+                        isSelected ? 'bg-[#0F3D42]' : 'bg-[#C5D6D3]'
                       )}
                     />
                     <div className="flex-1 min-w-0">
@@ -849,7 +849,7 @@ export function AmbulatoryProfilesView({
         </div>
 
         {/* Detail: Árvore Hierárquica de Módulos & Parâmetros */}
-        <div className="flex-1 sylva-glass rounded-[22px] p-6 flex flex-col min-w-0">
+        <div className="flex-1 bg-white border border-[#DCE7E5] shadow-[var(--shadow-sm)] rounded-[20px] p-6 flex flex-col min-w-0">
           {!selectedPerfilId ? (
             <div className="flex-1 flex flex-col items-center justify-center text-[var(--muted)] py-16">
               <Database size={40} className="mb-3 opacity-35 text-[var(--muted)]" />

@@ -226,7 +226,7 @@ function MigracaoContent() {
             <Badge 
               variant="outline" 
               suppressHydrationWarning
-              className="text-[10px] font-bold px-2.5 py-0.5 rounded-full border-[#CCF352]/30 bg-[#CCF352]/10 text-[#CCF352] dark:text-[#CCF352] light:text-[#3f5205]"
+              className="text-[10px] font-bold px-2.5 py-0.5 rounded-full border-[#CBE2DF] bg-[#E7F4F3] text-[#0F3D42]"
             >
               Motor {resolvedVersion}
             </Badge>
@@ -238,16 +238,16 @@ function MigracaoContent() {
                 size="sm"
                 onClick={() => fetchData(true)}
                 disabled={loading}
-                className="gap-2 text-xs font-semibold rounded-full bg-[var(--dock-bg)] hover:bg-[var(--card-bg)] border-[var(--border-subtle)] text-[var(--text-primary)] shadow-2xs cursor-pointer h-9 px-4"
+                className="gap-2 text-xs font-semibold rounded-full bg-white hover:bg-[#F4F7F7] border-[#DCE7E5] text-[#0F2022] shadow-2xs cursor-pointer h-9 px-4"
               >
-                <RotateCw className={`w-3.5 h-3.5 text-[#CCF352] ${loading ? 'animate-spin' : ''}`} />
+                <RotateCw className={`w-3.5 h-3.5 text-[#0F3D42] ${loading ? 'animate-spin' : ''}`} />
                 <span>Sincronizar</span>
               </Button>
 
               <Button
                 size="sm"
                 onClick={handleNovaDemanda}
-                className="gap-2 text-xs font-bold rounded-full bg-[#CCF352] hover:bg-[#b8dd3e] text-[#141312] shadow-2xs cursor-pointer h-9 px-4 transition-all"
+                className="gap-2 text-xs font-bold rounded-full bg-[#0F3D42] hover:bg-[#155259] text-white shadow-xs cursor-pointer h-9 px-4 transition-all"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>Nova Demanda</span>

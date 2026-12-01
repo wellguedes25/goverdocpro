@@ -236,16 +236,16 @@ export function MigracaoDrawer({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-2.5 sm:p-5 overflow-hidden">
-      {/* Backdrop Frosted */}
+      {/* Backdrop Clínico */}
       <div
-        className="absolute inset-0 bg-black/60 backdrop-blur-md sylva-fade-in"
+        className="absolute inset-0 bg-[#0B2E33]/45 backdrop-blur-xs sylva-fade-in"
         onClick={onClose}
       />
 
-      {/* Modal Central Amplo Sylva */}
-      <div className="relative w-full max-w-4xl max-h-[92vh] sylva-dock rounded-[26px] border border-[var(--border)] shadow-2xl overflow-hidden flex flex-col animate-in zoom-in-95 fade-in duration-200">
+      {/* Modal Central Amplo */}
+      <div className="relative w-full max-w-4xl max-h-[92vh] bg-white rounded-[24px] border border-[#DCE7E5] shadow-2xl overflow-hidden flex flex-col animate-in zoom-in-95 fade-in duration-200">
         {/* Header */}
-        <header className="px-6 py-4.5 border-b border-[var(--border)] flex items-center justify-between gap-4 bg-[var(--card-subtle)]/50">
+        <header className="px-6 py-4.5 border-b border-[#DCE7E5] flex items-center justify-between gap-4 bg-[#F4F7F7]/65">
           <div className="flex items-center gap-3 min-w-0">
             <div className="w-10 h-10 rounded-2xl bg-[var(--accent)] text-[var(--accent-ink)] border border-[var(--tint-olive-border)] flex items-center justify-center shrink-0">
               <Layers size={18} />
@@ -283,7 +283,7 @@ export function MigracaoDrawer({
           {/* 1. PARIDADE DE DOCUMENTOS (BENTO 2 COLUNAS: V2 ORIGEM vs V3 DESTINO) */}
           <div className="space-y-3">
             <div className="flex items-center gap-2 pb-2 border-b border-[var(--border-subtle)] text-[11px] font-bold text-[var(--muted)] uppercase tracking-wider">
-              <GitBranch size={14} className="text-[var(--lime-dark)] dark:text-[var(--lime)]" />
+              <GitBranch size={14} className="text-[#0F4C52]" />
               <span>Pareamento de Documentos (V2 Flex ➔ V3 Editor)</span>
             </div>
 
@@ -388,7 +388,7 @@ export function MigracaoDrawer({
             {/* Dados da Demanda */}
             <div className="space-y-3.5">
               <div className="flex items-center gap-2 pb-2 border-b border-[var(--border-subtle)] text-[11px] font-bold text-[var(--muted)] uppercase tracking-wider">
-                <Tag size={14} className="text-[var(--lime-dark)] dark:text-[var(--lime)]" />
+                <Tag size={14} className="text-[#0F4C52]" />
                 <span>Dados da Demanda</span>
               </div>
 
@@ -436,7 +436,7 @@ export function MigracaoDrawer({
             {/* Responsáveis */}
             <div className="space-y-3.5">
               <div className="flex items-center gap-2 pb-2 border-b border-[var(--border-subtle)] text-[11px] font-bold text-[var(--muted)] uppercase tracking-wider">
-                <User size={14} className="text-[var(--lime-dark)] dark:text-[var(--lime)]" />
+                <User size={14} className="text-[#0F4C52]" />
                 <span>Responsáveis & Chamado</span>
               </div>
 
@@ -475,7 +475,7 @@ export function MigracaoDrawer({
           {/* 3. REGRAS, RELACIONAMENTOS E CRONOGRAMA */}
           <div className="space-y-4">
             <div className="flex items-center gap-2 pb-2 border-b border-[var(--border-subtle)] text-[11px] font-bold text-[var(--muted)] uppercase tracking-wider">
-              <ShieldCheck size={14} className="text-[var(--lime-dark)] dark:text-[var(--lime)]" />
+              <ShieldCheck size={14} className="text-[#0F4C52]" />
               <span>Regras, Relacionamentos Flex & Cronograma</span>
             </div>
 
@@ -543,7 +543,7 @@ export function MigracaoDrawer({
           {/* 4. CHECKLIST DE HOMOLOGAÇÃO (GRID 2 COLUNAS) */}
           <div className="space-y-3">
             <div className="flex items-center gap-2 pb-2 border-b border-[var(--border-subtle)] text-[11px] font-bold text-[var(--muted)] uppercase tracking-wider">
-              <CheckSquare size={14} className="text-[var(--lime-dark)] dark:text-[var(--lime)]" />
+              <CheckSquare size={14} className="text-[#0F4C52]" />
               <span>Checklist de Homologação Assistencial</span>
             </div>
 
@@ -560,7 +560,7 @@ export function MigracaoDrawer({
                   )}
                 >
                   {item.concluido ? (
-                    <CheckSquare size={15} className="text-[var(--lime-dark)] dark:text-[var(--lime)] shrink-0" />
+                    <CheckSquare size={15} className="text-[#0F4C52] shrink-0" />
                   ) : (
                     <Square size={15} className="text-[var(--muted)] shrink-0" />
                   )}
@@ -615,7 +615,7 @@ export function MigracaoDrawer({
               type="button"
               onClick={handleSubmit}
               disabled={saving}
-              className="px-5 py-2 rounded-full bg-[var(--lime)] text-[var(--lime-ink)] hover:brightness-105 text-xs font-bold shadow-[0_4px_14px_rgba(204,243,82,0.25)] cursor-pointer disabled:opacity-50 flex items-center gap-1.5 transition-all"
+              className="px-5 py-2 rounded-full bg-[#0F3D42] hover:bg-[#155259] text-white text-xs font-bold shadow-xs cursor-pointer disabled:opacity-50 flex items-center gap-1.5 transition-all"
             >
               <Save size={13} />
               <span>{saving ? 'Salvando...' : 'Salvar Demanda'}</span>
