@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
+import { usePathname } from 'next/navigation';
 import {
   Search,
   LogOut,
@@ -40,8 +40,7 @@ const ROUTE_LABELS: Record<string, string> = {
 
 export function Topbar({ onOpenMobileMenu, onOpenSearch }: TopbarProps) {
   const pathname = usePathname();
-  const router = useRouter();
-  const { sidebarOpen, docVersion, setDocVersion, clearCache, setActiveConnInfo } = useUI();
+  const { sidebarOpen, docVersion, setDocVersion, clearCache } = useUI();
   const [oracleStatus, setOracleStatus] = useState<OracleStatus>('unknown');
   const [sessionConnName, setSessionConnName] = useState<string>('');
   const [sessionUser, setSessionUser] = useState<{
@@ -110,10 +109,7 @@ export function Topbar({ onOpenMobileMenu, onOpenSearch }: TopbarProps) {
       await fetch('/api/auth/disconnect', { method: 'POST' });
     } catch {}
     clearCache();
-    setActiveConnInfo(null);
-    setDocVersion(null);
-    router.push('/connect');
-    router.refresh();
+    window.location.assign('/connect');
   };
 
   const statusConfig: Record<OracleStatus, { dot: string; title: string; ring: string }> = {

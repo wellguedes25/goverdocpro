@@ -3,6 +3,7 @@ import { getData } from '@/lib/storage';
 import { executeQuery, testConnection } from '@/lib/oracle';
 import { normalizePeriodFilter } from '@/lib/period';
 import { sanitizeAuditOwner, type EditorEngineVersion } from '@/lib/similarity';
+import { requireSession, resolveSessionConnection } from '@/lib/auth-guard';
 
 function buildSimilarityCompareSql(engine: EditorEngineVersion): string {
   const isV3 = engine !== 'V2';
@@ -207,20 +208,41 @@ function validateSafeSqlQuery(sql: string): { safe: boolean; reason?: string } {
 }
 
 export async function POST(request: Request) {
+  const auth = await requireSession();
+  if (auth.errorResponse) return auth.errorResponse;
+
   const body = await request.json();
   const data = await getData();
 
-  const connection = data.connections.find(c => c.id === data.activeConnectionId);
+  if (body.type === 'TEST') {
+    if (auth.session.role !== 'ADMIN') {
+      return NextResponse.json(
+        { error: 'Apenas administradores podem testar conexões Oracle.' },
+        { status: 403 }
+      );
+    }
+    const targetConn = body.connectionId
+      ? data.connections.find((c) => c.id === body.connectionId)
+      : resolveSessionConnection(auth.session, data).connection;
+    if (!targetConn) {
+      return NextResponse.json({ error: 'Conexão informada não encontrada.' }, { status: 404 });
+    }
+    try {
+      const result = await testConnection(targetConn);
+      return NextResponse.json(result);
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : 'Erro ao testar conexão.';
+      return NextResponse.json({ success: false, error: message }, { status: 500 });
+    }
+  }
+
+  const { connection } = resolveSessionConnection(auth.session, data);
 
   if (!connection) {
     return NextResponse.json({ error: 'Nenhuma conexão ativa selecionada.' }, { status: 400 });
   }
 
   try {
-    if (body.type === 'TEST') {
-      const result = await testConnection(connection);
-      return NextResponse.json(result);
-    }
 
     // Busca a query correspondente no storage
     let sql: string;
@@ -365,8 +387,14 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Query SQL não encontrada.' }, { status: 400 });
     }
 
-    // Se for query personalizada dinâmica do cliente, submeter à trava de segurança
+    // Se for query personalizada dinâmica do cliente, restringe a ADMIN e submete à trava read-only
     if (!isPredefined) {
+      if (auth.session.role !== 'ADMIN') {
+        return NextResponse.json(
+          { error: 'Execução de SQL ad-hoc é restrita a administradores.' },
+          { status: 403 }
+        );
+      }
       const validation = validateSafeSqlQuery(sql);
       if (!validation.safe) {
         console.warn(`[Security Alert] Query bloqueada em /api/oracle/execute: ${validation.reason}`);

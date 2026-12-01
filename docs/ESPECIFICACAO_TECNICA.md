@@ -80,20 +80,27 @@ O Goverdoc Pro foi projetado para operar em redes hospitalares sob requisitos r�
    - Consultas parametrizadas utilizam **Bind Variables nomeadas** (`:CD_DOCUMENTO`, `:ID`, `:CD_PERFIL`, `:DATA_INI`, `:DATA_FIM`) prevenindo SQL Injection.
 
 2. **Criptografia de Credenciais em Repouso (`src/lib/encryption.ts`)**
-   - Senhas das conexões Oracle salvas em `data/storage.json` são criptografadas com **AES-256-CBC** (IV aleatório de 16 bytes por registro, prefixo `encrypted:`).
+   - Senhas das conexões Oracle salvas em `data/storage.json` são criptografadas com **AES-256-GCM** autenticada (IV de 12 bytes + AuthTag de 16 bytes, prefixo `encrypted:gcm:`), mantendo compatibilidade de leitura com registros legados em AES-256-CBC (`encrypted:`).
    - A chave é carregada em ordem de prioridade: variável de ambiente `ENCRYPTION_KEY` (recomendada em produção), arquivo protegido `data/.encryption_key` (`0600`), fallback `.env`.
 
-3. **Sessão & RBAC (`src/lib/session.ts` e `src/middleware.ts`)**
-   - Cookie HTTP `goverdoc_session` assinado via **HMAC-SHA256** (Web Crypto API compatível com Edge Runtime), validade de **24 horas**.
+3. **Sessão, Isolamento por Sessão, Solicitação Demo & RBAC (`src/lib/session.ts`, `src/lib/auth-guard.ts`, `src/lib/users.ts` e `src/middleware.ts`)**
+   - Cookie HTTP `goverdoc_session` (`HttpOnly`, `SameSite: lax`, `Secure` em produção) assinado via **HMAC-SHA256** com verificação em tempo constante via Web Crypto API (`SESSION_SECRET` / `ENCRYPTION_KEY`, validade de **24 horas**). Em produção é obrigatório configurar `SESSION_SECRET` ou `ENCRYPTION_KEY`.
+   - **Defesa em profundidade (`requireSession`)**: todas as rotas `/api/**` autenticadas validam o token e consultam em tempo real o status (`active`, `pendingApproval`, `role`, `prdApproved`) do usuário em `data/users.json`, além de isolar a conexão Oracle por sessão (`resolveSessionConnection`) e manter pools Oracle independentes por `connectionId` em `src/lib/oracle.ts`.
+   - **Fluxo de Demonstração Controlada vs. PRD**:
+     - O acesso público anônimo em `/connect` é desabilitado: interessados preenchem solicitação de demonstração (**Nome**, **E-mail** e **Instituição opcional**) em `/connect` (`POST /api/auth/connect` com `action: REQUEST_DEMO_ACCESS`), protegida por rate limiting.
+     - O Administrador aprova a solicitação em `Configurações > Usuários & Acessos` (aplicando a senha padrão `DEFAULT_DEMO_PASSWORD` e podendo copiar o convite pronto). Contas somente Demo (`prdApproved: false`) entram diretamente no Dashboard Sandbox (`V3`) sem visualizar conexões Oracle reais.
+     - O acesso a bases de produção (`PRD`) exige usuário cadastrado e liberação explícita (`prdApproved: true`) ou perfil `ADMIN`.
    - Perfis de acesso:
-     - **`ADMIN`**: acesso completo a todos os módulos e à **Central de Configurações** (`/configuracoes`), rotas `/api/users` e mutações em `/api/connections`.
-     - **`ANALISTA`**: acesso completo aos painéis analíticos e operacionais; redirecionado ao `/dashboard` se tentar acessar `/configuracoes/*` e bloqueado (`HTTP 403`) em rotas administrativas.
+     - **`ADMIN`**: acesso completo a todos os módulos, SQL ad-hoc read-only, testes/mutações de conexões, reprocessamento de similaridade em PRD e gestão de usuários/solicitações (`/api/users`).
+     - **`ANALISTA`**: acesso aos painéis analíticos e operacionais (em Sandbox quando `prdApproved: false`, ou nas conexões PRD autorizadas quando `prdApproved: true`); bloqueado (`HTTP 403`) em `/configuracoes/*`, criação/edição de cards customizados, SQL livre e rotas administrativas.
 
 4. **Cabeçalhos de Segurança HTTP (`next.config.ts`)**
    - `X-Frame-Options: DENY`
    - `X-Content-Type-Options: nosniff`
    - `Referrer-Policy: strict-origin-when-cross-origin`
    - `Permissions-Policy: camera=(), microphone=(), geolocation=()`
+   - `Content-Security-Policy` restritiva (`frame-ancestors 'none'`, `connect-src 'self'`, `form-action 'self'`)
+   - `Strict-Transport-Security: max-age=31536000; includeSubDomains` *(em produção)*
 
 ---
 

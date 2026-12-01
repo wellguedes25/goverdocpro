@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getData } from '@/lib/storage';
 import { executeQuery } from '@/lib/oracle';
+import { requireSession, resolveSessionConnection } from '@/lib/auth-guard';
 
 const getGlobalSlaQuery = (version: string) => {
   const schema = version === 'V3' ? 'EDITOR.EDITOR_DOCUMENTO' : 'DBAMV.EDITOR_DOCUMENTO';
@@ -43,12 +44,15 @@ const getGlobalSlaQuery = (version: string) => {
 };
 
 export async function GET(request: Request) {
+  const auth = await requireSession();
+  if (auth.errorResponse) return auth.errorResponse;
+
   const { searchParams } = new URL(request.url);
   const force = searchParams.get('force') === 'true';
   const version = searchParams.get('version') || 'V2';
 
   const data = await getData();
-  const activeConn = data.connections.find(c => String(c.id) === String(data.activeConnectionId));
+  const { connection: activeConn } = resolveSessionConnection(auth.session, data);
 
   if (!activeConn) {
     return NextResponse.json({ error: 'Nenhuma conexão ativa.' }, { status: 400 });

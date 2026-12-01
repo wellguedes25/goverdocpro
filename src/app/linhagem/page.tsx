@@ -119,8 +119,15 @@ function LineageFlowContent() {
         const res = await fetch(`/api/oracle/lineage?${params.toString()}`, {
           signal: controller.signal,
         });
+        if (res.status === 401) {
+          if (typeof window !== 'undefined') {
+            window.location.assign('/connect');
+          }
+          return;
+        }
         if (!res.ok) {
-          throw new Error('Falha ao consultar linhagem no Oracle');
+          const errPayload = (await res.json().catch(() => null)) as { error?: string } | null;
+          throw new Error(errPayload?.error || 'Falha ao consultar linhagem no Oracle');
         }
         const data = (await res.json()) as LineageApiResponse & { error?: string };
         if (data.error) throw new Error(data.error);
@@ -140,8 +147,8 @@ function LineageFlowContent() {
           return;
         }
         if (seq !== requestSeqRef.current) return;
-        console.error(err);
         const message = err instanceof Error ? err.message : 'Erro ao carregar dados de linhagem';
+        console.warn('[Linhagem] Erro ao carregar linhagem:', message);
         toast.error(message);
       } finally {
         if (seq === requestSeqRef.current) {

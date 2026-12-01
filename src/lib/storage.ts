@@ -736,7 +736,9 @@ export async function saveData(data: StorageData) {
     }
   }
 
-  fs.writeFileSync(storageFile, JSON.stringify(dataToSave, null, 2));
+  const tmpFile = `${storageFile}.tmp.${process.pid}.${Date.now()}`;
+  fs.writeFileSync(tmpFile, JSON.stringify(dataToSave, null, 2), { encoding: 'utf-8', mode: 0o600 });
+  fs.renameSync(tmpFile, storageFile);
 }
 
 // Para exportação de debug

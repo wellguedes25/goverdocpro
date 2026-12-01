@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server';
-import { getData, STORAGE_FILE } from '@/lib/storage';
+import { getData } from '@/lib/storage';
 import { executeQuery } from '@/lib/oracle';
 import { getPeriodCacheKey, normalizePeriodFilter } from '@/lib/period';
+import { requireSession, resolveSessionConnection } from '@/lib/auth-guard';
 
 // Cache simples em memória para evitar sobrecarga no Oracle em requisições paralelas
 const globalCache = global as any;
@@ -12,6 +13,9 @@ if (!globalCache.dashboardCache) {
 const CACHE_TTL = 60 * 1000; // 1 minuto
 
 export async function GET(request: Request) {
+  const auth = await requireSession();
+  if (auth.errorResponse) return auth.errorResponse;
+
   const { searchParams } = new URL(request.url);
   const type = searchParams.get('type') || 'all';
   const force = searchParams.get('force') === 'true';
@@ -23,16 +27,11 @@ export async function GET(request: Request) {
   });
 
   const data = await getData();
-  const activeConn = data.connections.find(c => String(c.id) === String(data.activeConnectionId));
+  const { connection: activeConn } = resolveSessionConnection(auth.session, data);
 
   if (!activeConn) {
-    const debugInfo = {
-      activeId: data.activeConnectionId,
-      availableIds: data.connections.map(c => c.id),
-      storageFile: STORAGE_FILE
-    };
-    return NextResponse.json({ 
-      error: `Nenhuma conexão ativa encontrada. Info: ${JSON.stringify(debugInfo)}` 
+    return NextResponse.json({
+      error: 'Nenhuma conexão ativa encontrada para esta sessão.'
     }, { status: 400 });
   }
 

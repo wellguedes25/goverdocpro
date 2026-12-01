@@ -35,9 +35,26 @@ interface CustomPool {
 
 // Tipagem explícita do global em vez de `global as any` — mais seguro em multi-worker
 declare global {
-  var oraclePool: CustomPool | undefined;
+  var oraclePools: Map<string, CustomPool> | undefined;
   var clientInitialized: boolean | undefined;
   var __oracleShutdownRegistered: boolean | undefined;
+}
+
+function getPoolRegistry(): Map<string, CustomPool> {
+  if (!globalThis.oraclePools) {
+    globalThis.oraclePools = new Map<string, CustomPool>();
+  }
+  return globalThis.oraclePools;
+}
+
+export function sanitizeHospitalSigla(sigla: string): string {
+  const cleaned = String(sigla || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toUpperCase()
+    .replace(/[^A-Z0-9_]/g, '')
+    .slice(0, 16);
+  return cleaned || 'UNID';
 }
 
 export function generateAcronym(name: string): string {
@@ -101,19 +118,35 @@ async function fetchActiveHospitals(pool: CustomPool): Promise<HospitalMapping[]
   }
 }
 
-// Handler de shutdown gracioso — fecha o pool ao encerrar o servidor
+// Handler de shutdown gracioso — fecha os pools ao encerrar o servidor
 // Garante que conexões Oracle não fiquem abertas após hot-reload ou SIGTERM
-export async function resetOraclePool(): Promise<void> {
-  if (globalThis.oraclePool) {
-    try {
-      console.log('[Oracle] Resetando pool de conexões Oracle...');
-      await globalThis.oraclePool.close(5);
-      globalThis.oraclePool = undefined;
-      console.log('[Oracle] Pool resetado com sucesso.');
-    } catch (err) {
-      console.error('[Oracle] Erro ao resetar pool Oracle:', err);
-      globalThis.oraclePool = undefined;
+export async function resetOraclePool(connectionId?: string): Promise<void> {
+  const registry = getPoolRegistry();
+  if (connectionId) {
+    const targetPool = registry.get(connectionId);
+    if (targetPool) {
+      try {
+        console.log(`[Oracle] Resetando pool de conexões Oracle (${connectionId})...`);
+        await targetPool.close(5);
+      } catch (err) {
+        console.error(`[Oracle] Erro ao resetar pool Oracle (${connectionId}):`, err);
+      } finally {
+        registry.delete(connectionId);
+      }
     }
+    return;
+  }
+
+  if (registry.size > 0) {
+    console.log(`[Oracle] Resetando ${registry.size} pool(s) de conexões Oracle...`);
+    for (const [id, pool] of registry.entries()) {
+      try {
+        await pool.close(5);
+      } catch (err) {
+        console.error(`[Oracle] Erro ao resetar pool Oracle (${id}):`, err);
+      }
+    }
+    registry.clear();
   }
 }
 
@@ -175,20 +208,12 @@ export async function getPool(connection: DbConnection): Promise<CustomPool> {
   const alias = connection.id;
   const connectString = normalizeConnectString(connection.connectString);
   const decryptedPassword = decrypt(connection.password || '');
+  const registry = getPoolRegistry();
 
-  // Reutiliza pool existente se for da mesma conexão
-  if (globalThis.oraclePool && globalThis.oraclePool.currentAlias === alias) {
-    return globalThis.oraclePool;
-  }
-
-  // Fecha pool antigo antes de criar um novo
-  if (globalThis.oraclePool) {
-    console.log(`[Oracle] Closing old pool (${globalThis.oraclePool.currentAlias}) to switch to ${alias}`);
-    try {
-      await globalThis.oraclePool.close(5);
-    } catch (err) {
-      console.error('[Oracle] Error closing old pool:', err);
-    }
+  // Reutiliza pool existente para esta conexão (isolado por connection.id)
+  const existingPool = registry.get(alias);
+  if (existingPool) {
+    return existingPool;
   }
 
   console.log(`[Oracle] Creating new pool for: ${connection.name} (${alias})`);
@@ -260,7 +285,7 @@ export async function getPool(connection: DbConnection): Promise<CustomPool> {
     console.error('[Oracle] Error synchronizing active companies in getPool:', syncErr);
   }
 
-  globalThis.oraclePool = pool;
+  registry.set(alias, pool);
   return pool;
 }
 
@@ -278,7 +303,11 @@ export function assertReadOnlySql(sql: string): void {
   }
 
   const withoutStringLiterals = withoutComments.replace(/'(?:''|[^'])*'/g, "''");
-  if (/\b(INSERT|UPDATE|DELETE|DROP|ALTER|TRUNCATE|GRANT|REVOKE|MERGE|CREATE)\b/i.test(withoutStringLiterals)) {
+  const withoutTrailingSemicolon = withoutStringLiterals.replace(/;+\s*$/, '');
+  if (withoutTrailingSemicolon.includes(';')) {
+    throw new Error('Operação bloqueada por política de segurança Read-Only: múltiplos comandos SQL não são permitidos.');
+  }
+  if (/\b(INSERT|UPDATE|DELETE|DROP|ALTER|TRUNCATE|GRANT|REVOKE|MERGE|CREATE|EXECUTE|EXEC|BEGIN|DECLARE|CALL|LOCK|RENAME)\b/i.test(withoutTrailingSemicolon)) {
     throw new Error('Operação bloqueada por política de segurança Read-Only: apenas consultas SELECT são permitidas.');
   }
 }
@@ -355,17 +384,24 @@ export async function executeQuery(
       }));
     }
     
+    const safeHospitals = activeHospitals
+      .map((h) => ({
+        id: Number(h.id),
+        sigla: sanitizeHospitalSigla(h.sigla),
+      }))
+      .filter((h) => Number.isFinite(h.id));
+
     // Legacy support for older variables if any still exist
     if (finalSql.includes(':EMPRESAS_ATIVAS')) {
-      const idsString = activeHospitals.length > 0 ? activeHospitals.map((h: HospitalMapping) => h.id).join(', ') : '-1';
+      const idsString = safeHospitals.length > 0 ? safeHospitals.map((h) => h.id).join(', ') : '-1';
       finalSql = finalSql.replace(/:EMPRESAS_ATIVAS/g, idsString);
     }
     if (finalSql.includes(':DECODE_EMPRESAS')) {
-      const decodeSequence = activeHospitals.length > 0 ? activeHospitals.map((h: HospitalMapping) => `${h.id}, '${h.sigla}'`).join(', ') : "0, 'N/A'";
+      const decodeSequence = safeHospitals.length > 0 ? safeHospitals.map((h) => `${h.id}, '${h.sigla}'`).join(', ') : "0, 'N/A'";
       finalSql = finalSql.replace(/:DECODE_EMPRESAS/g, decodeSequence);
     }
 
-    const decodeSnippet = activeHospitals.flatMap((h: HospitalMapping) => [h.id, `'${h.sigla}'`]).join(',');
+    const decodeSnippet = safeHospitals.flatMap((h) => [h.id, `'${h.sigla}'`]).join(',');
 
     // Parameterized DYNAMIC_HOSPITALS_DECODE(col) macro
     const decodeParamRegex = /\/\*\s*DYNAMIC_HOSPITALS_DECODE\(([^)]+)\)\s*\*\//gi;
@@ -375,7 +411,7 @@ export async function executeQuery(
 
     // New DYNAMIC_HOSPITALS_* macros
     if (finalSql.includes('/* DYNAMIC_HOSPITALS_PIVOT */')) {
-      const pivotSnippet = activeHospitals.map((h: HospitalMapping) => `MAX(CASE WHEN CD_MULTI_EMPRESA = ${h.id} THEN '1' ELSE '0' END) AS "${h.sigla}"`).join(', ');
+      const pivotSnippet = safeHospitals.map((h) => `MAX(CASE WHEN CD_MULTI_EMPRESA = ${h.id} THEN '1' ELSE '0' END) AS "${h.sigla}"`).join(', ');
       // If no active hospitals, we still need a valid column for Oracle
       finalSql = finalSql.replace(/\/\* DYNAMIC_HOSPITALS_PIVOT \*\//g, pivotSnippet || "'1' AS \"NO_HOSPITALS\"");
     }
@@ -386,7 +422,7 @@ export async function executeQuery(
     }
     
     if (finalSql.includes('/* DYNAMIC_HOSPITALS_IN */')) {
-      const inSnippet = activeHospitals.map((h: HospitalMapping) => h.id).join(', ');
+      const inSnippet = safeHospitals.map((h) => h.id).join(', ');
       // IN () is invalid in Oracle. We must provide at least one value. '-1' or 'NULL' works if no IDs exist.
       finalSql = finalSql.replace(/\/\* DYNAMIC_HOSPITALS_IN \*\//g, inSnippet || "-1");
     }
@@ -439,15 +475,8 @@ export async function executeQuery(
       errMsg.includes('ORA-03114') ||
       errMsg.includes('NJS-003')
     ) {
-      console.warn('[Oracle] Sessão ou conexão morta identificada. Resetando o pool de conexões...');
-      if (globalThis.oraclePool) {
-        try {
-          await globalThis.oraclePool.close(2);
-        } catch {
-          // ignore
-        }
-        globalThis.oraclePool = undefined;
-      }
+      console.warn(`[Oracle] Sessão ou conexão morta identificada em ${connection.id}. Resetando o pool correspondente...`);
+      await resetOraclePool(connection.id);
     }
     throw err;
   } finally {
@@ -490,11 +519,14 @@ export async function testConnection(connection: DbConnection) {
 }
 
 /** Retorna o status atual do pool para o healthcheck da Sidebar */
-export function getPoolStatus(): { active: boolean; alias?: string; poolMin?: number; poolMax?: number } {
-  if (!globalThis.oraclePool) {
+export function getPoolStatus(connectionId?: string): { active: boolean; alias?: string; poolMin?: number; poolMax?: number } {
+  const registry = getPoolRegistry();
+  const pool = connectionId
+    ? registry.get(connectionId)
+    : registry.values().next().value;
+  if (!pool) {
     return { active: false };
   }
-  const pool = globalThis.oraclePool;
   return {
     active: true,
     alias: pool.currentAlias,

@@ -1,7 +1,7 @@
 "use client";
 
-import React from 'react';
-import { ArrowRight } from 'lucide-react';
+import React, { useState } from 'react';
+import { ArrowRight, GripVertical } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { DocumentoMigracao, StatusMigracao } from '@/types/migracao.types';
 
@@ -15,6 +15,7 @@ export function KanbanCard({
   migracao,
   onSelect
 }: KanbanCardProps) {
+  const [isDragging, setIsDragging] = useState(false);
   const nomeDoc = migracao.documento_flex?.nome || migracao.documento_html5?.nome || migracao.tipo_documento || 'Documento Sem Nome';
   const flexCod = migracao.documento_flex?.cd_documento_mv || migracao.documento_flex_id;
   const html5Cod = migracao.documento_html5?.cd_documento_mv || migracao.documento_html5_id;
@@ -38,17 +39,32 @@ export function KanbanCard({
     }
   };
 
+  const handleDragStart = (e: React.DragEvent<HTMLDivElement>) => {
+    e.dataTransfer.setData('text/plain', migracao.id);
+    e.dataTransfer.effectAllowed = 'move';
+    setIsDragging(true);
+  };
+
   return (
     <div
+      draggable
+      onDragStart={handleDragStart}
+      onDragEnd={() => setIsDragging(false)}
       onClick={() => onSelect(migracao)}
-      className="group bg-[#FAFBFB] hover:bg-white rounded-xl border border-[#DCE7E5] hover:border-[#0F4C52]/40 hover:shadow-md transition-all p-3.5 flex flex-col justify-between cursor-pointer space-y-3 relative text-[#0F2022]"
+      className={cn(
+        "group bg-[#FAFBFB] hover:bg-white rounded-xl border border-[#DCE7E5] hover:border-[#0F4C52]/40 hover:shadow-md transition-all p-3.5 flex flex-col justify-between cursor-grab active:cursor-grabbing space-y-3 relative text-[#0F2022]",
+        isDragging && "opacity-50 ring-2 ring-[#0F3D42]/30"
+      )}
     >
-      {/* Top Header: Nome + Complexidade */}
+      {/* Top Header: Grip + Nome + Complexidade */}
       <div>
         <div className="flex items-start justify-between gap-2 mb-1.5">
-          <h4 className="text-xs font-bold text-[#0F2022] group-hover:text-[#0F3D42] transition-colors leading-snug line-clamp-2 normal-case tracking-normal">
-            {nomeDoc}
-          </h4>
+          <div className="flex items-start gap-1.5 min-w-0">
+            <GripVertical size={13} className="text-[#8CA0A3] group-hover:text-[#0F4C52] mt-0.5 shrink-0 transition-colors" />
+            <h4 className="text-xs font-bold text-[#0F2022] group-hover:text-[#0F3D42] transition-colors leading-snug line-clamp-2 normal-case tracking-normal">
+              {nomeDoc}
+            </h4>
+          </div>
           <span className={cn(
             "text-[9px] font-bold px-1.5 py-0.5 rounded-full border uppercase tracking-wider shrink-0",
             complexidadeBadge.class

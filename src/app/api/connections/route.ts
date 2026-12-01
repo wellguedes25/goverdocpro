@@ -3,6 +3,14 @@ import { getData, saveData, DbConnection } from '@/lib/storage';
 import { clearQueryCache } from '@/lib/cache';
 import { resetOraclePool } from '@/lib/oracle';
 import { sanitizeAuditOwner } from '@/lib/similarity';
+import { requireSession, resolveSessionConnection } from '@/lib/auth-guard';
+import { createSessionToken, SESSION_COOKIE_NAME, SESSION_DURATION_MS } from '@/lib/session';
+import {
+  DEFAULT_DEMO_HOSPITALS,
+  DEMO_AUDIT_DOC_ID,
+  DEMO_DOC_MAPPINGS,
+  DEMO_REPORT_BASE_URL,
+} from '@/lib/demo-mock';
 export const dynamic = 'force-dynamic';
 
 function maskConnectionPasswords(data: Awaited<ReturnType<typeof getData>>) {
@@ -18,13 +26,49 @@ function maskConnectionPasswords(data: Awaited<ReturnType<typeof getData>>) {
 }
 
 export async function GET() {
+  const auth = await requireSession();
+  if (auth.errorResponse) return auth.errorResponse;
+
   const data = await getData();
-  return NextResponse.json(maskConnectionPasswords(data));
+
+  if (auth.session.role !== 'ADMIN') {
+    const { connection, isDemo } = resolveSessionConnection(auth.session, data);
+    return NextResponse.json({
+      activeConnectionId: connection?.id ?? null,
+      connections: connection
+        ? [
+            {
+              id: connection.id,
+              name: connection.name,
+              user: '',
+              connectString: '',
+              isDemo,
+            },
+          ]
+        : [],
+      hospitalsMapping: isDemo ? DEFAULT_DEMO_HOSPITALS : data.hospitalsMapping || [],
+      docMappings: isDemo ? DEMO_DOC_MAPPINGS : data.docMappings || [],
+      auditDays: data.auditDays,
+      auditDocId: isDemo ? DEMO_AUDIT_DOC_ID : data.auditDocId,
+      auditSchemaOwner: data.auditSchemaOwner,
+      reportBaseUrl: isDemo ? DEMO_REPORT_BASE_URL : data.reportBaseUrl,
+      enabledQueries: data.enabledQueries || {},
+      cardSettings: data.cardSettings || {},
+    });
+  }
+
+  const masked = maskConnectionPasswords(data);
+  masked.activeConnectionId = auth.session.connectionId || data.activeConnectionId;
+  return NextResponse.json(masked);
 }
 
 export async function POST(request: Request) {
+  const auth = await requireSession({ role: 'ADMIN' });
+  if (auth.errorResponse) return auth.errorResponse;
+
   const body = await request.json();
   const data = await getData();
+  let switchedConnection: DbConnection | null = null;
 
   if (body.type === 'SAVE_CONNECTION') {
     const conn: DbConnection = body.connection;
@@ -41,6 +85,7 @@ export async function POST(request: Request) {
     
     if (index > -1) {
       data.connections[index] = conn;
+      await resetOraclePool(conn.id);
     } else {
       data.connections.push(conn);
     }
@@ -53,11 +98,15 @@ export async function POST(request: Request) {
         data.activeConnectionId = null;
     }
     clearQueryCache();
-    await resetOraclePool();
+    await resetOraclePool(String(body.id));
   } else if (body.type === 'SET_ACTIVE') {
+    const targetConn = data.connections.find(c => String(c.id) === String(body.id));
+    if (!targetConn) {
+      return NextResponse.json({ error: 'Conexão informada não encontrada.' }, { status: 404 });
+    }
     data.activeConnectionId = body.id;
+    switchedConnection = targetConn;
     clearQueryCache();
-    await resetOraclePool();
   } else if (body.type === 'SAVE_QUERY') {
     data.activeQuery = body.query;
     clearQueryCache();
@@ -212,5 +261,31 @@ export async function POST(request: Request) {
   }
 
   await saveData(data);
-  return NextResponse.json(maskConnectionPasswords(data));
+  const masked = maskConnectionPasswords(data);
+  masked.activeConnectionId = switchedConnection
+    ? switchedConnection.id
+    : auth.session.connectionId || data.activeConnectionId;
+
+  const response = NextResponse.json(masked);
+  if (switchedConnection) {
+    const refreshedToken = await createSessionToken({
+      userId: auth.session.userId,
+      username: auth.session.username,
+      email: auth.session.email,
+      userName: auth.session.userName,
+      role: auth.session.role,
+      prdApproved: true,
+      connectionId: switchedConnection.id,
+      connectionName: switchedConnection.name,
+      version: auth.session.version,
+    });
+    response.cookies.set(SESSION_COOKIE_NAME, refreshedToken, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'lax',
+      path: '/',
+      maxAge: Math.floor(SESSION_DURATION_MS / 1000),
+    });
+  }
+  return response;
 }

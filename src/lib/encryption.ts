@@ -2,8 +2,10 @@ import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
 
-const ALGORITHM = 'aes-256-cbc';
+const LEGACY_CBC_ALGORITHM = 'aes-256-cbc';
+const GCM_ALGORITHM = 'aes-256-gcm';
 const PREFIX = 'encrypted:';
+const GCM_PREFIX = 'encrypted:gcm:';
 
 function parseOrDeriveKey(rawKey: string): Buffer {
   const trimmed = rawKey.trim();
@@ -46,7 +48,7 @@ function getOrGenerateKey(): Buffer {
     // Ignora falha de leitura
   }
 
-  // 4. Gera e tenta salvar em data/.encryption_key (ou .env em dev) sem quebrar se o FS for restrito
+  // 4. Gera e persiste em data/.encryption_key (modo restrito 0o600)
   const newKey = crypto.randomBytes(32).toString('hex');
   try {
     const dataDir = path.dirname(dataKeyPath);
@@ -54,14 +56,22 @@ function getOrGenerateKey(): Buffer {
       fs.mkdirSync(dataDir, { recursive: true });
     }
     fs.writeFileSync(dataKeyPath, `${newKey}\n`, { encoding: 'utf-8', mode: 0o600 });
-  } catch {
+    return Buffer.from(newKey, 'hex');
+  } catch (persistErr) {
+    if (process.env.NODE_ENV === 'production') {
+      throw new Error(
+        `[Encryption] ENCRYPTION_KEY não configurada e falha ao persistir data/.encryption_key em produção: ${
+          persistErr instanceof Error ? persistErr.message : String(persistErr)
+        }`
+      );
+    }
     try {
       fs.writeFileSync(envPath, `\nENCRYPTION_KEY=${newKey}\n`, { encoding: 'utf-8', flag: 'a' });
     } catch {
-      // Último recurso: usa chave gerada em memória
+      // Último recurso em desenvolvimento: usa chave gerada em memória
     }
+    return Buffer.from(newKey, 'hex');
   }
-  return Buffer.from(newKey, 'hex');
 }
 
 export function encrypt(text: string): string {
@@ -69,13 +79,14 @@ export function encrypt(text: string): string {
   if (text.startsWith(PREFIX)) return text; // Already encrypted
 
   const key = getOrGenerateKey();
-  const iv = crypto.randomBytes(16);
-  const cipher = crypto.createCipheriv(ALGORITHM, key, iv);
+  const iv = crypto.randomBytes(12);
+  const cipher = crypto.createCipheriv(GCM_ALGORITHM, key, iv);
 
   let encrypted = cipher.update(text, 'utf8', 'hex');
   encrypted += cipher.final('hex');
+  const authTag = cipher.getAuthTag().toString('hex');
 
-  return `${PREFIX}${iv.toString('hex')}:${encrypted}`;
+  return `${GCM_PREFIX}${iv.toString('hex')}:${authTag}:${encrypted}`;
 }
 
 export function decrypt(encryptedText: string): string {
@@ -84,13 +95,31 @@ export function decrypt(encryptedText: string): string {
 
   try {
     const key = getOrGenerateKey();
+
+    // Formato autenticado AES-256-GCM
+    if (encryptedText.startsWith(GCM_PREFIX)) {
+      const parts = encryptedText.substring(GCM_PREFIX.length).split(':');
+      if (parts.length !== 3) return encryptedText;
+
+      const iv = Buffer.from(parts[0], 'hex');
+      const authTag = Buffer.from(parts[1], 'hex');
+      const encryptedData = parts[2];
+
+      const decipher = crypto.createDecipheriv(GCM_ALGORITHM, key, iv);
+      decipher.setAuthTag(authTag);
+      let decrypted = decipher.update(encryptedData, 'hex', 'utf8');
+      decrypted += decipher.final('utf8');
+      return decrypted;
+    }
+
+    // Fallback legado AES-256-CBC para senhas gravadas anteriormente
     const parts = encryptedText.substring(PREFIX.length).split(':');
     if (parts.length !== 2) return encryptedText; // Invalid format
 
     const iv = Buffer.from(parts[0], 'hex');
     const encryptedData = parts[1];
 
-    const decipher = crypto.createDecipheriv(ALGORITHM, key, iv);
+    const decipher = crypto.createDecipheriv(LEGACY_CBC_ALGORITHM, key, iv);
     let decrypted = decipher.update(encryptedData, 'hex', 'utf8');
     decrypted += decipher.final('utf8');
 

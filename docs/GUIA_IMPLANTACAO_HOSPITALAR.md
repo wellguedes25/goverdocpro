@@ -71,8 +71,8 @@ O script detecta automaticamente se o servidor possui **Docker** (subindo o cont
 Após acessar `http://SEU_SERVIDOR:3000`:
 
 1. **Primeiro Login & Troca de Senha**:
-   - Entre na tela `/connect` com usuário **`admin`** e a senha definida em `DEFAULT_ADMIN_PASSWORD` (no primeiro acesso, você pode selecionar **Modo Demonstração (Sandbox)** para explorar enquanto cadastra o Oracle).
-   - Vá em **Configurações (`/configuracoes`) → aba `Usuários & Acesso`** e **altere imediatamente a senha do `admin`** + cadastre as contas `ANALISTA` da equipe de prontuário/qualidade.
+   - Entre na tela `/connect` com usuário **`admin`** e a senha definida em `DEFAULT_ADMIN_PASSWORD` (o acesso público sem autenticação é desabilitado; avaliadores externos podem enviar solicitação com Nome e E-mail diretamente na tela `/connect`).
+   - Vá em **Configurações (`/configuracoes`) → aba `Usuários & Acesso`** e **altere imediatamente a senha do `admin`**. Aprove eventuais solicitações pendentes com a senha padrão (`DEFAULT_DEMO_PASSWORD`) ou cadastre usuários por e-mail/login definindo explicitamente quais contas estão liberadas para **PRD** e quais ficam restritas ao **Sandbox Demo**.
 2. **Cadastrar a Conexão Oracle do Hospital**:
    - Em **Configurações → aba `Conexões Oracle`**:
      - Informe o **Nome do Ambiente** (ex.: `PRD MV` ou `DG Leitura`).

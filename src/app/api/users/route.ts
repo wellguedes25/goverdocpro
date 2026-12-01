@@ -1,65 +1,52 @@
 import { NextResponse } from 'next/server';
-import { cookies } from 'next/headers';
-import { verifySessionToken, SESSION_COOKIE_NAME, SessionData } from '@/lib/session';
-import { createUser, deleteUser, getPublicUsers, updateUser, UserRole } from '@/lib/users';
+import { requireSession } from '@/lib/auth-guard';
+import {
+  approvePendingUser,
+  createUser,
+  deleteUser,
+  getDefaultDemoPassword,
+  getPublicUsers,
+  updateUser,
+  UserRole,
+} from '@/lib/users';
 
 export const dynamic = 'force-dynamic';
 
-async function requireAdminSession(): Promise<{ session?: SessionData; errorResponse?: NextResponse }> {
-  const cookieStore = await cookies();
-  const token = cookieStore.get(SESSION_COOKIE_NAME)?.value;
-  const session = await verifySessionToken(token);
-
-  if (!session || !session.userId) {
-    return {
-      errorResponse: NextResponse.json({ error: 'Sessão não autenticada.' }, { status: 401 }),
-    };
-  }
-
-  if (session.role !== 'ADMIN') {
-    return {
-      errorResponse: NextResponse.json(
-        { error: 'Acesso restrito a administradores.' },
-        { status: 403 }
-      ),
-    };
-  }
-
-  return { session };
-}
-
 export async function GET() {
-  const auth = await requireAdminSession();
+  const auth = await requireSession({ role: 'ADMIN' });
   if (auth.errorResponse) return auth.errorResponse;
 
-  return NextResponse.json({ users: getPublicUsers() });
+  return NextResponse.json({
+    users: getPublicUsers(),
+    defaultDemoPassword: getDefaultDemoPassword(),
+  });
 }
 
 export async function POST(request: Request) {
-  const auth = await requireAdminSession();
+  const auth = await requireSession({ role: 'ADMIN' });
   if (auth.errorResponse) return auth.errorResponse;
 
   try {
     const body = await request.json();
     const user = createUser({
       username: body.username,
+      email: body.email,
       name: body.name,
       password: body.password,
       role: (body.role === 'ADMIN' ? 'ADMIN' : 'ANALISTA') as UserRole,
+      prdApproved: body.prdApproved !== undefined ? Boolean(body.prdApproved) : false,
       active: body.active !== undefined ? Boolean(body.active) : true,
     });
 
     return NextResponse.json({ user, users: getPublicUsers() }, { status: 201 });
-  } catch (err: any) {
-    return NextResponse.json(
-      { error: err.message || 'Erro ao cadastrar usuário.' },
-      { status: 400 }
-    );
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : 'Erro ao cadastrar usuário.';
+    return NextResponse.json({ error: message }, { status: 400 });
   }
 }
 
 export async function PUT(request: Request) {
-  const auth = await requireAdminSession();
+  const auth = await requireSession({ role: 'ADMIN' });
   if (auth.errorResponse) return auth.errorResponse;
 
   try {
@@ -68,24 +55,36 @@ export async function PUT(request: Request) {
       return NextResponse.json({ error: 'ID do usuário é obrigatório.' }, { status: 400 });
     }
 
+    if (body.action === 'APPROVE') {
+      const result = approvePendingUser(String(body.id), {
+        prdApproved: Boolean(body.prdApproved),
+        password: body.password ? String(body.password) : undefined,
+      });
+      return NextResponse.json({
+        user: result.user,
+        assignedPassword: result.assignedPassword,
+        users: getPublicUsers(),
+      });
+    }
+
     const user = updateUser(String(body.id), {
+      email: body.email,
       name: body.name,
       role: body.role ? (body.role === 'ADMIN' ? 'ADMIN' : 'ANALISTA') : undefined,
+      prdApproved: body.prdApproved !== undefined ? Boolean(body.prdApproved) : undefined,
       active: body.active !== undefined ? Boolean(body.active) : undefined,
       password: body.password ? String(body.password) : undefined,
     });
 
     return NextResponse.json({ user, users: getPublicUsers() });
-  } catch (err: any) {
-    return NextResponse.json(
-      { error: err.message || 'Erro ao atualizar usuário.' },
-      { status: 400 }
-    );
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : 'Erro ao atualizar usuário.';
+    return NextResponse.json({ error: message }, { status: 400 });
   }
 }
 
 export async function DELETE(request: Request) {
-  const auth = await requireAdminSession();
+  const auth = await requireSession({ role: 'ADMIN' });
   if (auth.errorResponse) return auth.errorResponse;
 
   try {
@@ -95,12 +94,10 @@ export async function DELETE(request: Request) {
       return NextResponse.json({ error: 'Parâmetro id é obrigatório.' }, { status: 400 });
     }
 
-    deleteUser(id, auth.session?.userId);
+    deleteUser(id, auth.session.userId);
     return NextResponse.json({ users: getPublicUsers() });
-  } catch (err: any) {
-    return NextResponse.json(
-      { error: err.message || 'Erro ao remover usuário.' },
-      { status: 400 }
-    );
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : 'Erro ao remover usuário.';
+    return NextResponse.json({ error: message }, { status: 400 });
   }
 }

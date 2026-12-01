@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getData } from '@/lib/storage';
 import { executeQuery } from '@/lib/oracle';
+import { requireSession, resolveSessionConnection } from '@/lib/auth-guard';
 import {
   chunkArray,
   computeClusters,
@@ -112,6 +113,9 @@ function parseVersionParam(raw: string | null): LineageEngine {
 }
 
 export async function GET(request: Request) {
+  const auth = await requireSession();
+  if (auth.errorResponse) return auth.errorResponse;
+
   const { searchParams } = new URL(request.url);
   const rootDocId = searchParams.get('rootDocId');
   const engine = parseVersionParam(searchParams.get('version'));
@@ -119,7 +123,7 @@ export async function GET(request: Request) {
   const force = searchParams.get('force') === 'true' || searchParams.get('forceRefresh') === 'true';
 
   const data = await getData();
-  const connection = data.connections.find((c) => c.id === data.activeConnectionId);
+  const { connection } = resolveSessionConnection(auth.session, data);
 
   if (!connection) {
     return NextResponse.json({ error: 'Nenhuma conexão ativa selecionada.' }, { status: 400 });

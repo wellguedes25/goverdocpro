@@ -171,7 +171,7 @@ export function OracleConnectionsTab({ onConnectionChanged }: OracleConnectionsT
       const res = await fetch('/api/oracle/execute', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ type: 'TEST' }),
+        body: JSON.stringify({ type: 'TEST', connectionId: conn.id }),
       });
       const result = await res.json();
       if (res.ok && result.success) {

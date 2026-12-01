@@ -2,8 +2,8 @@ import { NextResponse } from 'next/server';
 import fs from 'fs';
 import path from 'path';
 import { getData } from '@/lib/storage';
+import { requireSession, resolveSessionConnection } from '@/lib/auth-guard';
 import {
-  DEMO_CONNECTION_ID,
   DEFAULT_DEMO_HOSPITALS,
   DEMO_BI_ARTIFACTS,
   getDemoBiCatalogDocs,
@@ -48,7 +48,9 @@ function getStoredArtifacts(): BiArtifact[] {
 
 function saveStoredArtifacts(artifacts: BiArtifact[]) {
   ensureDataDir();
-  fs.writeFileSync(BI_DEPS_FILE, JSON.stringify(artifacts, null, 2), 'utf8');
+  const tmpPath = `${BI_DEPS_FILE}.tmp.${process.pid}.${Date.now()}`;
+  fs.writeFileSync(tmpPath, JSON.stringify(artifacts, null, 2), { encoding: 'utf8', mode: 0o600 });
+  fs.renameSync(tmpPath, BI_DEPS_FILE);
 }
 
 function readCatalogCache(filePath: string, motor: 'V2' | 'V3'): BiCatalogDocOption[] {
@@ -73,9 +75,12 @@ function readCatalogCache(filePath: string, motor: 'V2' | 'V3'): BiCatalogDocOpt
 }
 
 export async function GET() {
+  const auth = await requireSession();
+  if (auth.errorResponse) return auth.errorResponse;
+
   try {
     const storageData = await getData();
-    const isDemo = storageData.activeConnectionId === DEMO_CONNECTION_ID;
+    const { isDemo } = resolveSessionConnection(auth.session, storageData);
 
     if (isDemo) {
       return NextResponse.json({
@@ -110,10 +115,13 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
+  const auth = await requireSession();
+  if (auth.errorResponse) return auth.errorResponse;
+
   try {
     const body = await request.json();
     const storageData = await getData();
-    const isDemo = storageData.activeConnectionId === DEMO_CONNECTION_ID;
+    const { isDemo } = resolveSessionConnection(auth.session, storageData);
     const artifacts = isDemo ? getDemoArtifacts() : getStoredArtifacts();
     const now = new Date().toISOString();
 
@@ -236,6 +244,9 @@ export async function POST(request: Request) {
 }
 
 export async function PUT(request: Request) {
+  const auth = await requireSession();
+  if (auth.errorResponse) return auth.errorResponse;
+
   try {
     const body = await request.json();
     if (!body.id) {
@@ -243,7 +254,7 @@ export async function PUT(request: Request) {
     }
 
     const storageData = await getData();
-    const isDemo = storageData.activeConnectionId === DEMO_CONNECTION_ID;
+    const { isDemo } = resolveSessionConnection(auth.session, storageData);
     const artifacts = isDemo ? getDemoArtifacts() : getStoredArtifacts();
     const idx = artifacts.findIndex(a => a.id === body.id);
     if (idx === -1) {
@@ -283,6 +294,9 @@ export async function PUT(request: Request) {
 }
 
 export async function DELETE(request: Request) {
+  const auth = await requireSession();
+  if (auth.errorResponse) return auth.errorResponse;
+
   try {
     const { searchParams } = new URL(request.url);
     const id = searchParams.get('id');
@@ -291,7 +305,7 @@ export async function DELETE(request: Request) {
     }
 
     const storageData = await getData();
-    const isDemo = storageData.activeConnectionId === DEMO_CONNECTION_ID;
+    const { isDemo } = resolveSessionConnection(auth.session, storageData);
     const artifacts = isDemo ? getDemoArtifacts() : getStoredArtifacts();
     const next = artifacts.filter(a => a.id !== id);
     if (next.length === artifacts.length) {

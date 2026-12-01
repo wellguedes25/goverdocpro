@@ -25,7 +25,7 @@ chmod +x scripts/deploy-linux.sh
 .\scripts\deploy-windows.ps1
 ```
 
-Após subir, acesse **`http://localhost:3000`**, autentique-se com `admin` (senha configurada em `DEFAULT_ADMIN_PASSWORD` no `.env`) ou explore primeiro no **Modo Demonstração (Sandbox)**.
+Após subir, acesse **`http://localhost:3000`**, autentique-se com `admin` (senha configurada em `DEFAULT_ADMIN_PASSWORD` no `.env`) ou envie uma solicitação de demonstração (**Nome + E-mail**) em `/connect` para liberação pelo administrador. O acesso a bases de produção (`PRD`) exige cadastro e liberação explícita (`prdApproved`), enquanto contas de demonstração acessam diretamente o **Sandbox** isolado por sessão.
 
 ---
 
@@ -39,7 +39,7 @@ Após subir, acesse **`http://localhost:3000`**, autentique-se com `admin` (senh
 - **Unidades Hospitalares (`/hospitais`)**: Indicadores, SLA de assinatura e detalhamento por `CD_MULTI_EMPRESA`.
 - **Auditoria de Similaridade (`/similaridade`)**: Motor nativo Node.js (Gestalt / Ratcliff-Obershelp) com telemetria em tempo real, mapeamentos Oracle por motor (`V3`/`V2`), gerador de Script DDL com schema configurável e comparação lado a lado (*diff*) de cópia e cola em evoluções clínicas.
 - **Dependências BI & Indicadores (`/dependencias-bi`)**: Inventário de impacto em Power BI, relatórios e views corporativas com exportação/importação Excel.
-- **Central de Configurações (`/configuracoes`)**: Hub unificado (exclusivo `ADMIN`) para **Conexões Oracle**, **Motores SQL (Editor 3.0 & 2.0 com IA)**, **Instituições (MV)**, **Parâmetros & Report Web** e **Usuários & Acesso (RBAC)**.
+- **Central de Configurações (`/configuracoes`)**: Hub unificado (exclusivo `ADMIN`) para **Conexões Oracle**, **Motores SQL (Editor 3.0 & 2.0 com IA)**, **Instituições (MV)**, **Parâmetros & Report Web** e **Usuários, Solicitações Demo & Liberação PRD**.
 
 ---
 

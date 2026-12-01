@@ -88,24 +88,17 @@ export default function Sidebar({ mobileOpen = false, onCloseMobile }: SidebarPr
           <Link
             href="/"
             onClick={() => isMobile && onCloseMobile?.()}
-            className="flex items-center gap-2.5 min-w-0 group"
+            className="flex items-center min-w-0 group py-0.5"
             title="Voltar à Seleção de Editor (V2 / V3)"
           >
             <Image
-              src="/brand/goverdoc-icon.png"
-              alt="Goverdoc Pro"
-              width={32}
-              height={32}
-              className="w-8 h-8 rounded-[10px] object-contain ring-1 ring-[#DCE7E5] bg-[#F4F7F7] group-hover:scale-105 transition-transform shrink-0"
+              src="/brand/goverdoc-logo.png"
+              alt="Goverdoc Pro — Governança Clínica"
+              width={172}
+              height={44}
+              priority
+              className="h-9 w-auto object-contain group-hover:opacity-90 transition-opacity"
             />
-            <div className="flex items-center gap-1.5 truncate">
-              <span className="text-[15.5px] font-bold tracking-tight text-[#0F2022] font-[family-name:var(--font-manrope)]">
-                Goverdoc
-              </span>
-              <span className="text-[9.5px] font-bold tracking-wider uppercase px-1.5 py-0.5 rounded-md bg-[#E7F4F3] text-[#0F3D42] border border-[#CBE2DF]">
-                PRO
-              </span>
-            </div>
           </Link>
 
           {isMobile ? (
@@ -272,6 +265,20 @@ export default function Sidebar({ mobileOpen = false, onCloseMobile }: SidebarPr
   const renderDockContent = () => (
     <div className="flex flex-col items-center justify-between h-full py-4 px-2 select-none">
       <div className="flex flex-col items-center gap-1.5">
+        <Link
+          href="/"
+          title="Goverdoc Pro — Seleção de Editor"
+          className="mb-1 flex items-center justify-center hover:scale-105 transition-transform"
+        >
+          <Image
+            src="/brand/goverdoc-icon.png"
+            alt="Goverdoc Pro"
+            width={34}
+            height={34}
+            priority
+            className="w-[34px] h-[34px] rounded-[10px] object-contain"
+          />
+        </Link>
         <button
           type="button"
           onClick={() => setSidebarOpen(true)}

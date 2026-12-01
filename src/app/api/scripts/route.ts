@@ -1,9 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getData, type DocMapping } from '@/lib/storage';
 import { getPool, loadOracleDb } from '@/lib/oracle';
-import { isDemoConnection } from '@/lib/demo-mock';
 import { clearQueryCache } from '@/lib/cache';
 import { calculateSimilarityPercent, sanitizeAuditOwner, type EditorEngineVersion } from '@/lib/similarity';
+import { requireSession, resolveSessionConnection } from '@/lib/auth-guard';
 
 export const dynamic = 'force-dynamic';
 
@@ -319,6 +319,9 @@ async function fetchRowsStreaming(
 }
 
 export async function POST(req: NextRequest) {
+  const auth = await requireSession();
+  if (auth.errorResponse) return auth.errorResponse;
+
   try {
     const body = await req.json().catch(() => ({}));
     const scriptName = body.script || 'similaridade';
@@ -328,11 +331,18 @@ export async function POST(req: NextRequest) {
     }
 
     const data = await getData();
-    const activeConn = data.connections.find((c) => c.id === data.activeConnectionId);
+    const { connection: activeConn, isDemo } = resolveSessionConnection(auth.session, data);
     if (!activeConn) {
       return NextResponse.json(
         { error: 'Nenhuma conexão Oracle ativa configurada para executar a auditoria.' },
         { status: 400 }
+      );
+    }
+
+    if (!isDemo && auth.session.role !== 'ADMIN') {
+      return NextResponse.json(
+        { error: 'Apenas administradores podem executar o reprocessamento de similaridade em PRD.' },
+        { status: 403 }
       );
     }
 
@@ -383,7 +393,7 @@ export async function POST(req: NextRequest) {
           }
 
           // Modo Sandbox / Demonstração
-          if (isDemoConnection(activeConn)) {
+          if (isDemo) {
             log(`[SANDBOX] Modo Demonstração ativo — simulando cálculo Gestalt (Ratcliff/Obershelp)...`);
             emitStats({
               stage: 'COUNT',

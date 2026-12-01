@@ -1,6 +1,7 @@
-﻿import { NextResponse } from 'next/server';
+import { NextResponse } from 'next/server';
 import { getData } from '@/lib/storage';
 import { executeQuery } from '@/lib/oracle';
+import { requireSession, resolveSessionConnection } from '@/lib/auth-guard';
 
 const DEFAULT_SLA_QUERY = `
 SELECT 
@@ -31,6 +32,9 @@ GROUP BY
 `;
 
 export async function GET(request: Request) {
+  const auth = await requireSession();
+  if (auth.errorResponse) return auth.errorResponse;
+
   const { searchParams } = new URL(request.url);
   const hospitalId = searchParams.get('id');
   const version = (searchParams.get('version') || 'V2').toUpperCase();
@@ -41,7 +45,7 @@ export async function GET(request: Request) {
   }
 
   const data = await getData();
-  const activeConn = data.connections.find(c => String(c.id) === String(data.activeConnectionId));
+  const { connection: activeConn } = resolveSessionConnection(auth.session, data);
 
   if (!activeConn) {
     return NextResponse.json({ error: 'Nenhuma conexao ativa encontrada.' }, { status: 400 });

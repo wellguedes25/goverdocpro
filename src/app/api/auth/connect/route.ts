@@ -1,120 +1,277 @@
 import { NextResponse } from 'next/server';
-import { getData, saveData } from '@/lib/storage';
-import { testConnection, resetOraclePool } from '@/lib/oracle';
-import { clearQueryCache } from '@/lib/cache';
-import { createSessionToken, SESSION_COOKIE_NAME, SESSION_DURATION_MS } from '@/lib/session';
+import { cookies } from 'next/headers';
+import { getData, saveData, type DbConnection } from '@/lib/storage';
+import { testConnection } from '@/lib/oracle';
+import {
+  createSessionToken,
+  verifySessionToken,
+  SESSION_COOKIE_NAME,
+  SESSION_DURATION_MS,
+} from '@/lib/session';
 import { formatDatabaseError } from '@/lib/error-formatter';
 import { isDemoConnection, DEMO_CONNECTION, DEMO_CONNECTION_ID } from '@/lib/demo-mock';
 import { encrypt } from '@/lib/encryption';
-import { authenticateUser } from '@/lib/users';
+import {
+  authenticateUser,
+  createDemoAccessRequest,
+  getUserById,
+} from '@/lib/users';
+import {
+  checkRateLimit,
+  clearRateLimit,
+  getClientIp,
+  recordRateLimitHit,
+} from '@/lib/auth-guard';
 
 export const dynamic = 'force-dynamic';
 
-export async function GET() {
-  try {
-    const data = await getData();
-    const connectionsList = (data.connections || []).map(conn => {
-      const hostDisplay = conn.connectString ? conn.connectString.split('/')[0] : 'Oracle Host';
+const LOGIN_MAX_ATTEMPTS = 10;
+const REQUEST_MAX_ATTEMPTS = 5;
+const RATE_WINDOW_MS = 15 * 60 * 1000;
+
+function formatConnectionsForUser(
+  connections: DbConnection[],
+  isAdmin: boolean,
+  isPrdApproved: boolean
+) {
+  return (connections || [])
+    .filter((conn) => isAdmin || isPrdApproved || isDemoConnection(conn))
+    .map((conn) => {
+      const isDemo = isDemoConnection(conn);
+      const hostDisplay = isAdmin
+        ? conn.connectString
+          ? conn.connectString.split('/')[0]
+          : 'Oracle Host'
+        : isDemo
+          ? 'Sandbox Isolado'
+          : 'Ambiente Corporativo';
       return {
         id: conn.id,
         name: conn.name,
-        user: conn.user,
+        user: isAdmin ? conn.user : isDemo ? 'sandbox' : 'autorizado',
         host: hostDisplay,
-        isDemo: isDemoConnection(conn),
+        isDemo,
       };
     });
+}
+
+function setSessionCookie(response: NextResponse, token: string) {
+  response.cookies.set(SESSION_COOKIE_NAME, token, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === 'production',
+    sameSite: 'lax',
+    path: '/',
+    maxAge: Math.floor(SESSION_DURATION_MS / 1000),
+  });
+}
+
+export async function GET() {
+  try {
+    const cookieStore = await cookies();
+    const token = cookieStore.get(SESSION_COOKIE_NAME)?.value;
+    const session = await verifySessionToken(token);
+
+    if (!session || !session.userId) {
+      return NextResponse.json({
+        requiresAuth: true,
+        connections: [],
+        defaultActiveId: null,
+      });
+    }
+
+    const liveUser = getUserById(session.userId);
+    if (!liveUser || !liveUser.active || liveUser.pendingApproval) {
+      return NextResponse.json({
+        requiresAuth: true,
+        connections: [],
+        defaultActiveId: null,
+      });
+    }
+
+    const isAdmin = liveUser.role === 'ADMIN';
+    const isPrdApproved = isAdmin || Boolean(liveUser.prdApproved);
+    const data = await getData();
+    const connectionsList = formatConnectionsForUser(data.connections || [], isAdmin, isPrdApproved);
 
     return NextResponse.json({
+      requiresAuth: false,
       connections: connectionsList,
-      defaultActiveId: data.activeConnectionId || connectionsList[0]?.id || null,
+      defaultActiveId: isPrdApproved
+        ? session.connectionId || data.activeConnectionId || connectionsList[0]?.id || null
+        : DEMO_CONNECTION_ID,
     });
-  } catch (err: any) {
-    return NextResponse.json({ error: err.message }, { status: 500 });
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : 'Erro ao listar conexões.';
+    return NextResponse.json({ error: message }, { status: 500 });
   }
 }
 
 export async function POST(request: Request) {
   try {
     const body = await request.json();
+    const ip = getClientIp(request);
 
     if (body.action === 'DEMO_ACCESS') {
-      const docVersion: 'V2' | 'V3' = body.version === 'V2' ? 'V2' : 'V3';
-      try {
-        const data = await getData();
-        if (data.activeConnectionId !== DEMO_CONNECTION_ID) {
-          data.activeConnectionId = DEMO_CONNECTION_ID;
-          await saveData(data);
-          clearQueryCache();
-          await resetOraclePool();
-        }
-      } catch (persistErr) {
-        console.warn('[Auth/Connect] Aviso ao persistir modo sandbox em storage:', persistErr);
+      return NextResponse.json(
+        {
+          error:
+            'O acesso público de demonstração foi desativado. Solicite acesso ou entre com seu e-mail e senha liberados pelo administrador.',
+        },
+        { status: 403 }
+      );
+    }
+
+    if (body.action === 'REQUEST_DEMO_ACCESS') {
+      const rateCheck = checkRateLimit('demo-request', ip, REQUEST_MAX_ATTEMPTS);
+      if (!rateCheck.allowed) {
+        return NextResponse.json(
+          {
+            error: `Muitas solicitações enviadas. Aguarde ${Math.ceil(
+              rateCheck.retryAfterSeconds / 60
+            )} minuto(s) antes de tentar novamente.`,
+          },
+          { status: 429 }
+        );
       }
 
-      const token = await createSessionToken({
-        userId: 'usr-demo-guest',
-        username: 'visitante',
-        userName: 'Visitante Demo',
-        role: 'ANALISTA',
-        connectionId: DEMO_CONNECTION_ID,
-        connectionName: DEMO_CONNECTION.name,
-        version: docVersion,
-      });
+      recordRateLimitHit('demo-request', ip, RATE_WINDOW_MS);
 
-      const response = NextResponse.json({
-        success: true,
-        user: {
-          id: 'usr-demo-guest',
-          username: 'visitante',
-          name: 'Visitante Demo',
-          role: 'ANALISTA',
+      try {
+        createDemoAccessRequest({
+          name: body.name,
+          email: body.email,
+          organization: body.organization,
+        });
+      } catch (validationErr: unknown) {
+        const msg =
+          validationErr instanceof Error
+            ? validationErr.message
+            : 'Dados inválidos na solicitação de demonstração.';
+        return NextResponse.json({ error: msg }, { status: 400 });
+      }
+
+      return NextResponse.json(
+        {
+          success: true,
+          message:
+            'Solicitação registrada com sucesso! Assim que o administrador aprovar seu acesso, você poderá entrar com seu e-mail e a senha padrão fornecida.',
         },
-        connection: {
-          id: DEMO_CONNECTION_ID,
-          name: DEMO_CONNECTION.name,
-        },
-        version: docVersion,
-      });
-
-      response.cookies.set(SESSION_COOKIE_NAME, token, {
-        httpOnly: true,
-        secure: process.env.NODE_ENV === 'production',
-        sameSite: 'lax',
-        path: '/',
-        maxAge: Math.floor(SESSION_DURATION_MS / 1000),
-      });
-
-      return response;
+        { status: 201 }
+      );
     }
 
     if (body.action === 'LOGIN') {
-      const authUser = authenticateUser(body.username, body.password);
-      if (!authUser) {
+      const identifier = String(body.username || '').trim().toLowerCase();
+      const rateKey = `${ip}:${identifier || 'anon'}`;
+      const rateCheck = checkRateLimit('login', rateKey, LOGIN_MAX_ATTEMPTS);
+      if (!rateCheck.allowed) {
         return NextResponse.json(
-          { error: 'Usuário ou senha inválidos, ou conta inativa.' },
+          {
+            error: `Muitas tentativas de login. Tente novamente em ${Math.ceil(
+              rateCheck.retryAfterSeconds / 60
+            )} minuto(s).`,
+          },
+          {
+            status: 429,
+            headers: { 'Retry-After': String(rateCheck.retryAfterSeconds) },
+          }
+        );
+      }
+
+      const authUser = authenticateUser(identifier, body.password);
+      if (!authUser) {
+        recordRateLimitHit('login', rateKey, RATE_WINDOW_MS);
+        return NextResponse.json(
+          {
+            error:
+              'E-mail/usuário ou senha inválidos, ou conta aguardando liberação do administrador.',
+          },
           { status: 401 }
         );
       }
 
+      clearRateLimit('login', rateKey);
+
+      const isAdmin = authUser.role === 'ADMIN';
+      const isPrdApproved = isAdmin || Boolean(authUser.prdApproved);
+
+      // Contas somente Demonstração entram direto no Dashboard Sandbox sem expor ambientes PRD
+      if (!isPrdApproved) {
+        const token = await createSessionToken({
+          userId: authUser.id,
+          username: authUser.username,
+          email: authUser.email,
+          userName: authUser.name,
+          role: authUser.role,
+          prdApproved: false,
+          connectionId: DEMO_CONNECTION_ID,
+          connectionName: DEMO_CONNECTION.name,
+          version: 'V3',
+        });
+
+        const response = NextResponse.json({
+          success: true,
+          directDemo: true,
+          user: {
+            id: authUser.id,
+            username: authUser.username,
+            email: authUser.email,
+            name: authUser.name,
+            role: authUser.role,
+            prdApproved: false,
+          },
+          connection: {
+            id: DEMO_CONNECTION_ID,
+            name: DEMO_CONNECTION.name,
+          },
+          version: 'V3',
+        });
+
+        setSessionCookie(response, token);
+        return response;
+      }
+
+      const data = await getData();
+      const connectionsList = formatConnectionsForUser(data.connections || [], isAdmin, true);
+      const preferredReal = connectionsList.find((c) => c.id === data.activeConnectionId);
+
       return NextResponse.json({
         success: true,
+        directDemo: false,
         user: {
           id: authUser.id,
           username: authUser.username,
+          email: authUser.email,
           name: authUser.name,
           role: authUser.role,
+          prdApproved: true,
         },
+        connections: connectionsList,
+        defaultActiveId: preferredReal?.id || connectionsList[0]?.id || null,
       });
     }
 
     if (body.action === 'CREATE_CONNECTION') {
-      const authUser = authenticateUser(body.authUsername, body.authPassword);
+      const identifier = String(body.authUsername || '').trim().toLowerCase();
+      const rateKey = `${ip}:${identifier || 'anon'}`;
+      const rateCheck = checkRateLimit('login', rateKey, LOGIN_MAX_ATTEMPTS);
+      if (!rateCheck.allowed) {
+        return NextResponse.json(
+          { error: 'Muitas tentativas de autenticação. Aguarde antes de tentar novamente.' },
+          { status: 429 }
+        );
+      }
+
+      const authUser = authenticateUser(identifier, body.authPassword);
       if (!authUser) {
+        recordRateLimitHit('login', rateKey, RATE_WINDOW_MS);
         return NextResponse.json(
           { error: 'Autenticação de usuário necessária para cadastrar conexões.' },
           { status: 401 }
         );
       }
+      clearRateLimit('login', rateKey);
+
       if (authUser.role !== 'ADMIN') {
         return NextResponse.json(
           { error: 'Apenas administradores podem cadastrar novas conexões Oracle.' },
@@ -135,7 +292,7 @@ export async function POST(request: Request) {
       }
 
       const data = await getData();
-      const newConn = {
+      const newConn: DbConnection = {
         id: `conn-${Date.now()}`,
         name,
         user,
@@ -144,7 +301,6 @@ export async function POST(request: Request) {
       };
 
       data.connections = [...(data.connections || []), newConn];
-      data.activeConnectionId = newConn.id;
       await saveData(data);
 
       const hostDisplay = newConn.connectString.split('/')[0] || 'Oracle Host';
@@ -160,15 +316,27 @@ export async function POST(request: Request) {
       });
     }
 
+    // Etapa 2: Selecionar ambiente Oracle / Demo e emitir cookie de sessão isolado
     const { connectionId, version, username, password } = body;
-
-    const authUser = authenticateUser(username, password);
-    if (!authUser) {
+    const identifier = String(username || '').trim().toLowerCase();
+    const rateKey = `${ip}:${identifier || 'anon'}`;
+    const rateCheck = checkRateLimit('login', rateKey, LOGIN_MAX_ATTEMPTS);
+    if (!rateCheck.allowed) {
       return NextResponse.json(
-        { error: 'Usuário ou senha inválidos, ou conta inativa.' },
+        { error: 'Muitas tentativas de autenticação. Aguarde antes de tentar novamente.' },
+        { status: 429 }
+      );
+    }
+
+    const authUser = authenticateUser(identifier, password);
+    if (!authUser) {
+      recordRateLimitHit('login', rateKey, RATE_WINDOW_MS);
+      return NextResponse.json(
+        { error: 'E-mail/usuário ou senha inválidos, ou conta inativa.' },
         { status: 401 }
       );
     }
+    clearRateLimit('login', rateKey);
 
     if (!connectionId) {
       return NextResponse.json({ error: 'Nenhuma conexão foi selecionada.' }, { status: 400 });
@@ -176,53 +344,65 @@ export async function POST(request: Request) {
 
     const docVersion: 'V2' | 'V3' = version === 'V2' ? 'V2' : 'V3';
     const data = await getData();
-    const connection = data.connections.find(c => c.id === connectionId);
+    const connection = data.connections.find((c) => c.id === connectionId);
 
     if (!connection) {
-      return NextResponse.json({ error: 'Conexão informada não foi encontrada no cadastro.' }, { status: 404 });
+      return NextResponse.json(
+        { error: 'Conexão informada não foi encontrada no cadastro.' },
+        { status: 404 }
+      );
     }
 
-    // Executa handshake de teste de conexão com o banco Oracle
-    console.log(`[Auth/Connect] Validando conexão com o Oracle: ${connection.name} (${connection.connectString})...`);
-    const testResult = await testConnection(connection);
+    const isAdmin = authUser.role === 'ADMIN';
+    const isPrdApproved = isAdmin || Boolean(authUser.prdApproved);
+    const isDemo = isDemoConnection(connection);
 
-    if (!testResult.success) {
-      console.warn(`[Auth/Connect] Falha ao testar conexão ${connection.name}:`, testResult.error);
-      const friendly = formatDatabaseError(testResult.error);
-      return NextResponse.json({
-        success: false,
-        error: friendly.message,
-        friendlyError: friendly,
-      }, { status: 502 });
+    if (!isDemo && !isPrdApproved) {
+      return NextResponse.json(
+        {
+          error:
+            'Seu usuário está liberado apenas para o Ambiente de Demonstração. Solicite liberação de PRD ao administrador.',
+        },
+        { status: 403 }
+      );
     }
 
-    // Se OK, define como conexão ativa no storage.json
-    let changed = false;
-    if (data.activeConnectionId !== connection.id) {
-      data.activeConnectionId = connection.id;
-      changed = true;
+    if (!isDemo) {
+      console.log(
+        `[Auth/Connect] Validando conexão com o Oracle: ${connection.name} (${connection.connectString})...`
+      );
+      const testResult = await testConnection(connection);
+
+      if (!testResult.success) {
+        console.warn(`[Auth/Connect] Falha ao testar conexão ${connection.name}:`, testResult.error);
+        const friendly = formatDatabaseError(testResult.error);
+        return NextResponse.json(
+          {
+            success: false,
+            error: friendly.message,
+            friendlyError: friendly,
+          },
+          { status: 502 }
+        );
+      }
+
+      // Limpa eventual placeholder demo de hospitais ao conectar em base real sem afetar outras sessões
+      const hasOnlyDemoHospitals =
+        (data.hospitalsMapping || []).length > 0 &&
+        (data.hospitalsMapping || []).every((h) => h.id === 901 || h.id === 902);
+      if (hasOnlyDemoHospitals) {
+        data.hospitalsMapping = [];
+        await saveData(data);
+      }
     }
 
-    // Se o storage tiver apenas hospitais de demonstração (901, 902), limpa para o banco real carregar suas empresas
-    const hasOnlyDemoHospitals = (data.hospitalsMapping || []).length > 0 && 
-      (data.hospitalsMapping || []).every(h => h.id === 901 || h.id === 902);
-    if (hasOnlyDemoHospitals) {
-      data.hospitalsMapping = [];
-      changed = true;
-    }
-
-    if (changed) {
-      await saveData(data);
-      clearQueryCache();
-      await resetOraclePool();
-    }
-
-    // Cria o token assinado de sessão com os dados do usuário autenticado
     const token = await createSessionToken({
       userId: authUser.id,
       username: authUser.username,
+      email: authUser.email,
       userName: authUser.name,
       role: authUser.role,
+      prdApproved: isPrdApproved,
       connectionId: connection.id,
       connectionName: connection.name,
       version: docVersion,
@@ -233,8 +413,10 @@ export async function POST(request: Request) {
       user: {
         id: authUser.id,
         username: authUser.username,
+        email: authUser.email,
         name: authUser.name,
         role: authUser.role,
+        prdApproved: isPrdApproved,
       },
       connection: {
         id: connection.id,
@@ -243,23 +425,18 @@ export async function POST(request: Request) {
       version: docVersion,
     });
 
-    // Define cookie HttpOnly persistente
-    response.cookies.set(SESSION_COOKIE_NAME, token, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax',
-      path: '/',
-      maxAge: Math.floor(SESSION_DURATION_MS / 1000),
-    });
-
+    setSessionCookie(response, token);
     return response;
-  } catch (err: any) {
+  } catch (err: unknown) {
     console.error('[Auth/Connect] Erro interno:', err);
     const friendly = formatDatabaseError(err);
-    return NextResponse.json({
-      success: false,
-      error: friendly.message,
-      friendlyError: friendly,
-    }, { status: 500 });
+    return NextResponse.json(
+      {
+        success: false,
+        error: friendly.message,
+        friendlyError: friendly,
+      },
+      { status: 500 }
+    );
   }
 }

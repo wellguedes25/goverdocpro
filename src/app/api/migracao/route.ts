@@ -3,8 +3,9 @@ import fs from 'fs';
 import path from 'path';
 import { getData } from '@/lib/storage';
 import { executeQuery } from '@/lib/oracle';
-import { DEMO_CONNECTION_ID, DEMO_MIGRATION_DEMANDS, getDemoMigrationCatalog } from '@/lib/demo-mock';
+import { DEMO_MIGRATION_DEMANDS, getDemoMigrationCatalog } from '@/lib/demo-mock';
 import { DocumentoMigracao, MigracaoKpisData, DocumentoFlexItem } from '@/types/migracao.types';
+import { requireSession, resolveSessionConnection } from '@/lib/auth-guard';
 
 let demoDemandsMemory: DocumentoMigracao[] | null = null;
 function getDemoDemands(): DocumentoMigracao[] {
@@ -54,7 +55,9 @@ function getStoredDemands(connectionId: string | null): DocumentoMigracao[] {
 function saveStoredDemands(connectionId: string | null, demands: DocumentoMigracao[]) {
   try {
     const filePath = getDemandsFilePath(connectionId);
-    fs.writeFileSync(filePath, JSON.stringify(demands, null, 2), 'utf8');
+    const tmpPath = `${filePath}.tmp.${process.pid}.${Date.now()}`;
+    fs.writeFileSync(tmpPath, JSON.stringify(demands, null, 2), { encoding: 'utf8', mode: 0o600 });
+    fs.renameSync(tmpPath, filePath);
   } catch (err) {
     console.error(`Erro ao salvar ${getDemandsFilePath(connectionId)}:`, err);
     throw err;
@@ -84,12 +87,15 @@ function readCachedDocs(filePath: string, tecnologia: 'FLEX' | 'HTML5'): Documen
 }
 
 export async function GET(request: Request) {
+  const auth = await requireSession();
+  if (auth.errorResponse) return auth.errorResponse;
+
   try {
     const { searchParams } = new URL(request.url);
     const forceSync = searchParams.get('sync') === 'true';
     const storageData = await getData();
-    const connId = storageData.activeConnectionId;
-    const isDemo = connId === DEMO_CONNECTION_ID;
+    const { connection, isDemo } = resolveSessionConnection(auth.session, storageData);
+    const connId = connection?.id ?? null;
 
     const demands = isDemo ? getDemoDemands() : getStoredDemands(connId);
     let docsFlexTotal: DocumentoFlexItem[] = [];
@@ -205,11 +211,14 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+  const auth = await requireSession();
+  if (auth.errorResponse) return auth.errorResponse;
+
   try {
     const body = await request.json();
     const storageData = await getData();
-    const connId = storageData.activeConnectionId;
-    const isDemo = connId === DEMO_CONNECTION_ID;
+    const { connection, isDemo } = resolveSessionConnection(auth.session, storageData);
+    const connId = connection?.id ?? null;
     const demands = isDemo ? getDemoDemands() : getStoredDemands(connId);
 
     if (!body.documento_flex_id) {
@@ -282,6 +291,9 @@ export async function POST(request: Request) {
 }
 
 export async function PATCH(request: Request) {
+  const auth = await requireSession();
+  if (auth.errorResponse) return auth.errorResponse;
+
   try {
     const body = await request.json();
     const { id, status } = body;
@@ -291,8 +303,8 @@ export async function PATCH(request: Request) {
     }
 
     const storageData = await getData();
-    const connId = storageData.activeConnectionId;
-    const isDemo = connId === DEMO_CONNECTION_ID;
+    const { connection, isDemo } = resolveSessionConnection(auth.session, storageData);
+    const connId = connection?.id ?? null;
     const demands = isDemo ? getDemoDemands() : getStoredDemands(connId);
     const demandIndex = demands.findIndex(d => d.id === id);
 
@@ -322,6 +334,9 @@ export async function PATCH(request: Request) {
 }
 
 export async function DELETE(request: Request) {
+  const auth = await requireSession();
+  if (auth.errorResponse) return auth.errorResponse;
+
   try {
     const { searchParams } = new URL(request.url);
     const id = searchParams.get('id');
@@ -331,8 +346,8 @@ export async function DELETE(request: Request) {
     }
 
     const storageData = await getData();
-    const connId = storageData.activeConnectionId;
-    const isDemo = connId === DEMO_CONNECTION_ID;
+    const { connection, isDemo } = resolveSessionConnection(auth.session, storageData);
+    const connId = connection?.id ?? null;
     const demands = isDemo ? getDemoDemands() : getStoredDemands(connId);
     const filtered = demands.filter(d => d.id !== id);
 

@@ -1,6 +1,6 @@
 "use client";
 
-import React from 'react';
+import React, { useState } from 'react';
 import { Plus } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { DocumentoMigracao, StatusMigracao, DocumentoFlexItem } from '@/types/migracao.types';
@@ -28,14 +28,24 @@ export function KanbanColumn({
   onDropItem,
   onDropBacklogDoc
 }: KanbanColumnProps) {
+  const [isDragOver, setIsDragOver] = useState(false);
   const isWipExceeded = limiteWip !== undefined && items.length > limiteWip;
 
-  const handleDragOver = (e: React.DragEvent) => {
+  const handleDragOver = (e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault();
+    e.dataTransfer.dropEffect = 'move';
+    if (!isDragOver) setIsDragOver(true);
   };
 
-  const handleDrop = (e: React.DragEvent) => {
+  const handleDragLeave = (e: React.DragEvent<HTMLDivElement>) => {
+    if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+      setIsDragOver(false);
+    }
+  };
+
+  const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault();
+    setIsDragOver(false);
     const rawData = e.dataTransfer.getData('text/plain');
     if (!rawData) return;
 
@@ -57,8 +67,12 @@ export function KanbanColumn({
   return (
     <div 
       onDragOver={handleDragOver}
+      onDragLeave={handleDragLeave}
       onDrop={handleDrop}
-      className="flex flex-col bg-white rounded-[18px] border border-[#DCE7E5] p-3 min-w-[260px] max-w-[280px] shrink-0 h-full max-h-[calc(100vh-280px)] shadow-[var(--shadow-sm)]"
+      className={cn(
+        "flex flex-col bg-white rounded-[18px] border border-[#DCE7E5] p-3 min-w-[260px] max-w-[280px] shrink-0 h-full max-h-[calc(100vh-280px)] shadow-[var(--shadow-sm)] transition-colors",
+        isDragOver && "border-[#0F3D42] bg-[#F2FAF8] ring-2 ring-[#0F3D42]/15"
+      )}
     >
       {/* Header da Coluna */}
       <div className="flex items-center justify-between pb-3 mb-2 border-b border-[#E9F0EF]">

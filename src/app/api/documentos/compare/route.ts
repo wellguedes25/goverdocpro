@@ -1,9 +1,10 @@
 import { NextResponse } from 'next/server';
-import { getData } from '@/lib/storage';
+import { getData, type DbConnection } from '@/lib/storage';
 import { executeQuery } from '@/lib/oracle';
 import { DEFAULT_SQL_QUERIES } from '@/lib/default-queries';
 import { isDemoConnection, buildDemoVersionCompare } from '@/lib/demo-mock';
 import { computeVersionDiff, extractReferencedDocs } from '@/lib/version-diff';
+import { requireSession, resolveSessionConnection } from '@/lib/auth-guard';
 import {
   groupMetadataByVersion,
   getVersionLifecycleMeta,
@@ -33,13 +34,12 @@ function isValidDocId(docId: string): boolean {
  * Legacy POST handler used by DocumentGraph.tsx when comparing two V2 versions
  * via { docId, vA, vB }.
  */
-async function handleLegacyGraphCompare(docId: string, vA: unknown, vB: unknown) {
-  const data = await getData();
-  const activeConn = data.connections.find((c) => c.id === data.activeConnectionId);
-
-  if (!activeConn) {
-    return NextResponse.json({ error: 'Nenhuma conexão ativa.' }, { status: 400 });
-  }
+async function handleLegacyGraphCompare(
+  activeConn: DbConnection,
+  docId: string,
+  vA: unknown,
+  vB: unknown
+) {
 
   const fieldsQuery = `
     SELECT
@@ -86,11 +86,14 @@ async function handleLegacyGraphCompare(docId: string, vA: unknown, vB: unknown)
 }
 
 async function handleV3VersionCompare(params: {
+  activeConn: DbConnection;
+  data: Awaited<ReturnType<typeof getData>>;
   docId: string;
   base?: number;
   target?: number;
   engine?: string;
 }) {
+  const { activeConn, data } = params;
   const engine = (params.engine || 'V3').toUpperCase();
   if (engine === 'V2') {
     return NextResponse.json(
@@ -104,13 +107,6 @@ async function handleV3VersionCompare(params: {
 
   if (!params.docId || !isValidDocId(params.docId)) {
     return NextResponse.json({ error: 'Parâmetro docId inválido ou ausente.' }, { status: 400 });
-  }
-
-  const data = await getData();
-  const activeConn = data.connections.find((c) => c.id === data.activeConnectionId);
-
-  if (!activeConn) {
-    return NextResponse.json({ error: 'Nenhuma conexão ativa.' }, { status: 400 });
   }
 
   if (isDemoConnection(activeConn)) {
@@ -411,14 +407,23 @@ async function handleV3VersionCompare(params: {
 }
 
 export async function GET(request: Request) {
+  const auth = await requireSession();
+  if (auth.errorResponse) return auth.errorResponse;
+
   try {
+    const data = await getData();
+    const { connection: activeConn } = resolveSessionConnection(auth.session, data);
+    if (!activeConn) {
+      return NextResponse.json({ error: 'Nenhuma conexão ativa.' }, { status: 400 });
+    }
+
     const { searchParams } = new URL(request.url);
     const docId = (searchParams.get('docId') || '').trim();
     const base = parseVersionNumber(searchParams.get('base'));
     const target = parseVersionNumber(searchParams.get('target'));
     const engine = searchParams.get('engine') || 'V3';
 
-    return await handleV3VersionCompare({ docId, base, target, engine });
+    return await handleV3VersionCompare({ activeConn, data, docId, base, target, engine });
   } catch (error: unknown) {
     const msg = error instanceof Error ? error.message : 'Erro ao comparar versões do documento.';
     console.error('Error in GET /api/documentos/compare:', error);
@@ -427,7 +432,16 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+  const auth = await requireSession();
+  if (auth.errorResponse) return auth.errorResponse;
+
   try {
+    const data = await getData();
+    const { connection: activeConn } = resolveSessionConnection(auth.session, data);
+    if (!activeConn) {
+      return NextResponse.json({ error: 'Nenhuma conexão ativa.' }, { status: 400 });
+    }
+
     const body = await request.json();
     const docId = String(body?.docId ?? '').trim();
 
@@ -442,10 +456,12 @@ export async function POST(request: Request) {
       body?.base === undefined &&
       body?.target === undefined
     ) {
-      return await handleLegacyGraphCompare(docId, body.vA, body.vB);
+      return await handleLegacyGraphCompare(activeConn, docId, body.vA, body.vB);
     }
 
     return await handleV3VersionCompare({
+      activeConn,
+      data,
       docId,
       base: parseVersionNumber(body?.base),
       target: parseVersionNumber(body?.target),

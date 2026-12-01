@@ -161,6 +161,21 @@ function MigracaoContent() {
 
   // Atualizar Status (Arrastar no Kanban)
   const handleUpdateStatus = async (id: string, newStatus: StatusMigracao) => {
+    const currentItem = migracoes.find(m => m.id === id);
+    if (!currentItem || currentItem.status === newStatus) {
+      return;
+    }
+
+    const STATUS_LABELS: Record<StatusMigracao, string> = {
+      BACKLOG: 'Backlog',
+      PENDENTES: 'Pendentes',
+      DESENVOLVIMENTO: 'Desenvolvimento',
+      HOMOLOGACAO: 'Homologação',
+      CONFIGURACAO_PERFIL: 'Perfil',
+      AGENDADO: 'Agendado',
+      EM_PRODUCAO: 'Produção',
+    };
+
     // Atualização otimista local
     setMigracoes(prev => prev.map(m => m.id === id ? { ...m, status: newStatus } : m));
 
@@ -171,9 +186,9 @@ function MigracaoContent() {
         body: JSON.stringify({ id, status: newStatus })
       });
       const result = await res.json();
-      if (result.error) throw new Error(result.error);
-      toast.success(`Demanda movida para ${newStatus}`);
-    } catch (err: any) {
+      if (!res.ok || result.error) throw new Error(result.error || 'Erro ao atualizar status.');
+      toast.success(`Demanda movida para ${STATUS_LABELS[newStatus] || newStatus}`);
+    } catch {
       toast.error('Erro ao atualizar status.');
       await fetchData(true);
     }

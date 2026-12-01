@@ -1,9 +1,13 @@
 import { NextResponse } from 'next/server';
-import { getData, STORAGE_FILE } from '@/lib/storage';
+import { getData } from '@/lib/storage';
 import { executeQuery } from '@/lib/oracle';
 import { normalizePeriodFilter } from '@/lib/period';
+import { requireSession, resolveSessionConnection } from '@/lib/auth-guard';
 
 export async function GET(request: Request) {
+  const auth = await requireSession();
+  if (auth.errorResponse) return auth.errorResponse;
+
   const { searchParams } = new URL(request.url);
   const hospitalId = searchParams.get('id');
   const force = searchParams.get('force') === 'true';
@@ -20,16 +24,11 @@ export async function GET(request: Request) {
   }
 
   const data = await getData();
-  const activeConn = data.connections.find(c => String(c.id) === String(data.activeConnectionId));
+  const { connection: activeConn } = resolveSessionConnection(auth.session, data);
 
   if (!activeConn) {
-    const debugInfo = {
-      activeId: data.activeConnectionId,
-      availableIds: data.connections.map(c => c.id),
-      storageFile: STORAGE_FILE
-    };
     return NextResponse.json({ 
-      error: `Nenhuma conexao ativa encontrada. Info: ${JSON.stringify(debugInfo)}` 
+      error: 'Nenhuma conexao ativa encontrada para esta sessao.' 
     }, { status: 400 });
   }
 
