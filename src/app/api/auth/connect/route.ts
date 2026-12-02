@@ -29,6 +29,11 @@ const LOGIN_MAX_ATTEMPTS = 10;
 const REQUEST_MAX_ATTEMPTS = 5;
 const RATE_WINDOW_MS = 15 * 60 * 1000;
 
+function getSelectableConnections(connections: DbConnection[]): DbConnection[] {
+  const realConnections = (connections || []).filter((c) => c.id !== DEMO_CONNECTION_ID);
+  return [...realConnections, DEMO_CONNECTION];
+}
+
 function formatConnectionsForUser(
   connections: DbConnection[],
   isAdmin: boolean,
@@ -91,13 +96,20 @@ export async function GET() {
     const isAdmin = liveUser.role === 'ADMIN';
     const isPrdApproved = isAdmin || Boolean(liveUser.prdApproved);
     const data = await getData();
-    const connectionsList = formatConnectionsForUser(data.connections || [], isAdmin, isPrdApproved);
+    const connectionsList = formatConnectionsForUser(
+      getSelectableConnections(data.connections || []),
+      isAdmin,
+      isPrdApproved
+    );
+    const preferredReal =
+      connectionsList.find((c) => !c.isDemo && c.id === (session.connectionId || data.activeConnectionId)) ||
+      connectionsList.find((c) => !c.isDemo);
 
     return NextResponse.json({
       requiresAuth: false,
       connections: connectionsList,
       defaultActiveId: isPrdApproved
-        ? session.connectionId || data.activeConnectionId || connectionsList[0]?.id || null
+        ? (session.connectionId === DEMO_CONNECTION_ID ? DEMO_CONNECTION_ID : preferredReal?.id || connectionsList[0]?.id || null)
         : DEMO_CONNECTION_ID,
     });
   } catch (err: unknown) {
@@ -232,8 +244,14 @@ export async function POST(request: Request) {
       }
 
       const data = await getData();
-      const connectionsList = formatConnectionsForUser(data.connections || [], isAdmin, true);
-      const preferredReal = connectionsList.find((c) => c.id === data.activeConnectionId);
+      const connectionsList = formatConnectionsForUser(
+        getSelectableConnections(data.connections || []),
+        isAdmin,
+        true
+      );
+      const preferredReal =
+        connectionsList.find((c) => !c.isDemo && c.id === data.activeConnectionId) ||
+        connectionsList.find((c) => !c.isDemo);
 
       return NextResponse.json({
         success: true,
@@ -344,7 +362,9 @@ export async function POST(request: Request) {
 
     const docVersion: 'V2' | 'V3' = version === 'V2' ? 'V2' : 'V3';
     const data = await getData();
-    const connection = data.connections.find((c) => c.id === connectionId);
+    const connection = getSelectableConnections(data.connections || []).find(
+      (c) => c.id === connectionId
+    );
 
     if (!connection) {
       return NextResponse.json(
@@ -386,12 +406,18 @@ export async function POST(request: Request) {
         );
       }
 
-      // Limpa eventual placeholder demo de hospitais ao conectar em base real sem afetar outras sessões
+      // Garante que activeConnectionId em disco aponte para uma conexão real e limpa eventual placeholder demo
       const hasOnlyDemoHospitals =
         (data.hospitalsMapping || []).length > 0 &&
         (data.hospitalsMapping || []).every((h) => h.id === 901 || h.id === 902);
+      const needsDiskCleanup = hasOnlyDemoHospitals || data.activeConnectionId !== connection.id;
       if (hasOnlyDemoHospitals) {
         data.hospitalsMapping = [];
+      }
+      if (data.activeConnectionId === DEMO_CONNECTION_ID || !data.activeConnectionId) {
+        data.activeConnectionId = connection.id;
+      }
+      if (needsDiskCleanup) {
         await saveData(data);
       }
     }

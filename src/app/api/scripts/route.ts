@@ -4,6 +4,7 @@ import { getPool, loadOracleDb } from '@/lib/oracle';
 import { clearQueryCache } from '@/lib/cache';
 import { calculateSimilarityPercent, sanitizeAuditOwner, type EditorEngineVersion } from '@/lib/similarity';
 import { requireSession, resolveSessionConnection } from '@/lib/auth-guard';
+import { DEMO_AUDIT_DOC_ID, DEMO_DOC_MAPPINGS } from '@/lib/demo-mock';
 
 export const dynamic = 'force-dynamic';
 
@@ -352,11 +353,13 @@ export async function POST(req: NextRequest) {
     const versionLabel = version === 'V3' ? 'Editor 3.0 (EDITOR)' : 'Editor 2.0 (DBAMV)';
     const rawMappingsAll: DocMapping[] = Array.isArray(body.docMappings)
       ? body.docMappings
-      : data.docMappings || [];
+      : isDemo
+        ? DEMO_DOC_MAPPINGS
+        : data.docMappings || [];
     const rawMappings = rawMappingsAll.filter((m) => !m.engine || m.engine === version);
     const { items, docIds } = normalizeMappings(
       rawMappings,
-      rawMappingsAll.length === 0 ? data.auditDocId : undefined
+      rawMappingsAll.length === 0 ? (isDemo ? DEMO_AUDIT_DOC_ID : data.auditDocId) : undefined
     );
 
     const encoder = new TextEncoder();

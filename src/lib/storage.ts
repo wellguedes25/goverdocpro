@@ -1,9 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import {
-  DEMO_CONNECTION,
   DEMO_CONNECTION_ID,
-  DEFAULT_DEMO_HOSPITALS,
   DEMO_DOC_MAPPINGS,
   DEMO_AUDIT_DOC_ID,
   DEMO_REPORT_BASE_URL,
@@ -547,25 +545,17 @@ function ensureDataDir() {
   }
 }
 
-function withDemoInjected(data: StorageData): StorageData {
+function sanitizeStorageData(data: StorageData): StorageData {
   const userConnections = (data.connections || []).filter((c) => c.id !== DEMO_CONNECTION_ID);
-  const isDemoActive = data.activeConnectionId === DEMO_CONNECTION_ID;
-
-  if (isDemoActive) {
-    return {
-      ...data,
-      connections: [...userConnections, DEMO_CONNECTION],
-      hospitalsMapping: DEFAULT_DEMO_HOSPITALS,
-      docMappings: DEMO_DOC_MAPPINGS,
-      auditDocId: DEMO_AUDIT_DOC_ID,
-      reportBaseUrl: DEMO_REPORT_BASE_URL,
-      customCards: [],
-    };
-  }
+  const normalizedActiveId =
+    data.activeConnectionId && data.activeConnectionId !== DEMO_CONNECTION_ID
+      ? data.activeConnectionId
+      : userConnections[0]?.id ?? null;
 
   return {
     ...data,
     connections: userConnections,
+    activeConnectionId: normalizedActiveId,
     hospitalsMapping: (data.hospitalsMapping || []).filter((h) => !isDemoHospitalMapping(h)),
     docMappings: (data.docMappings || []).filter((m) => !isDemoDocMapping(m)),
     auditDocId: data.auditDocId === DEMO_AUDIT_DOC_ID ? '0' : data.auditDocId,
@@ -591,7 +581,7 @@ export async function getData(): Promise<StorageData> {
   ensureDataDir();
 
   if (!fs.existsSync(storageFile)) {
-    return withDemoInjected(INITIAL_DATA);
+    return sanitizeStorageData(INITIAL_DATA);
   }
   
   const fileContent = fs.readFileSync(storageFile, 'utf-8');
@@ -620,7 +610,7 @@ export async function getData(): Promise<StorageData> {
       !savedProfilesList.toLowerCase().includes('empresas_vinculadas') ||
       !savedProfilesList.toLowerCase().includes('tipos_prestador');
 
-    return withDemoInjected({
+    return sanitizeStorageData({
       ...INITIAL_DATA,
       ...data,
       activeQueryV3: data.activeQueryV3 || INITIAL_DATA.activeQueryV3,
@@ -664,7 +654,7 @@ export async function getData(): Promise<StorageData> {
     });
   } catch (e) {
     console.error('[Storage] Erro ao parsear storage.json:', e);
-    return withDemoInjected(INITIAL_DATA);
+    return sanitizeStorageData(INITIAL_DATA);
   }
 }
 
@@ -706,34 +696,28 @@ export async function saveData(data: StorageData) {
     dataToSave.reportBaseUrl = '';
   }
 
-  // Never overwrite real hospital/doc configurations on disk with virtual sandbox defaults
-  if (dataToSave.activeConnectionId === DEMO_CONNECTION_ID && fs.existsSync(storageFile)) {
-    try {
-      const existingOnDisk = JSON.parse(fs.readFileSync(storageFile, 'utf-8'));
-      if (Array.isArray(existingOnDisk.hospitalsMapping)) {
-        dataToSave.hospitalsMapping = existingOnDisk.hospitalsMapping;
+  // Never persist demo activeConnectionId on disk; preserve last valid real connection
+  if (dataToSave.activeConnectionId === DEMO_CONNECTION_ID) {
+    let fallbackRealId: string | null = null;
+    if (fs.existsSync(storageFile)) {
+      try {
+        const existingOnDisk = JSON.parse(fs.readFileSync(storageFile, 'utf-8'));
+        if (
+          typeof existingOnDisk.activeConnectionId === 'string' &&
+          existingOnDisk.activeConnectionId &&
+          existingOnDisk.activeConnectionId !== DEMO_CONNECTION_ID
+        ) {
+          fallbackRealId = existingOnDisk.activeConnectionId;
+        }
+      } catch {
+        // Ignore parse error if existing file is corrupted
       }
-      if (Array.isArray(existingOnDisk.docMappings)) {
-        dataToSave.docMappings = existingOnDisk.docMappings;
-      }
-      if (existingOnDisk.auditDays !== undefined) {
-        dataToSave.auditDays = existingOnDisk.auditDays;
-      }
-      if (existingOnDisk.auditDocId !== undefined) {
-        dataToSave.auditDocId = existingOnDisk.auditDocId;
-      }
-      if (existingOnDisk.auditSchemaOwner !== undefined) {
-        dataToSave.auditSchemaOwner = existingOnDisk.auditSchemaOwner;
-      }
-      if (existingOnDisk.reportBaseUrl !== undefined) {
-        dataToSave.reportBaseUrl = existingOnDisk.reportBaseUrl;
-      }
-      if (Array.isArray(existingOnDisk.customCards)) {
-        dataToSave.customCards = existingOnDisk.customCards;
-      }
-    } catch {
-      // Ignore parse error if existing file is corrupted
     }
+    const hasRealConn = (id: string | null | undefined) =>
+      Boolean(id && dataToSave.connections?.some((c: DbConnection) => c.id === id));
+    dataToSave.activeConnectionId = hasRealConn(fallbackRealId)
+      ? fallbackRealId
+      : dataToSave.connections?.[0]?.id ?? null;
   }
 
   const tmpFile = `${storageFile}.tmp.${process.pid}.${Date.now()}`;

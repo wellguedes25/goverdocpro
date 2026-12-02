@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { useUI } from '@/context/UIContext';
 import { cn } from '@/lib/utils';
+import { DEMO_CONNECTION_ID } from '@/lib/demo-mock';
 
 interface DbConnectionItem {
   id: string;
@@ -464,7 +465,7 @@ export function OracleConnectionsTab({ onConnectionChanged }: OracleConnectionsT
             <div className="space-y-3">
               {connections.map((conn) => {
                 const isActive = activeId === conn.id;
-                const isSandbox = conn.id === 'demo-sandbox-connection';
+                const isSandbox = conn.id === DEMO_CONNECTION_ID;
                 const isTesting = testingId === conn.id;
                 const isActivating = activatingId === conn.id;
 

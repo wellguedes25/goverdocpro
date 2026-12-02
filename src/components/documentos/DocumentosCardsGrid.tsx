@@ -5,6 +5,7 @@ import {
   FileText, Building2, Layers, Database, Clock
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { formatDateTime } from '@/lib/utils';
 
 interface DocumentosCardsGridProps {
   data: any[];
@@ -76,7 +77,8 @@ export function DocumentosCardsGrid({
         {data.map((row, idx) => {
           const docId = String(row['CÓDIGO'] || row['Codigo'] || row['CODIGO'] || '');
           const docName = String(row['NOME'] || row['Nome'] || row['DS_DOCUMENTO'] || '-');
-          const ultUso = String(row['ULT. GERAL'] || row['ÚLTIMO USO'] || row['DT_ATUALIZACAO'] || '-');
+          const rawUltUso = row['ÚLTIMO USO'] ?? row['ULT. GERAL'] ?? row['DT_ATUALIZACAO'] ?? null;
+          const ultUso = rawUltUso ? formatDateTime(rawUltUso) : 'Sem registro';
           const totalVal = row['TOTAL'] || row['QTD'] || null;
 
           // Descobrir quais hospitais ativos possuem uso deste documento
@@ -126,7 +128,7 @@ export function DocumentosCardsGrid({
                       Último uso:
                     </span>
                     <span className="font-mono font-semibold text-[var(--foreground)]">
-                      {ultUso !== '-' ? ultUso : 'Sem registro'}
+                      {ultUso}
                     </span>
                   </div>
 

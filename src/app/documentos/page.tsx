@@ -8,11 +8,38 @@ import { safeSessionSetItem } from '@/lib/safe-storage';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { PeriodSelector } from '@/components/ui/PeriodSelector';
 import { getPeriodCacheKey, type PeriodFilter } from '@/lib/period';
+import { parseDateTimestamp } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
 import { DocumentosToolbar } from '@/components/documentos/DocumentosToolbar';
 import { DocumentosTable } from '@/components/documentos/DocumentosTable';
 import { DocumentosCardsGrid } from '@/components/documentos/DocumentosCardsGrid';
 import { DocumentDetailsModal, DocumentDetailsTab } from '@/components/documentos/DocumentDetailsModal';
+
+function normalizeDocumentRow(r: unknown): unknown {
+  if (!r || typeof r !== 'object') return r;
+  const clean: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(r)) {
+    const rawKey = k.replace(/"/g, '').trim();
+    const upperKey = rawKey.toUpperCase();
+    let key = rawKey;
+    if (upperKey === 'CÃ“DIGO' || upperKey === 'CODIGO' || upperKey === 'CD_DOCUMENTO') {
+      key = 'CÓDIGO';
+    } else if (upperKey === 'DOCUMENTO CLÍNICO' || upperKey === 'DS_DOCUMENTO' || upperKey === 'NM_TITULO') {
+      key = 'NOME';
+    } else if (
+      upperKey === 'ÃšLTIMO USO' ||
+      upperKey === 'ULTIMO USO' ||
+      upperKey === 'LTIMO USO' ||
+      upperKey === 'ULTIMO_USO' ||
+      upperKey === 'ULT. GERAL' ||
+      upperKey === 'DT_ULTIMO_GERAL'
+    ) {
+      key = 'ÚLTIMO USO';
+    }
+    clean[key] = v;
+  }
+  return clean;
+}
 
 export default function DocumentosPage() {
   return (
@@ -54,7 +81,7 @@ function DocumentosContent() {
     setCurrentPage(1);
   }
   const [sortConfig, setSortConfig] = useState<{ key: string; direction: 'asc' | 'desc' | null }>({
-    key: docVersion === 'V3' ? 'ULT. GERAL' : 'ÚLTIMO USO',
+    key: 'ÚLTIMO USO',
     direction: 'desc'
   });
   const [pageSize, setPageSize] = useState<number>(25);
@@ -119,18 +146,9 @@ function DocumentosContent() {
         if (cached) {
           try {
             const rawCached = JSON.parse(cached);
-            const normalized = Array.isArray(rawCached) ? rawCached.map((r: any) => {
-              if (!r || typeof r !== 'object') return r;
-              const clean: Record<string, any> = {};
-              for (const [k, v] of Object.entries(r)) {
-                let key = k.replace(/"/g, '').trim();
-                if (key === 'CÃ“DIGO' || key === 'CODIGO' || key === 'CD_DOCUMENTO') key = 'CÓDIGO';
-                else if (key === 'DOCUMENTO CLÍNICO' || key === 'DS_DOCUMENTO' || key === 'NM_TITULO') key = 'NOME';
-                else if (key === 'ÃšLTIMO USO' || key === 'ULTIMO USO' || key === 'LTIMO USO') key = 'ÚLTIMO USO';
-                clean[key] = v;
-              }
-              return clean;
-            }) : rawCached;
+            const normalized = Array.isArray(rawCached)
+              ? rawCached.map(normalizeDocumentRow)
+              : rawCached;
             setOracleData(normalized);
           } catch {
             fetchInitialData(true, currentVersion, currentPeriod);
@@ -198,18 +216,7 @@ function DocumentosContent() {
         setOracleData([]);
       } else {
         const rawRows = execData.rows || [];
-        const rows = rawRows.map((r: any) => {
-          if (!r || typeof r !== 'object') return r;
-          const clean: Record<string, any> = {};
-          for (const [k, v] of Object.entries(r)) {
-            let key = k.replace(/"/g, '').trim();
-            if (key === 'CÃ“DIGO' || key === 'CODIGO' || key === 'CD_DOCUMENTO') key = 'CÓDIGO';
-            else if (key === 'DOCUMENTO CLÍNICO' || key === 'DS_DOCUMENTO' || key === 'NM_TITULO') key = 'NOME';
-            else if (key === 'ÃšLTIMO USO' || key === 'ULTIMO USO' || key === 'LTIMO USO') key = 'ÚLTIMO USO';
-            clean[key] = v;
-          }
-          return clean;
-        });
+        const rows = rawRows.map(normalizeDocumentRow);
         setOracleData(rows);
         const connId = active?.id || storage.activeConnectionId || 'default';
         safeSessionSetItem(`oracle_documentos_data_v2_${connId}_${targetVersion}_${getPeriodCacheKey(targetPeriod)}`, JSON.stringify(rows));
@@ -474,21 +481,35 @@ function DocumentosContent() {
 
     if (sortConfig.key && sortConfig.direction) {
       const sortKey = sortConfig.key;
+      const dir = sortConfig.direction === 'asc' ? 1 : -1;
+      const isEmptySortVal = (val: unknown) =>
+        val === null || val === undefined || (typeof val === 'string' && (val.trim() === '' || val.trim() === '-'));
+
       data.sort((a, b) => {
         const valA = a[sortKey];
         const valB = b[sortKey];
-        if (valA === valB) return 0;
-        if (valA === null || valA === undefined) return 1;
-        if (valB === null || valB === undefined) return -1;
+        const emptyA = isEmptySortVal(valA);
+        const emptyB = isEmptySortVal(valB);
+        if (emptyA && emptyB) return 0;
+        if (emptyA) return 1;
+        if (emptyB) return -1;
 
-        const isNumA = !isNaN(Number(valA));
-        const isNumB = !isNaN(Number(valB));
-        if (isNumA && isNumB) {
-          return sortConfig.direction === 'asc' ? Number(valA) - Number(valB) : Number(valB) - Number(valA);
+        const tsA = parseDateTimestamp(valA);
+        const tsB = parseDateTimestamp(valB);
+        if (tsA !== null && tsB !== null) {
+          if (tsA !== tsB) return (tsA - tsB) * dir;
+        } else {
+          const numA = typeof valA === 'number' ? valA : Number(String(valA).trim());
+          const numB = typeof valB === 'number' ? valB : Number(String(valB).trim());
+          if (Number.isFinite(numA) && Number.isFinite(numB)) {
+            if (numA !== numB) return (numA - numB) * dir;
+          } else {
+            const cmp = String(valA).localeCompare(String(valB), 'pt-BR', { sensitivity: 'base' });
+            if (cmp !== 0) return cmp * dir;
+          }
         }
-        return sortConfig.direction === 'asc' 
-          ? String(valA).localeCompare(String(valB)) 
-          : String(valB).localeCompare(String(valA));
+
+        return String(a['NOME'] || '').localeCompare(String(b['NOME'] || ''), 'pt-BR', { sensitivity: 'base' });
       });
     }
 
@@ -528,12 +549,15 @@ function DocumentosContent() {
 
   // Handler de Ordenação
   const handleSort = (key: string) => {
-    let direction: 'asc' | 'desc' | null = 'asc';
+    const defaultDescCols = new Set(['ÚLTIMO USO', 'TOTAL']);
+    let direction: 'asc' | 'desc';
     if (sortConfig.key === key) {
-      if (sortConfig.direction === 'asc') direction = 'desc';
-      else if (sortConfig.direction === 'desc') direction = null;
+      direction = sortConfig.direction === 'desc' ? 'asc' : 'desc';
+    } else {
+      direction = defaultDescCols.has(key.toUpperCase().trim()) ? 'desc' : 'asc';
     }
-    setSortConfig({ key: direction ? key : '', direction });
+    setSortConfig({ key, direction });
+    setCurrentPage(1);
   };
 
   // Redimensionamento de Colunas

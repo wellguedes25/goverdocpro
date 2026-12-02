@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getData, saveData, CustomCard } from '@/lib/storage';
-import { requireSession } from '@/lib/auth-guard';
+import { requireSession, resolveSessionConnection } from '@/lib/auth-guard';
 
 export async function GET() {
   const auth = await requireSession();
@@ -8,7 +8,8 @@ export async function GET() {
 
   try {
     const data = await getData();
-    return NextResponse.json(data.customCards || []);
+    const { isDemo } = resolveSessionConnection(auth.session, data);
+    return NextResponse.json(isDemo ? [] : data.customCards || []);
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : 'Erro ao carregar cards.';
     return NextResponse.json({ error: message }, { status: 500 });
@@ -22,6 +23,13 @@ export async function POST(req: NextRequest) {
   try {
     const card: CustomCard = await req.json();
     const data = await getData();
+    const { isDemo } = resolveSessionConnection(auth.session, data);
+    if (isDemo) {
+      return NextResponse.json(
+        { error: 'Cards customizados não podem ser alterados no modo demonstração.' },
+        { status: 400 }
+      );
+    }
 
     if (!data.customCards) data.customCards = [];
 
@@ -51,6 +59,13 @@ export async function DELETE(req: NextRequest) {
     if (!id) throw new Error('ID do card não fornecido');
 
     const data = await getData();
+    const { isDemo } = resolveSessionConnection(auth.session, data);
+    if (isDemo) {
+      return NextResponse.json(
+        { error: 'Cards customizados não podem ser alterados no modo demonstração.' },
+        { status: 400 }
+      );
+    }
     const initialCount = (data.customCards || []).length;
 
     data.customCards = (data.customCards || []).filter((c) => String(c.id) !== String(id));

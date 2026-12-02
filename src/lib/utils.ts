@@ -69,3 +69,30 @@ export function isDateLike(val: any, colName?: string): boolean {
   }
   return false;
 }
+
+/**
+ * Converte strings de data (ISO/SQL ou DD/MM/YYYY[ HH:mm[:ss]]) ou Date em timestamp em ms.
+ * Retorna null para números puros, textos comuns ou datas inválidas.
+ */
+export function parseDateTimestamp(val: unknown): number | null {
+  if (val instanceof Date) {
+    return Number.isNaN(val.getTime()) ? null : val.getTime();
+  }
+  if (typeof val !== 'string') return null;
+  const trimmed = val.trim();
+  if (!trimmed) return null;
+
+  const brMatch = /^(\d{2})\/(\d{2})\/(\d{4})(?:[ T](\d{2}):(\d{2})(?::(\d{2}))?)?$/.exec(trimmed);
+  if (brMatch) {
+    const [, dd, mm, yyyy, hh = '0', mi = '0', ss = '0'] = brMatch;
+    const dt = new Date(Number(yyyy), Number(mm) - 1, Number(dd), Number(hh), Number(mi), Number(ss));
+    return Number.isNaN(dt.getTime()) ? null : dt.getTime();
+  }
+
+  if (/^\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?$/.test(trimmed)) {
+    const parsed = Date.parse(trimmed);
+    return Number.isNaN(parsed) ? null : parsed;
+  }
+
+  return null;
+}

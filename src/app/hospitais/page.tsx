@@ -305,26 +305,24 @@ export default function HospitaisPage() {
     }
   }, [resolvedVersion, periodFilter, activeConnId, getCached, setCached]);
 
-  // Carrega conexões e lista de hospitais ativos reaproveitando contexto global
+  // Carrega conexões e lista de hospitais ativos sempre atualizado da sessão
   useEffect(() => {
-    if (activeConnInfo) {
-      setActiveConnName(activeConnInfo.name);
-      setActiveConnId(activeConnInfo.id);
-      setHospitals(activeConnInfo.activeHospitals);
-      return;
-    }
+    let isMounted = true;
 
     fetch('/api/connections')
       .then(res => res.json())
       .then(storage => {
-        if (storage.activeConnectionId && storage.connections) {
-          const activeConn = storage.connections.find((c: DbConnection) => c.id === storage.activeConnectionId);
-          if (activeConn) {
-            setActiveConnName(activeConn.name);
-            setActiveConnId(activeConn.id);
-          }
+        if (!isMounted) return;
+
+        const connId = storage.activeConnectionId || '';
+        const activeConn = storage.connections?.find((c: DbConnection) => c.id === connId);
+        const connName = activeConn?.name || (connId === 'demo-sandbox' ? 'Ambiente de Demonstração (Sandbox)' : 'Oracle');
+        if (connId) {
+          setActiveConnName(connName);
+          setActiveConnId(connId);
         }
-        if (storage.hospitalsMapping) {
+
+        if (Array.isArray(storage.hospitalsMapping)) {
           const active = storage.hospitalsMapping
             .filter((h: HospitalMapping) => h.ativo)
             .map((h: HospitalMapping) => ({
@@ -333,15 +331,15 @@ export default function HospitaisPage() {
             }));
           setHospitals(active);
 
-          if (storage.activeConnectionId) {
+          if (connId) {
             setActiveConnInfo({
-              id: storage.activeConnectionId,
-              name: storage.connections?.find((c: any) => c.id === storage.activeConnectionId)?.name || 'Oracle',
+              id: connId,
+              name: connName,
               activeHospitals: active
             });
           }
 
-          // Suporte a seleção via query param ?id=X
+          let matchedByQuery = false;
           if (typeof window !== 'undefined') {
             const urlParams = new URLSearchParams(window.location.search);
             const targetId = urlParams.get('id');
@@ -349,16 +347,25 @@ export default function HospitaisPage() {
               const idx = active.findIndex((h: HospitalItem) => String(h.id) === String(targetId));
               if (idx !== -1) {
                 setSelectedIdx(idx);
+                matchedByQuery = true;
               }
             }
+          }
+          if (!matchedByQuery) {
+            setSelectedIdx(prev => (prev >= 0 && prev < active.length ? prev : 0));
           }
         }
       })
       .catch(err => {
+        if (!isMounted) return;
         console.error('Erro ao carregar conexões:', err);
         setError('Não foi possível obter a lista de hospitais configurados.');
       });
-  }, [activeConnInfo, setActiveConnInfo]);
+
+    return () => {
+      isMounted = false;
+    };
+  }, [setActiveConnInfo]);
 
   // Dispara busca quando hospital selecionado ou versão mudar
   useEffect(() => {

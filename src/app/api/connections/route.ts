@@ -6,6 +6,8 @@ import { sanitizeAuditOwner } from '@/lib/similarity';
 import { requireSession, resolveSessionConnection } from '@/lib/auth-guard';
 import { createSessionToken, SESSION_COOKIE_NAME, SESSION_DURATION_MS } from '@/lib/session';
 import {
+  DEMO_CONNECTION,
+  DEMO_CONNECTION_ID,
   DEFAULT_DEMO_HOSPITALS,
   DEMO_AUDIT_DOC_ID,
   DEMO_DOC_MAPPINGS,
@@ -25,16 +27,34 @@ function maskConnectionPasswords(data: Awaited<ReturnType<typeof getData>>) {
   return dataToSend;
 }
 
+function applySessionOverlay(
+  payload: Record<string, unknown>,
+  activeConnectionId: string | null,
+  isDemo: boolean
+) {
+  payload.activeConnectionId = activeConnectionId;
+  payload.isDemo = isDemo;
+  if (isDemo) {
+    payload.hospitalsMapping = DEFAULT_DEMO_HOSPITALS;
+    payload.docMappings = DEMO_DOC_MAPPINGS;
+    payload.auditDocId = DEMO_AUDIT_DOC_ID;
+    payload.reportBaseUrl = DEMO_REPORT_BASE_URL;
+    payload.customCards = [];
+  }
+  return payload;
+}
+
 export async function GET() {
   const auth = await requireSession();
   if (auth.errorResponse) return auth.errorResponse;
 
   const data = await getData();
+  const { connection, isDemo } = resolveSessionConnection(auth.session, data);
 
   if (auth.session.role !== 'ADMIN') {
-    const { connection, isDemo } = resolveSessionConnection(auth.session, data);
     return NextResponse.json({
       activeConnectionId: connection?.id ?? null,
+      isDemo,
       connections: connection
         ? [
             {
@@ -58,8 +78,7 @@ export async function GET() {
   }
 
   const masked = maskConnectionPasswords(data);
-  masked.activeConnectionId = auth.session.connectionId || data.activeConnectionId;
-  return NextResponse.json(masked);
+  return NextResponse.json(applySessionOverlay(masked, connection?.id ?? null, isDemo));
 }
 
 export async function POST(request: Request) {
@@ -68,7 +87,24 @@ export async function POST(request: Request) {
 
   const body = await request.json();
   const data = await getData();
+  const { connection: sessionConn, isDemo } = resolveSessionConnection(auth.session, data);
   let switchedConnection: DbConnection | null = null;
+
+  const demoBlockedTypes = new Set([
+    'SAVE_HOSPITALS_MAPPING',
+    'SAVE_DOC_MAPPINGS',
+    'SAVE_REPORT_URL',
+    'SAVE_AUDIT_PARAMS',
+  ]);
+  if (isDemo && demoBlockedTypes.has(String(body.type || ''))) {
+    return NextResponse.json(
+      {
+        error:
+          'Alterações de mapeamento não são permitidas no modo demonstração. Conecte-se a uma instância Oracle real.',
+      },
+      { status: 400 }
+    );
+  }
 
   if (body.type === 'SAVE_CONNECTION') {
     const conn: DbConnection = body.connection;
@@ -100,11 +136,14 @@ export async function POST(request: Request) {
     clearQueryCache();
     await resetOraclePool(String(body.id));
   } else if (body.type === 'SET_ACTIVE') {
-    const targetConn = data.connections.find(c => String(c.id) === String(body.id));
+    const allConnections = [...(data.connections || []), DEMO_CONNECTION];
+    const targetConn = allConnections.find(c => String(c.id) === String(body.id));
     if (!targetConn) {
       return NextResponse.json({ error: 'Conexão informada não encontrada.' }, { status: 404 });
     }
-    data.activeConnectionId = body.id;
+    if (targetConn.id !== DEMO_CONNECTION_ID) {
+      data.activeConnectionId = body.id;
+    }
     switchedConnection = targetConn;
     clearQueryCache();
   } else if (body.type === 'SAVE_QUERY') {
@@ -261,10 +300,14 @@ export async function POST(request: Request) {
   }
 
   await saveData(data);
-  const masked = maskConnectionPasswords(data);
-  masked.activeConnectionId = switchedConnection
+  const effectiveIsDemo = switchedConnection
+    ? switchedConnection.id === DEMO_CONNECTION_ID
+    : isDemo;
+  const effectiveConnectionId = switchedConnection
     ? switchedConnection.id
-    : auth.session.connectionId || data.activeConnectionId;
+    : sessionConn?.id ?? data.activeConnectionId;
+  const masked = maskConnectionPasswords(data);
+  applySessionOverlay(masked, effectiveConnectionId, effectiveIsDemo);
 
   const response = NextResponse.json(masked);
   if (switchedConnection) {

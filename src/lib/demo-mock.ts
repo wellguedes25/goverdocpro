@@ -1787,7 +1787,8 @@ export function executeDemoQuery(
   // 25. Main Documents Catalog (activeQuery / activeQueryV3)
   if (upperSql.includes('NM_TITULO') && upperSql.includes('CD_DOCUMENTO')) {
     const isV3 = upperSql.includes('EDITOR.EDITOR_DOCUMENTO');
-    const docs = DEMO_DOCS.filter((d) => !d.idle && d.engines.includes(isV3 ? 'V3' : 'V2'));
+    const docs = DEMO_DOCS.filter((d) => !d.idle && d.engines.includes(isV3 ? 'V3' : 'V2'))
+      .sort((a, b) => a.lastUsedHoursAgo - b.lastUsedHoursAgo);
     return docs.map((d) => {
       const scaledTotal = scaleVol(d.total90d);
       const hospCols = distributeBetweenDemoHospitals(scaledTotal, d.weights);

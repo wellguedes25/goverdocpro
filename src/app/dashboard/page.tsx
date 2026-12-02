@@ -160,7 +160,7 @@ function SlaRadialGauge({ percentage }: { percentage: number }) {
 }
 
 export default function Dashboard() {
-  const { docVersion, periodFilter, setPeriodFilter } = useUI();
+  const { docVersion, periodFilter, setPeriodFilter, setActiveConnInfo } = useUI();
   const router = useRouter();
   const resolvedVersion = docVersion || 'V3';
   const periodLabel = useMemo(() => formatPeriodLabel(periodFilter), [periodFilter]);
@@ -188,15 +188,32 @@ export default function Dashboard() {
   }, []);
 
   useEffect(() => {
+    let isMounted = true;
     fetch('/api/connections')
       .then((res) => res.json())
       .then((data) => {
+        if (!isMounted) return;
         if (data.activeConnectionId) {
           setActiveConnId(data.activeConnectionId);
+          const activeConn = data.connections?.find(
+            (c: { id: string; name?: string }) => c.id === data.activeConnectionId
+          );
+          const activeHospitals = Array.isArray(data.hospitalsMapping)
+            ? data.hospitalsMapping.filter((h: { ativo?: boolean }) => h.ativo)
+            : [];
+          setActiveConnInfo({
+            id: data.activeConnectionId,
+            name: activeConn?.name || data.activeConnectionId,
+            activeHospitals,
+          });
         }
       })
       .catch(console.error);
-  }, []);
+
+    return () => {
+      isMounted = false;
+    };
+  }, [setActiveConnInfo]);
 
   const fetchDashboardData = useCallback(
     async (force = false) => {

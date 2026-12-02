@@ -27,7 +27,7 @@ export async function GET(request: Request) {
   });
 
   const data = await getData();
-  const { connection: activeConn } = resolveSessionConnection(auth.session, data);
+  const { connection: activeConn, isDemo } = resolveSessionConnection(auth.session, data);
 
   if (!activeConn) {
     return NextResponse.json({
@@ -91,7 +91,9 @@ export async function GET(request: Request) {
         const value = Number(getCol(res?.[0], 'TOTAL_GERAL_PREENCHIDO') || 0);
         responseData = { total: Number(value).toLocaleString('pt-BR') };
       } else {
-        const customCard = (data.customCards || []).find(c => String(c.id) === String(type));
+        const customCard = !isDemo
+          ? (data.customCards || []).find(c => String(c.id) === String(type))
+          : undefined;
         if (customCard) {
           const res = await safeExecute(activeConn, customCard.query, type);
           const value = res?.[0]?.[Object.keys(res[0])[0]] || 0;

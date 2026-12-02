@@ -40,7 +40,7 @@ Este documento descreve todas as funcionalidades operacionais e estratégicas do
 ## 4. Catálogo Mestre de Documentos Clínicos (`/documentos`, `/documentos/[id]/campos` e `/documentos/[id]/versoes`)
 
 - **O que faz**:
-  - Matriz completa de todos os documentos publicados no Editor 2.0 ou 3.0 com busca instantânea, ordenação e visualização em **Tabela** ou **Grid de Cards**.
+  - Matriz completa de todos os documentos publicados no Editor 2.0 ou 3.0 com busca instantânea, ordenação padrão por **Último Uso** (mais recente primeiro, com comparação cronológica e `NULLS LAST`) e visualização em **Tabela** ou **Grid de Cards**.
   - **Matriz Pivot Multi-Empresa**: mostra exatamente em quais hospitais da rede cada documento teve uso e a data do último preenchimento.
   - **Modal Unificado 360° de Detalhes** ao selecionar qualquer documento:
     - Histórico de versões (`PUBLISHED`, `EDITABLE`/`TEST`, `HISTORY`), cabeçalho/rodapé vinculados, contagem de campos e regras, com atalho direto para comparação de versões V3.

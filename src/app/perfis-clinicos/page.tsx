@@ -98,13 +98,38 @@ function buildModuleTree(rows: Record<string, unknown>[]): ProfileModuleNode[] {
 }
 
 export default function PerfisClinicosPage() {
-  const { getCached, setCached, clearCache, activeConnInfo } = useUI();
+  const { getCached, setCached, clearCache, activeConnInfo, setActiveConnInfo } = useUI();
   const [profilesData, setProfilesData] = useState<Record<string, unknown>[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [selectedPerfilId, setSelectedPerfilId] = useState<string | null>(null);
   const [profileDetailsCache, setProfileDetailsCache] = useState<Record<string, ProfileModuleNode[]>>({});
   const [profileDetailsLoading, setProfileDetailsLoading] = useState(false);
+
+  useEffect(() => {
+    let isMounted = true;
+    fetch('/api/connections')
+      .then((res) => res.json())
+      .then((storage) => {
+        if (!isMounted || !storage.activeConnectionId) return;
+        const activeConn = storage.connections?.find(
+          (c: { id: string; name?: string }) => c.id === storage.activeConnectionId
+        );
+        const activeHospitalsList = Array.isArray(storage.hospitalsMapping)
+          ? storage.hospitalsMapping.filter((h: { ativo?: boolean }) => h.ativo)
+          : [];
+        setActiveConnInfo({
+          id: storage.activeConnectionId,
+          name: activeConn?.name || storage.activeConnectionId,
+          activeHospitals: activeHospitalsList,
+        });
+      })
+      .catch(() => {});
+
+    return () => {
+      isMounted = false;
+    };
+  }, [setActiveConnInfo]);
 
   const activeHospitals = useMemo<HospitalRef[]>(() => {
     const list = activeConnInfo?.activeHospitals;
