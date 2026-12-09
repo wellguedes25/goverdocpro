@@ -5,7 +5,7 @@ import {
   Layers, ChevronLeft, ChevronRight, Search, Plus, 
   ArrowRight, FileText, CheckCircle2, TrendingUp, Calendar, ArrowUpDown, Database
 } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { cn, formatDateBR } from '@/lib/utils';
 import { DocumentoFlexItem } from '@/types/migracao.types';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -217,7 +217,7 @@ export function KanbanBacklogRail({
 
                     <div className="pt-1 flex items-center justify-between border-t border-[#E9F0EF] text-[10px] text-[#6C8285]">
                       <span className="truncate max-w-[130px]">
-                        {doc.ultimo_uso ? new Date(doc.ultimo_uso).toLocaleDateString('pt-BR') : 'Legado V2'}
+                        {doc.ultimo_uso ? formatDateBR(doc.ultimo_uso) : 'Legado V2'}
                       </span>
 
                       <Button

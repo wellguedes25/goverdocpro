@@ -1694,24 +1694,45 @@ export function executeDemoQuery(
   }
 
   // 16. SLA Assinatura (Dashboard & Hospital Quality)
+  // Valores derivados da mesma base sintética do volume total (soma dos
+  // total90d dos DEMO_DOCS, escalada pelo período), para que as faixas
+  // somem o mesmo total do volume. As proporções preservam a distribuição
+  // histórica das faixas; a última faixa absorve o arredondamento.
   if (upperSql.includes('FAIXA_SLA')) {
     const hospId = Number(getBindValue(binds, 'ID')) || 0;
     const factor = hospId === 901 ? 0.55 : hospId === 902 ? 0.45 : 1;
-    return [
-      { FAIXA_SLA: 'Até 1 hora', TOTAL: Math.round(74200 * factor) },
-      { FAIXA_SLA: '1 a 6 horas', TOTAL: Math.round(21800 * factor) },
-      { FAIXA_SLA: '6 a 24 horas', TOTAL: Math.round(9120 * factor) },
-      { FAIXA_SLA: 'Acima de 24 horas', TOTAL: Math.round(2640 * factor) },
-      { FAIXA_SLA: 'Pendente de Assinatura', TOTAL: Math.round(1620 * factor) },
+    const baseTotal = Math.round(
+      DEMO_DOCS.reduce((acc, d) => acc + scaleVol(d.total90d), 0) * factor
+    );
+    const slaProportions = [74200, 21800, 9120, 2640, 1620];
+    const slaSum = slaProportions.reduce((a, b) => a + b, 0);
+    const slaLabels = [
+      'Até 1 hora',
+      '1 a 6 horas',
+      '6 a 24 horas',
+      'Acima de 24 horas',
+      'Pendente de Assinatura',
     ];
+    const slaTotals = slaProportions.map((p, idx) =>
+      idx === slaProportions.length - 1
+        ? baseTotal - slaProportions.slice(0, -1).reduce((acc, q) => acc + Math.round((baseTotal * q) / slaSum), 0)
+        : Math.round((baseTotal * p) / slaSum)
+    );
+    return slaLabels.map((label, idx) => ({ FAIXA_SLA: label, TOTAL: slaTotals[idx] }));
   }
 
   // 17. Shift Volume (volumeTurno)
+  // Derivado da mesma base do volume total, para que Dia + Noite somem o
+  // volume do período selecionado. A proporção preserva a divisão
+  // histórica (78.420 dia / 39.750 noite).
   if (upperSql.includes('TURNO')) {
     const hospId = Number(getBindValue(binds, 'ID')) || 0;
     const factor = hospId === 901 ? 0.56 : hospId === 902 ? 0.44 : 1;
-    const dia = Math.round(78420 * factor);
-    const noite = Math.round(39750 * factor);
+    const baseTotal = Math.round(
+      DEMO_DOCS.reduce((acc, d) => acc + scaleVol(d.total90d), 0) * factor
+    );
+    const dia = Math.round((baseTotal * 78420) / 118170);
+    const noite = Math.max(0, baseTotal - dia);
     return [
       { TURNO: 'DIA', QTD: dia, TOTAL: dia },
       { TURNO: 'NOITE', QTD: noite, TOTAL: noite },
@@ -1737,6 +1758,14 @@ export function executeDemoQuery(
       DS_DOCUMENTO: d.name,
       STATUS_OCIOSIDADE: 'SEM USO NO PERÍODO',
     }));
+  }
+
+  // 19b. Dashboard Catalog Totals (COUNT de templates por motor, CD_TIPO_ITEM = 13)
+  if (upperSql.includes('TOTAL_TEMPLATES')) {
+    const isV3 = upperSql.includes('EDITOR.EDITOR_DOCUMENTO');
+    const targetEngine: 'V3' | 'V2' = isV3 ? 'V3' : 'V2';
+    const total = DEMO_DOCS.filter((d) => d.engines.includes(targetEngine)).length;
+    return [{ TOTAL_TEMPLATES: total }];
   }
 
   // 20. Dashboard 24h KPI (prod24h - checked BEFORE TOTAL_GERAL_PREENCHIDO / TOTAL_GERAL)

@@ -191,6 +191,21 @@ const QUERY_DEFINITIONS: QueryDef[] = [
     icon: CircleX,
   },
   {
+    id: 'v3_ana_catalog_totals',
+    title: 'Totais do Catálogo (Templates)',
+    defaultTitle: 'Catálogo clínico',
+    description: 'Total de templates do Editor 3.0 (CD_TIPO_ITEM = 13). Alimenta o KPI "Catálogo clínico" do Dashboard; sem essa consulta o KPI mostra "não disponível".',
+    module: 'analiticos',
+    moduleLabel: MODULE_LABELS.analiticos,
+    engine: 'V3',
+    saveType: 'SAVE_KPI_CATALOG_TOTALS_V3',
+    defaultSql: DEFAULT_SQL_QUERIES.analyticQueriesV3.catalogTotals,
+    enabledKey: 'catalogTotals',
+    supportsTitleEdit: true,
+    aiContext: 'Contagem total de templates do Editor 3.0 (CD_TIPO_ITEM = 13)',
+    icon: Database,
+  },
+  {
     id: 'v3_ana_volume3m',
     title: 'Volume Consolidado do Período',
     defaultTitle: 'Volume no Período',
@@ -238,28 +253,26 @@ const QUERY_DEFINITIONS: QueryDef[] = [
   {
     id: 'v3_ana_turno',
     title: 'Dinâmica de Turnos (Dia / Noite)',
-    description: 'Distribuição assistencial entre plantão diurno (07h-18h) e noturno nos últimos 7 dias.',
+    description: 'Distribuição assistencial entre plantão diurno (07h-18h) e noturno no período selecionado.',
     module: 'analiticos',
     moduleLabel: MODULE_LABELS.analiticos,
     engine: 'V3',
     saveType: 'SAVE_KPI_VOLUME_TURNO_V3',
     defaultSql: DEFAULT_SQL_QUERIES.analyticQueriesV3.volumeTurno,
-    fixedWindowBadge: 'Fixo 7d',
-    aiContext: 'Distribuição de preenchimentos por turno dia e noite nos últimos 7 dias',
+    aiContext: 'Distribuição de preenchimentos por turno dia e noite no período selecionado',
     icon: Activity,
   },
   {
     id: 'v3_ana_sla',
     title: 'SLA de Assinatura (Tempo de Fechamento)',
-    description: 'Faixas de tempo entre criação e fechamento dos documentos assinados nos últimos 30 dias.',
+    description: 'Faixas de tempo entre criação e fechamento dos documentos assinados no período selecionado.',
     module: 'analiticos',
     moduleLabel: MODULE_LABELS.analiticos,
     engine: 'V3',
     saveType: 'SAVE_KPI_SLA_ASSINATURA_V3',
     defaultSql: DEFAULT_SQL_QUERIES.analyticQueriesV3.slaAssinatura,
     requiredBinds: [':ID'],
-    fixedWindowBadge: 'Fixo 30d',
-    aiContext: 'Faixas de SLA de assinatura por empresa nos últimos 30 dias usando :ID',
+    aiContext: 'Faixas de SLA de assinatura por empresa no período selecionado usando :ID',
     icon: ShieldCheck,
   },
   {
@@ -444,6 +457,21 @@ const QUERY_DEFINITIONS: QueryDef[] = [
     icon: CircleX,
   },
   {
+    id: 'v2_ana_catalog_totals',
+    title: 'Totais do Catálogo (Templates Flex)',
+    defaultTitle: 'Catálogo clínico',
+    description: 'Total de templates do Editor 2.0 (CD_TIPO_ITEM = 13). Alimenta o KPI "Catálogo clínico" do Dashboard; sem essa consulta o KPI mostra "não disponível".',
+    module: 'analiticos',
+    moduleLabel: MODULE_LABELS.analiticos,
+    engine: 'V2',
+    saveType: 'SAVE_KPI_CATALOG_TOTALS',
+    defaultSql: DEFAULT_SQL_QUERIES.analyticQueries.catalogTotals,
+    enabledKey: 'catalogTotals',
+    supportsTitleEdit: true,
+    aiContext: 'Contagem total de templates do Editor 2.0 Flex (CD_TIPO_ITEM = 13)',
+    icon: Database,
+  },
+  {
     id: 'v2_ana_volume3m',
     title: 'Volume Consolidado do Período (Flex)',
     defaultTitle: 'Volume no Período',
@@ -491,28 +519,26 @@ const QUERY_DEFINITIONS: QueryDef[] = [
   {
     id: 'v2_ana_turno',
     title: 'Dinâmica de Turnos (Dia / Noite)',
-    description: 'Distribuição dia vs. noite nos últimos 7 dias no DBAMV.',
+    description: 'Distribuição dia vs. noite no período selecionado no DBAMV.',
     module: 'analiticos',
     moduleLabel: MODULE_LABELS.analiticos,
     engine: 'V2',
     saveType: 'SAVE_KPI_VOLUME_TURNO',
     defaultSql: DEFAULT_SQL_QUERIES.analyticQueries.volumeTurno,
-    fixedWindowBadge: 'Fixo 7d',
-    aiContext: 'Distribuição por turno dia e noite nos últimos 7 dias',
+    aiContext: 'Distribuição por turno dia e noite no período selecionado',
     icon: Activity,
   },
   {
     id: 'v2_ana_sla',
     title: 'SLA de Assinatura (Tempo de Fechamento)',
-    description: 'Faixas de tempo até fechamento nos últimos 30 dias.',
+    description: 'Faixas de tempo até fechamento no período selecionado.',
     module: 'analiticos',
     moduleLabel: MODULE_LABELS.analiticos,
     engine: 'V2',
     saveType: 'SAVE_KPI_SLA_ASSINATURA',
     defaultSql: DEFAULT_SQL_QUERIES.analyticQueries.slaAssinatura,
     requiredBinds: [':ID'],
-    fixedWindowBadge: 'Fixo 30d',
-    aiContext: 'Faixas de SLA de assinatura nos últimos 30 dias usando :ID',
+    aiContext: 'Faixas de SLA de assinatura no período selecionado usando :ID',
     icon: ShieldCheck,
   },
   {
@@ -618,6 +644,7 @@ interface StorageApiResponse {
   analyticQueries?: {
     top10?: string;
     idle?: string;
+    catalogTotals?: string;
     volume3m?: string;
     unitAdherence?: string;
     unitInactivity?: string;
@@ -627,6 +654,7 @@ interface StorageApiResponse {
   analyticQueriesV3?: {
     top10?: string;
     idle?: string;
+    catalogTotals?: string;
     volume3m?: string;
     unitAdherence?: string;
     unitInactivity?: string;
@@ -661,6 +689,7 @@ function extractSqlValuesFromStorage(storage: StorageApiResponse): Record<string
     v3_kpi_assinados: storage.kpiQueriesV3?.assinados || '',
     v3_ana_top10: storage.analyticQueriesV3?.top10 || '',
     v3_ana_idle: storage.analyticQueriesV3?.idle || '',
+    v3_ana_catalog_totals: storage.analyticQueriesV3?.catalogTotals || '',
     v3_ana_volume3m: storage.analyticQueriesV3?.volume3m || '',
     v3_ana_unit_adherence: storage.analyticQueriesV3?.unitAdherence || '',
     v3_ana_unit_inactivity: storage.analyticQueriesV3?.unitInactivity || '',
@@ -680,6 +709,7 @@ function extractSqlValuesFromStorage(storage: StorageApiResponse): Record<string
     v2_kpi_assinados: storage.kpiQueries?.assinados || '',
     v2_ana_top10: storage.analyticQueries?.top10 || '',
     v2_ana_idle: storage.analyticQueries?.idle || '',
+    v2_ana_catalog_totals: storage.analyticQueries?.catalogTotals || '',
     v2_ana_volume3m: storage.analyticQueries?.volume3m || '',
     v2_ana_unit_adherence: storage.analyticQueries?.unitAdherence || '',
     v2_ana_unit_inactivity: storage.analyticQueries?.unitInactivity || '',

@@ -248,6 +248,13 @@ export async function POST(request: Request) {
     if (!data.analyticQueriesV3) data.analyticQueriesV3 = { ...data.analyticQueries };
     data.analyticQueriesV3.slaAssinatura = body.query;
     clearQueryCache();
+  } else if (body.type === 'SAVE_KPI_CATALOG_TOTALS') {
+    data.analyticQueries.catalogTotals = body.query;
+    clearQueryCache();
+  } else if (body.type === 'SAVE_KPI_CATALOG_TOTALS_V3') {
+    if (!data.analyticQueriesV3) data.analyticQueriesV3 = { ...data.analyticQueries };
+    data.analyticQueriesV3.catalogTotals = body.query;
+    clearQueryCache();
   } else if (body.type === 'SAVE_HOSPITAL_KPIS') {
     if (!data.hospitalQueries) data.hospitalQueries = { kpis: '', detailTable: '', top5: '' };
     data.hospitalQueries.kpis = body.query;

@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getData } from '@/lib/storage';
 import { executeQuery } from '@/lib/oracle';
+import { normalizePeriodFilter } from '@/lib/period';
 import { requireSession, resolveSessionConnection } from '@/lib/auth-guard';
 
 const getGlobalSlaQuery = (version: string) => {
@@ -31,7 +32,7 @@ const getGlobalSlaQuery = (version: string) => {
       A.CD_MULTI_EMPRESA IN (/* DYNAMIC_HOSPITALS_IN */)
       AND PDC.TP_STATUS = 'ASSINADO'
       AND ED.CD_TIPO_ITEM = 13
-      AND PDC.DH_CRIACAO >= TRUNC(SYSDATE) - 30
+      AND PDC.DH_CRIACAO >= TRUNC(SYSDATE) - /* DYNAMIC_PERIOD_DAYS */
   GROUP BY 
       CASE 
           WHEN (PDC.DH_FECHAMENTO - PDC.DH_CRIACAO) * 24 <= 2 THEN '0-2h'
@@ -50,6 +51,11 @@ export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const force = searchParams.get('force') === 'true';
   const version = searchParams.get('version') || 'V2';
+  const period = normalizePeriodFilter({
+    days: searchParams.get('days'),
+    startDate: searchParams.get('startDate'),
+    endDate: searchParams.get('endDate'),
+  });
 
   const data = await getData();
   const { connection: activeConn } = resolveSessionConnection(auth.session, data);
@@ -60,7 +66,7 @@ export async function GET(request: Request) {
 
   try {
     const query = getGlobalSlaQuery(version);
-    const slaRes = await executeQuery(activeConn, query, {}, { ttlSeconds: 600, forceRefresh: force });
+    const slaRes = await executeQuery(activeConn, query, {}, { ttlSeconds: 600, forceRefresh: force, period });
     const slaRows: any[] = Array.isArray(slaRes) ? slaRes : [];
 
     // Calcular SLA Global (< 24h)

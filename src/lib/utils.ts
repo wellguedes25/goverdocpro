@@ -47,6 +47,20 @@ export function formatDateTime(val: any): string {
 }
 
 /**
+ * Formata uma data no padrão local dd/mm/aaaa (sem hora).
+ * Usar para "último uso" e demais datas que não precisam da hora;
+ * para data + hora, usar formatDateTime.
+ */
+export function formatDateBR(val: unknown): string {
+  if (val === undefined || val === null || val === '') return '—';
+  const d = val instanceof Date ? val : new Date(val as string | number | Date);
+  if (isNaN(d.getTime())) {
+    return String(val);
+  }
+  return d.toLocaleDateString('pt-BR');
+}
+
+/**
  * Detecta se uma coluna ou valor representa uma data/hora
  */
 export function isDateLike(val: any, colName?: string): boolean {

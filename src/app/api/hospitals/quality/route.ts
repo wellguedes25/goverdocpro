@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getData } from '@/lib/storage';
 import { executeQuery } from '@/lib/oracle';
+import { normalizePeriodFilter } from '@/lib/period';
 import { requireSession, resolveSessionConnection } from '@/lib/auth-guard';
 
 const DEFAULT_SLA_QUERY = `
@@ -20,7 +21,7 @@ JOIN
 WHERE 
     A.CD_MULTI_EMPRESA = :ID
     AND PDC.TP_STATUS = 'ASSINADO'
-    AND PDC.DH_CRIACAO >= TRUNC(SYSDATE) - 30
+    AND PDC.DH_CRIACAO >= TRUNC(SYSDATE) - /* DYNAMIC_PERIOD_DAYS */
 GROUP BY 
     CASE 
         WHEN (PDC.DH_FECHAMENTO - PDC.DH_CRIACAO) * 24 <= 2 THEN '0-2h'
@@ -39,6 +40,11 @@ export async function GET(request: Request) {
   const hospitalId = searchParams.get('id');
   const version = (searchParams.get('version') || 'V2').toUpperCase();
   const isV3 = version === 'V3';
+  const period = normalizePeriodFilter({
+    days: searchParams.get('days'),
+    startDate: searchParams.get('startDate'),
+    endDate: searchParams.get('endDate'),
+  });
 
   if (!hospitalId) {
     return NextResponse.json({ error: 'Hospital ID is required' }, { status: 400 });
@@ -61,7 +67,7 @@ export async function GET(request: Request) {
     const numericHospitalId = isNaN(Number(hospitalId)) ? hospitalId : Number(hospitalId);
     const binds = /:ID\b/i.test(slaSql) ? { ID: numericHospitalId } : {};
 
-    const slaRes = await executeQuery(activeConn, slaSql, binds, { ttlSeconds: 600, forceRefresh: force });
+    const slaRes = await executeQuery(activeConn, slaSql, binds, { ttlSeconds: 600, forceRefresh: force, period });
 
     return NextResponse.json({
       sla: slaRes || [],

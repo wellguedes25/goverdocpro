@@ -692,7 +692,7 @@ export function DocumentDetailsModal({
                 </button>
               )}
             </div>
-            <h3 className="text-lg sm:text-xl font-bold text-[var(--foreground)] tracking-tight leading-snug truncate">
+            <h3 className="text-lg sm:text-xl font-bold text-[var(--foreground)] tracking-tight leading-snug truncate" title={resolvedDocTitle}>
               {resolvedDocTitle}
             </h3>
           </div>
@@ -830,7 +830,7 @@ export function DocumentDetailsModal({
                       </span>
                     </div>
                     <div className="mt-2 space-y-1.5">
-                      <span className="text-[11px] text-[#465B5E] truncate block">
+                      <span className="text-[11px] text-[#465B5E] truncate block" title={`${getVersionLifecycleMeta(resolveVersionLifecycle(activeSpecs), docVersion).label} • ID ${activeSpecs.CODIGO_VERSAO_DOCUMENTO || '—'}`}>
                         {getVersionLifecycleMeta(resolveVersionLifecycle(activeSpecs), docVersion).label} • ID {activeSpecs.CODIGO_VERSAO_DOCUMENTO || '—'}
                       </span>
                       {hasTestVersion && testVersion && (
@@ -1258,7 +1258,7 @@ export function DocumentDetailsModal({
                       <div key={actionKey} className="bg-[var(--card-subtle)] border border-[var(--border)] rounded-2xl overflow-hidden text-xs flex flex-col">
                         <div className="p-3.5 border-b border-[var(--border)] flex items-start justify-between gap-2">
                           <div className="min-w-0">
-                            <span className="font-bold text-[var(--foreground)] block truncate">
+                            <span className="font-bold text-[var(--foreground)] block truncate" title={ruleDesc}>
                               {ruleDesc}
                             </span>
                             <span className="text-[11px] text-[var(--muted)] mt-0.5 block">

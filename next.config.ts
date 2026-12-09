@@ -15,6 +15,14 @@ const cspDirectives = [
 const nextConfig: NextConfig = {
   output: 'standalone',
   serverExternalPackages: ['oracledb'],
+  async redirects() {
+    return [
+      // O módulo de similaridade foi renomeado: a rota antiga /auditoria
+      // passa a apontar para /similaridade. Redirect temporário até
+      // confirmar que não há outro consumidor da rota antiga.
+      { source: '/auditoria', destination: '/similaridade', permanent: false },
+    ];
+  },
   async headers() {
     const securityHeaders = [
       {

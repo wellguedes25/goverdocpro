@@ -55,7 +55,8 @@ interface DashboardStats {
 interface DashboardAnalytics {
   top10?: Top10Item[];
   unitAdherence?: UnitAdherenceItem[];
-  idle?: Array<{ TOTAL_TEMPLATES?: number; TOTAL_DOCS_OCIOSOS?: number }>;
+  idle?: Array<{ CD_DOCUMENTO?: number; DS_DOCUMENTO?: string; STATUS_OCIOSIDADE?: string }>;
+  catalogTotals?: { TOTAL_TEMPLATES?: number | null };
   volumeTurno?: TurnoItem[];
 }
 
@@ -244,7 +245,7 @@ export default function Dashboard() {
         const [resStats, resAnalytics, resQuality] = await Promise.all([
           fetch(`/api/dashboard/stats?version=${resolvedVersion}&${periodParams}${forceParam}`).then((r) => r.json()),
           fetch(`/api/dashboard/analytics?version=${resolvedVersion}&${periodParams}${forceParam}`).then((r) => r.json()),
-          fetch(`/api/dashboard/quality?version=${resolvedVersion}${forceParam}`).then((r) => r.json()),
+          fetch(`/api/dashboard/quality?version=${resolvedVersion}&${periodParams}${forceParam}`).then((r) => r.json()),
         ]);
 
         if (resStats.error) throw new Error(resStats.error);
@@ -288,12 +289,27 @@ export default function Dashboard() {
     [unitList]
   );
 
-  const idleItem = analytics?.idle?.[0];
-  const totalTemplates = Number(idleItem?.TOTAL_TEMPLATES || 0);
-  const idleTemplates = Number(idleItem?.TOTAL_DOCS_OCIOSOS || 0);
-  const activeTemplates = Math.max(0, totalTemplates - idleTemplates);
-  const activeRatio = totalTemplates > 0 ? Math.round((activeTemplates / totalTemplates) * 100) : 0;
-  const idleRatio = totalTemplates > 0 ? Math.max(0, 100 - activeRatio) : 0;
+  // Totais do catálogo vêm da query agregada catalogTotals (COUNT com
+  // CD_TIPO_ITEM = 13, por motor). A query de ociosidade devolve uma linha
+  // por documento ocioso, então o total de ociosos é o tamanho da lista.
+  // Quando o contrato não é atendido (ex.: consultas antigas salvas sem a
+  // query catalogTotals), os valores ficam null e a tela mostra
+  // "não disponível" em vez de zero silencioso.
+  const catalogTotalsRaw = analytics?.catalogTotals?.TOTAL_TEMPLATES;
+  const totalTemplates =
+    catalogTotalsRaw === null || catalogTotalsRaw === undefined
+      ? null
+      : Number(catalogTotalsRaw);
+  const idleTemplates = analytics?.idle ? analytics.idle.length : null;
+  const catalogTotalsAvailable = totalTemplates !== null && idleTemplates !== null;
+  const activeTemplates = catalogTotalsAvailable
+    ? Math.max(0, (totalTemplates as number) - (idleTemplates as number))
+    : null;
+  const activeRatio =
+    catalogTotalsAvailable && (totalTemplates as number) > 0
+      ? Math.round(((activeTemplates as number) / (totalTemplates as number)) * 100)
+      : null;
+  const idleRatio = activeRatio === null ? null : Math.max(0, 100 - activeRatio);
 
   const turnos = useMemo(() => analytics?.volumeTurno ?? [], [analytics]);
   const turnoDia = Number(turnos.find((t) => t.TURNO === 'DIA')?.QTD || 0);
@@ -470,12 +486,16 @@ export default function Dashboard() {
                 <span
                   className={cn(
                     'px-2 py-0.5 rounded-full text-[10.5px] font-bold border',
-                    idleTemplates > 0
+                    idleTemplates !== null && idleTemplates > 0
                       ? 'bg-[#C83E3B]/35 text-[#FCA5A5] border-[#F87171]/35'
                       : 'bg-[#0F8B6D]/30 text-[#6EE7B7] border-[#34D399]/30'
                   )}
                 >
-                  {idleTemplates > 0 ? 'Requer revisão' : 'Saudável'}
+                  {idleTemplates === null
+                    ? 'Não disponível'
+                    : idleTemplates > 0
+                      ? 'Requer revisão'
+                      : 'Saudável'}
                 </span>
               </div>
               <div className="flex items-end justify-between gap-3 mt-3">
@@ -483,16 +503,20 @@ export default function Dashboard() {
                   <div className="text-[28px] font-bold font-[family-name:var(--font-manrope)] tabular-nums text-white tracking-tight leading-none">
                     {loading ? (
                       <Skeleton className="h-7 w-20 bg-white/15" />
+                    ) : idleTemplates === null ? (
+                      '—'
                     ) : (
                       String(idleTemplates).padStart(2, '0')
                     )}
                   </div>
                   <div className="text-[11px] text-white/65 mt-1">
-                    de {totalTemplates} templates ({activeRatio}% ativos)
+                    {catalogTotalsAvailable
+                      ? `de ${totalTemplates} templates (${activeRatio}% ativos)`
+                      : 'totais do catálogo não disponíveis'}
                   </div>
                 </div>
                 <MiniSparkline
-                  strokeColor={idleTemplates > 0 ? '#FCA5A5' : '#6EE7B7'}
+                  strokeColor={idleTemplates !== null && idleTemplates > 0 ? '#FCA5A5' : '#6EE7B7'}
                   points="2,16 18,19 34,12 50,15 64,9 78,11"
                 />
               </div>
@@ -761,7 +785,7 @@ export default function Dashboard() {
           <div className="grid grid-cols-2 gap-3 my-4">
             <div className="rounded-2xl bg-white/8 border border-white/12 p-3.5">
               <div className="text-[22px] font-bold font-[family-name:var(--font-manrope)] text-white tabular-nums leading-none">
-                {loading ? <Skeleton className="h-6 w-12 bg-white/15" /> : idleTemplates}
+                {loading ? <Skeleton className="h-6 w-12 bg-white/15" /> : idleTemplates === null ? '—' : idleTemplates}
               </div>
               <div className="text-[11px] text-white/70 mt-1.5">
                 Modelos ociosos
@@ -783,12 +807,12 @@ export default function Dashboard() {
             <div className="space-y-1.5">
               <div className="flex items-center justify-between text-[11.5px]">
                 <span className="text-white/80">Catálogo em uso</span>
-                <span className="font-mono font-bold text-white tabular-nums">{activeRatio}%</span>
+                <span className="font-mono font-bold text-white tabular-nums">{activeRatio === null ? '—' : `${activeRatio}%`}</span>
               </div>
               <div className="h-2 w-full rounded-full bg-white/12 overflow-hidden">
                 <div
                   className="h-full rounded-full bg-[#34D399] transition-all duration-500"
-                  style={{ width: `${activeRatio}%` }}
+                  style={{ width: `${activeRatio ?? 0}%` }}
                 />
               </div>
             </div>
@@ -813,7 +837,11 @@ export default function Dashboard() {
           <div className="rounded-2xl bg-white p-3 flex items-center justify-between gap-3 shadow-sm">
             <div className="min-w-0">
               <div className="text-[12.5px] font-bold text-[#0F2022] truncate">
-                {idleTemplates > 0 ? `${idleTemplates} modelos para revisar` : 'Catálogo em conformidade'}
+                {idleTemplates === null
+                  ? 'Totais do catálogo não disponíveis'
+                  : idleTemplates > 0
+                    ? `${idleTemplates} modelos para revisar`
+                    : 'Catálogo em conformidade'}
               </div>
               <div className="text-[11px] text-[#6C8285] truncate">
                 Saneamento e padronização {resolvedVersion}
@@ -855,7 +883,7 @@ export default function Dashboard() {
           <div className="my-5 space-y-4">
             <div className="flex items-baseline gap-2">
               <span className="text-[28px] font-bold font-[family-name:var(--font-manrope)] text-[#0F2022] tabular-nums leading-none">
-                {loading ? <Skeleton className="h-7 w-20" /> : totalTemplates.toLocaleString('pt-BR')}
+                {loading ? <Skeleton className="h-7 w-20" /> : totalTemplates === null ? '—' : totalTemplates.toLocaleString('pt-BR')}
               </span>
               <span className="text-[12px] text-[#6C8285]">modelos cadastrados</span>
             </div>
@@ -863,11 +891,11 @@ export default function Dashboard() {
             <div className="h-3 w-full rounded-full bg-[#EFF4F4] overflow-hidden flex gap-0.5">
               <div
                 className="h-full bg-[#0F4C52] rounded-l-full transition-all duration-500"
-                style={{ width: `${activeRatio}%` }}
+                style={{ width: `${activeRatio ?? 0}%` }}
               />
               <div
                 className="h-full bg-[#C87D1A] rounded-r-full transition-all duration-500"
-                style={{ width: `${idleRatio}%` }}
+                style={{ width: `${idleRatio ?? 0}%` }}
               />
             </div>
 
@@ -877,7 +905,7 @@ export default function Dashboard() {
                 <div>
                   <div className="text-[11px] text-[#6C8285]">Ativos em uso</div>
                   <div className="text-[14px] font-bold font-mono text-[#0F2022] tabular-nums">
-                    {activeTemplates.toLocaleString('pt-BR')} ({activeRatio}%)
+                    {activeTemplates === null ? '—' : `${activeTemplates.toLocaleString('pt-BR')} (${activeRatio}%)`}
                   </div>
                 </div>
               </div>
@@ -886,7 +914,7 @@ export default function Dashboard() {
                 <div>
                   <div className="text-[11px] text-[#6C8285]">Ociosos</div>
                   <div className="text-[14px] font-bold font-mono text-[#0F2022] tabular-nums">
-                    {idleTemplates.toLocaleString('pt-BR')} ({idleRatio}%)
+                    {idleTemplates === null ? '—' : `${idleTemplates.toLocaleString('pt-BR')} (${idleRatio}%)`}
                   </div>
                 </div>
               </div>
@@ -976,7 +1004,7 @@ export default function Dashboard() {
             <div>
               <h3 className="text-[15px] font-bold text-[#0F2022]">Fluxo por Turno</h3>
               <p className="text-[12px] text-[#6C8285] mt-0.5">
-                Carga assistencial · últimos 7 dias
+                Carga assistencial · {periodLabel.phrase}
               </p>
             </div>
             <div className="flex items-center gap-3 text-[11px] font-medium text-[#465B5E]">

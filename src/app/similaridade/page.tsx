@@ -51,7 +51,7 @@ import * as XLSX from 'xlsx';
 import toast, { Toaster } from 'react-hot-toast';
 import { useUI } from '@/context/UIContext';
 import { useRouter } from 'next/navigation';
-import { getToday, get30DaysAgo, getVal } from '@/lib/utils';
+import { getToday, get30DaysAgo, getVal, formatDateTime } from '@/lib/utils';
 
 // Componentes modulares
 import { DiffText } from '@/components/similaridade/DiffText';
@@ -1385,8 +1385,8 @@ export default function SimilaridadePage() {
                                   {(() => {
                                     const iso = getVal(row, 'DATA_HORA_ISO');
                                     const raw = getVal(row, 'DATA_HORA');
-                                    const d = iso ? new Date(iso.replace(' ', 'T')) : new Date(raw);
-                                    return isNaN(d.getTime()) ? 'Data Inválida' : d.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+                                    const d = iso ? new Date(String(iso).replace(' ', 'T')) : new Date(raw);
+                                    return isNaN(d.getTime()) ? 'Data Inválida' : formatDateTime(d).slice(0, 16);
                                   })()}
                                 </span>
                               </div>

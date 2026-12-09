@@ -278,7 +278,7 @@ export default function HospitaisPage() {
       const periodParams = getPeriodQueryParams(periodFilter);
       const [resStats, resQuality] = await Promise.all([
         fetch(`/api/hospitals/stats?id=${hId}&version=${resolvedVersion}&${periodParams}${forceParam}`),
-        fetch(`/api/hospitals/quality?id=${hId}&version=${resolvedVersion}${forceParam}`)
+        fetch(`/api/hospitals/quality?id=${hId}&version=${resolvedVersion}&${periodParams}${forceParam}`)
       ]);
 
       const jsonStats = await resStats.json();

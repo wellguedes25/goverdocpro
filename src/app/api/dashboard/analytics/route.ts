@@ -54,6 +54,7 @@ export async function GET(request: Request) {
       switch (type) {
         case 'top10': result = await safeExecute(activeConn, analyticQueries.top10, 'top10'); break;
         case 'idle': result = await safeExecute(activeConn, analyticQueries.idle, 'idle'); break;
+        case 'catalogTotals': result = await safeExecute(activeConn, analyticQueries.catalogTotals, 'catalogTotals', [{ TOTAL_TEMPLATES: null }]); break;
         case 'volume3m': 
           const volRes = await safeExecute(activeConn, analyticQueries.volume3m, 'volume3m', [{ TOTAL: 0 }]) as any[];
           result = (Array.isArray(volRes) && volRes[0]) ? (volRes[0][Object.keys(volRes[0])[0]] ?? 0) : 0;
@@ -68,9 +69,10 @@ export async function GET(request: Request) {
     }
 
     // Execução total (comportamento original)
-    const [top10Res, idleRes, volume3mRes, adherenceRes, inactivityRes, turnoRes, slaRes] = await Promise.all([
+    const [top10Res, idleRes, catalogTotalsRes, volume3mRes, adherenceRes, inactivityRes, turnoRes, slaRes] = await Promise.all([
       safeExecute(activeConn, analyticQueries.top10, 'top10'),
       safeExecute(activeConn, analyticQueries.idle, 'idle'),
+      safeExecute(activeConn, analyticQueries.catalogTotals, 'catalogTotals', [{ TOTAL_TEMPLATES: null }]),
       safeExecute(activeConn, analyticQueries.volume3m, 'volume3m', [{ TOTAL: 0 }]),
       safeExecute(activeConn, analyticQueries.unitAdherence, 'unitAdherence'),
       safeExecute(activeConn, analyticQueries.unitInactivity, 'unitInactivity'),
@@ -81,6 +83,7 @@ export async function GET(request: Request) {
     return NextResponse.json({
       top10: top10Res || [],
       idle: idleRes || [],
+      catalogTotals: (Array.isArray(catalogTotalsRes) && catalogTotalsRes[0]) ? catalogTotalsRes[0] : { TOTAL_TEMPLATES: null },
       volume3m: (Array.isArray(volume3mRes) && volume3mRes[0]) ? ((volume3mRes as any[])[0][Object.keys((volume3mRes as any[])[0])[0]] ?? 0) : 0,
       unitAdherence: adherenceRes || [],
       unitInactivity: inactivityRes || [],

@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useCallback, useMemo, useRef, Suspense } from 'react';
-import { useSearchParams } from 'next/navigation';
+import { useSearchParams, useRouter, usePathname } from 'next/navigation';
 import {
   Loader2,
   GitFork,
@@ -37,28 +37,57 @@ import type {
 
 function LineageFlowContent() {
   const searchParams = useSearchParams();
+  const router = useRouter();
+  const pathname = usePathname();
   const urlFocusRaw = searchParams.get('focus') || '';
   const urlFocusNum = /^\d+$/.test(urlFocusRaw) ? Number(urlFocusRaw) : null;
+  const urlViewRaw = searchParams.get('view') || '';
+  const urlDepthRaw = searchParams.get('depth') || '';
+  const urlClusterRaw = searchParams.get('cluster') || '';
 
   const { docVersion, isMounted, theme, getCached, setCached } = useUI();
   const isDark = theme !== 'light';
   const resolvedVersion: 'V3' | 'V2' = docVersion === 'V2' ? 'V2' : 'V3';
 
-  const [viewMode, setViewMode] = useState<LineageViewMode>('columns');
+  const [viewMode, setViewMode] = useState<LineageViewMode>(urlViewRaw === 'network' ? 'network' : 'columns');
   const [focusDocId, setFocusDocId] = useState<number | null>(urlFocusNum);
   const [prevUrlFocus, setPrevUrlFocus] = useState<number | null>(urlFocusNum);
-  const [depth, setDepth] = useState<LineageDepth>('all');
-  const [selectedClusterId, setSelectedClusterId] = useState<number | null>(null);
+  const [depth, setDepth] = useState<LineageDepth>(urlDepthRaw === '1' ? 1 : urlDepthRaw === '2' ? 2 : 'all');
+  const [selectedClusterId, setSelectedClusterId] = useState<number | null>(
+    /^\d+$/.test(urlClusterRaw) ? Number(urlClusterRaw) : null
+  );
   const [forceExpandAllChains, setForceExpandAllChains] = useState(false);
 
-  const [showActions, setShowActions] = useState(true);
-  const [showRules, setShowRules] = useState(true);
-  const [showBroken, setShowBroken] = useState(true);
+  const [showActions, setShowActions] = useState(searchParams.get('showActions') !== '0');
+  const [showRules, setShowRules] = useState(searchParams.get('showRules') !== '0');
+  const [showBroken, setShowBroken] = useState(searchParams.get('showBroken') !== '0');
 
   if (urlFocusNum !== null && urlFocusNum !== prevUrlFocus) {
     setPrevUrlFocus(urlFocusNum);
     setFocusDocId(urlFocusNum);
   }
+
+  // Persiste os filtros na URL (visão, profundidade, cadeia e toggles),
+  // como a página de versões já faz com base/target: recarregar a página
+  // ou compartilhar o link preserva a análise. Só grava o que difere do
+  // padrão, para manter a URL limpa. O último valor escrito fica num ref
+  // (e não num state) para não disparar setState dentro do efeito.
+  const prevUrlFiltersRef = useRef('');
+  useEffect(() => {
+    const params = new URLSearchParams();
+    if (focusDocId !== null) params.set('focus', String(focusDocId));
+    if (viewMode !== 'columns') params.set('view', viewMode);
+    if (depth !== 'all') params.set('depth', String(depth));
+    if (selectedClusterId !== null) params.set('cluster', String(selectedClusterId));
+    if (!showActions) params.set('showActions', '0');
+    if (!showRules) params.set('showRules', '0');
+    if (!showBroken) params.set('showBroken', '0');
+    const qs = params.toString();
+    if (qs !== prevUrlFiltersRef.current) {
+      prevUrlFiltersRef.current = qs;
+      router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+    }
+  }, [viewMode, depth, selectedClusterId, showActions, showRules, showBroken, focusDocId, pathname, router]);
 
   const [loading, setLoading] = useState(true);
   const [rawNodes, setRawNodes] = useState<LineageDocNodeData[]>([]);
@@ -387,14 +416,14 @@ function LineageFlowContent() {
       setSelectedClusterId(null);
       setForceExpandAllChains(false);
     }
-  }, []);
+  }, [setFocusDocId, setSelectedClusterId, setForceExpandAllChains]);
 
   const handleSelectCluster = useCallback((clusterId: number | null) => {
     setSelectedClusterId(clusterId);
     if (clusterId !== null) {
       setForceExpandAllChains(false);
     }
-  }, []);
+  }, [setSelectedClusterId, setForceExpandAllChains]);
 
   return (
     <div className="flex flex-col space-y-4">

@@ -23,7 +23,7 @@ import {
   Eye,
   EyeOff,
 } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { cn, formatDateBR } from '@/lib/utils';
 
 type UserRole = 'ADMIN' | 'ANALISTA';
 
@@ -535,7 +535,7 @@ export function UsersAccessTab() {
                           {u.email || u.username}
                         </span>
                         <span>•</span>
-                        <span>Solicitado em {new Date(u.createdAt).toLocaleDateString('pt-BR')}</span>
+                        <span>Solicitado em {formatDateBR(u.createdAt)}</span>
                       </div>
                     </div>
                   </div>
@@ -666,7 +666,7 @@ export function UsersAccessTab() {
                         </span>
                       </td>
                       <td className="py-3.5 px-4 text-[11px] font-mono text-[#6C8285]">
-                        {new Date(u.updatedAt).toLocaleDateString('pt-BR')}
+                        {formatDateBR(u.updatedAt)}
                       </td>
                       <td className="py-3.5 px-5 text-right">
                         <div className="inline-flex items-center gap-1.5">

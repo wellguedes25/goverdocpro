@@ -7,7 +7,7 @@ import {
   Search,
   LogOut,
   Menu,
-  Plus,
+  FileText,
   Sparkles,
   Layers,
   Database,
@@ -181,22 +181,26 @@ export function Topbar({ onOpenMobileMenu, onOpenSearch }: TopbarProps) {
         <button
           type="button"
           onClick={onOpenSearch}
-          className="flex items-center justify-between gap-3 w-44 sm:w-64 lg:w-72 h-9 px-3.5 rounded-full bg-[#F4F7F7] hover:bg-[#ECF2F2] border border-[#DCE7E5] hover:border-[#C5D6D3] text-left text-[12.5px] text-[#6C8285] hover:text-[#0F2022] cursor-pointer group"
+          title="Buscar documentos, tags, SQL... (⌘K)"
+          className="flex items-center justify-center sm:justify-between gap-3 w-9 sm:w-64 lg:w-72 h-9 px-0 sm:px-3.5 rounded-full bg-[#F4F7F7] hover:bg-[#ECF2F2] border border-[#DCE7E5] hover:border-[#C5D6D3] text-left text-[12.5px] text-[#6C8285] hover:text-[#0F2022] cursor-pointer group shrink-0"
         >
           <span className="flex items-center gap-2 min-w-0">
             <Search size={14} className="text-[#6C8285] group-hover:text-[#0F3D42] shrink-0" />
-            <span className="truncate">Buscar documentos, tags, SQL...</span>
+            <span className="hidden sm:inline truncate">Buscar documentos, tags, SQL...</span>
           </span>
           <kbd className="hidden sm:inline-flex items-center px-1.5 py-0.5 rounded-md bg-white border border-[#DCE7E5] text-[10px] font-mono font-semibold text-[#465B5E] shrink-0">
             ⌘K
           </kbd>
         </button>
 
+        {/* Atalho para o Catálogo: navega para /documentos (não cria nada —
+            por isso o ícone é de documento, e não "+" de novo item). */}
         <Link
           href="/documentos"
+          title="Abrir o Catálogo de Documentos"
           className="inline-flex items-center gap-1.5 h-9 px-4 rounded-full bg-[#0F3D42] hover:bg-[#155259] text-white text-[12.5px] font-semibold tracking-tight shadow-xs shrink-0"
         >
-          <Plus size={14} strokeWidth={2.4} />
+          <FileText size={14} strokeWidth={2.4} />
           <span className="hidden sm:inline">Catálogo</span>
         </Link>
 

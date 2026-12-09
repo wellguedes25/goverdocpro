@@ -6,6 +6,7 @@ import {
   Layers, Plus
 } from 'lucide-react';
 import { DocumentoFlexItem } from '@/types/migracao.types';
+import { formatDateBR } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 
@@ -171,7 +172,7 @@ export function MigracaoBacklogTable({
                     )}
                   </td>
                   <td className="py-3 px-4 text-[#6C8285] font-mono text-[11px]">
-                    {doc.ultimo_uso ? new Date(doc.ultimo_uso).toLocaleDateString('pt-BR') : '—'}
+                    {formatDateBR(doc.ultimo_uso)}
                   </td>
                   <td className="py-3 px-4 text-center">
                     <Badge variant="outline" className="text-[10px] tone-warning font-medium">

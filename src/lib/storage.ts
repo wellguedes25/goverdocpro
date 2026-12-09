@@ -75,6 +75,7 @@ export interface StorageData {
   analyticQueries: {
     top10: string;
     idle: string;
+    catalogTotals: string;
     volume3m: string;
     unitAdherence: string;
     unitInactivity: string;
@@ -84,6 +85,7 @@ export interface StorageData {
   analyticQueriesV3?: {
     top10: string;
     idle: string;
+    catalogTotals: string;
     volume3m: string;
     unitAdherence: string;
     unitInactivity: string;

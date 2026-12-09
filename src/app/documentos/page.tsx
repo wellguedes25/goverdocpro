@@ -63,9 +63,12 @@ function DocumentosContent() {
     activeConnInfo,
     setActiveConnInfo,
     getCached,
-    setCached
+    setCached,
+    isMounted
   } = useUI();
-  const [loading, setLoading] = useState(false);
+  // Começa carregando: a primeira pintura mostra o esqueleto da tabela,
+  // nunca o estado vazio ("0 de 0 documentos") antes do primeiro fetch.
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [activeConnName, setActiveConnName] = useState('');
   const [activeHospitals, setActiveHospitals] = useState<{ id: number; sigla: string }[]>([]);
@@ -116,8 +119,19 @@ function DocumentosContent() {
   // Controle de redimensionamento de colunas
   const resizingCol = useRef<{ name: string; startX: number; startWidth: number } | null>(null);
 
-  // Carregamento inicial de conexões e hospitais sempre atualizado
+  // Guarda da requisição em voo (ref, não estado): o AbortController da
+  // requisição atual fica aqui. Uma nova busca cancela a anterior em vez
+  // de ser suprimida pela guarda baseada em estado — era essa guarda que
+  // deixava o catálogo vazio no primeiro carregamento.
+  const fetchAbortRef = useRef<AbortController | null>(null);
+
+  // Carregamento inicial de conexões e hospitais sempre atualizado.
+  // Aguarda a montagem (isMounted): o docVersion só é hidratado do
+  // sessionStorage depois da montagem, e buscar antes disso fazia o
+  // efeito rodar duas vezes — a segunda execução era suprimida pela
+  // guarda de loading e o catálogo ficava vazio até o refresh manual.
   useEffect(() => {
+    if (!isMounted) return;
     const currentVersion = docVersion || 'V3';
     const currentPeriod = periodFilter;
     let isCurrent = true;
@@ -150,6 +164,7 @@ function DocumentosContent() {
               ? rawCached.map(normalizeDocumentRow)
               : rawCached;
             setOracleData(normalized);
+            setLoading(false);
           } catch {
             fetchInitialData(true, currentVersion, currentPeriod);
           }
@@ -164,12 +179,18 @@ function DocumentosContent() {
 
     return () => {
       isCurrent = false;
+      fetchAbortRef.current?.abort();
     };
-  }, [docVersion, periodFilter]);
+  }, [docVersion, periodFilter, isMounted]);
 
-  // Carrega documentos do Oracle
+  // Carrega documentos do Oracle.
+  // Uma nova busca cancela a requisição anterior (AbortController em ref):
+  // trocar de versão ou período durante o carregamento não suprime o
+  // fetch nem deixa dados obsoletos na tela.
   async function fetchInitialData(isManual = false, versionOverride?: 'V2' | 'V3', periodOverride?: PeriodFilter) {
-    if (loading && !periodOverride) return;
+    fetchAbortRef.current?.abort();
+    const controller = new AbortController();
+    fetchAbortRef.current = controller;
     const targetVersion = versionOverride || docVersion || 'V3';
     const targetPeriod = periodOverride || periodFilter;
     setLoading(true);
@@ -178,7 +199,7 @@ function DocumentosContent() {
     if (isManual) setOracleData(null);
     
     try {
-      const resData = await fetch('/api/connections');
+      const resData = await fetch('/api/connections', { signal: controller.signal });
       const storage = await resData.json();
       
       const active = storage.connections?.find((c: any) => c.id === storage.activeConnectionId);
@@ -207,7 +228,8 @@ function DocumentosContent() {
           version: targetVersion,
           period: targetPeriod,
           forceRefresh: isManual
-        })
+        }),
+        signal: controller.signal
       });
 
       const execData = await execRes.json();
@@ -222,6 +244,9 @@ function DocumentosContent() {
         safeSessionSetItem(`oracle_documentos_data_v2_${connId}_${targetVersion}_${getPeriodCacheKey(targetPeriod)}`, JSON.stringify(rows));
       }
     } catch (err: any) {
+      // Requisição cancelada por uma busca mais recente: não é erro e não
+      // toca no estado; a busca nova assume o carregamento.
+      if (err?.name === 'AbortError') return;
       setError(err.message || 'Erro de conexão com a API.');
     } finally {
       setLoading(false);
