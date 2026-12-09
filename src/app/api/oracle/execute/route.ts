@@ -3,7 +3,8 @@ import { getData } from '@/lib/storage';
 import { executeQuery, testConnection } from '@/lib/oracle';
 import { normalizePeriodFilter } from '@/lib/period';
 import { sanitizeAuditOwner, type EditorEngineVersion } from '@/lib/similarity';
-import { requireSession, resolveSessionConnection } from '@/lib/auth-guard';
+import { requireSession, resolveSessionConnection, getClientIp } from '@/lib/auth-guard';
+import { recordAuditLog } from '@/lib/audit-log';
 
 function buildSimilarityCompareSql(engine: EditorEngineVersion): string {
   const isV3 = engine !== 'V2';
@@ -417,7 +418,21 @@ export async function POST(request: Request) {
     );
 
     let rows: any[];
+    let revealReason = '';
     if (body.query === 'SIMILARITY_COMPARE') {
+      // LGPD: a revelação de texto clínico exige motivo/justificativa
+      // registrado. Sem ele, a comparação não é executada.
+      revealReason = typeof body.reason === 'string' ? body.reason.trim() : '';
+      if (revealReason.length < 5) {
+        return NextResponse.json(
+          {
+            error:
+              'Informe o motivo da revelação do texto clínico (ao menos 5 caracteres). A revelação é registrada no log de auditoria.',
+          },
+          { status: 400 }
+        );
+      }
+
       const compareBinds = {
         CD_ATENDIMENTO: binds.CD_ATENDIMENTO,
         CD_DOCUMENTO: binds.CD_DOCUMENTO,
@@ -460,6 +475,26 @@ export async function POST(request: Request) {
     } else {
       rows = await executeQuery(connection, sql, binds, { ttlSeconds, forceRefresh, period });
     }
+
+    // LGPD: registra quem revelou o texto clínico, quando e com qual motivo.
+    // Só é registrado quando houve revelação efetiva (ao menos uma linha).
+    if (body.query === 'SIMILARITY_COMPARE' && rows.length > 0) {
+      await recordAuditLog({
+        actorId: auth.session.userId,
+        actorName: auth.session.userName,
+        actorRole: auth.session.role,
+        action: 'VIEW_CLINICAL_TEXT',
+        resourceType: 'SIMILARITY_COMPARE',
+        resourceRef: `ATENDIMENTO:${binds.CD_ATENDIMENTO}|DOC:${binds.CD_DOCUMENTO}|CAMPO:${binds.IDENTIFICADOR}`,
+        reason: revealReason,
+        metadata: {
+          engine: body.version === 'V2' ? 'V2' : 'V3',
+          rowsReturned: rows.length,
+        },
+        ip: getClientIp(request),
+      });
+    }
+
     return NextResponse.json({ rows, cached: !forceRefresh });
   } catch (err: any) {
     return NextResponse.json({ error: err.message }, { status: 500 });

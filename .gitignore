@@ -55,6 +55,7 @@ data/*.json
 data/*.json.bak
 data/*.bak
 data/*.tmp*
+data/*.ndjson
 data/.encryption_key
 !data/.gitkeep
 

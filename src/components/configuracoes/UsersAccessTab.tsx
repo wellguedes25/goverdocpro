@@ -50,7 +50,7 @@ interface InviteCredentialBanner {
 
 export function UsersAccessTab() {
   const [users, setUsers] = useState<AppUserItem[]>([]);
-  const [defaultDemoPassword, setDefaultDemoPassword] = useState('Goverdoc@Demo2026');
+  const [defaultDemoPassword, setDefaultDemoPassword] = useState('');
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [modalOpen, setModalOpen] = useState(false);
@@ -502,7 +502,15 @@ export function UsersAccessTab() {
                   Solicitações Pendentes de Demonstração ({pendingUsers.length})
                 </h3>
                 <p className="text-[11px] text-[#6C8285]">
-                  Ao liberar, será aplicada a senha padrão configurada (<span className="font-mono font-bold text-[#0F2022]">{defaultDemoPassword}</span>).
+                  {defaultDemoPassword ? (
+                    <>
+                      Ao liberar, será aplicada a senha padrão configurada (
+                      <span className="font-mono font-bold text-[#0F2022]">{defaultDemoPassword}</span>
+                      ).
+                    </>
+                  ) : (
+                    'Ao liberar, será aplicada a senha padrão configurada.'
+                  )}
                 </p>
               </div>
             </div>
@@ -805,19 +813,21 @@ export function UsersAccessTab() {
                   <label className="text-[11px] font-bold uppercase tracking-wider text-[#465B5E]">
                     {editingUser ? 'Nova Senha (em branco para manter)' : 'Senha Inicial *'}
                   </label>
-                  <button
-                    type="button"
-                    onClick={() => setForm((f) => ({ ...f, password: defaultDemoPassword }))}
-                    className="text-[10px] font-bold text-[#0F3D42] hover:underline cursor-pointer"
-                  >
-                    Usar senha padrão ({defaultDemoPassword})
-                  </button>
+                  {defaultDemoPassword && (
+                    <button
+                      type="button"
+                      onClick={() => setForm((f) => ({ ...f, password: defaultDemoPassword }))}
+                      className="text-[10px] font-bold text-[#0F3D42] hover:underline cursor-pointer"
+                    >
+                      Usar senha padrão ({defaultDemoPassword})
+                    </button>
+                  )}
                 </div>
                 <div className="relative">
                   <input
                     type={showModalPassword ? 'text' : 'password'}
                     required={!editingUser}
-                    placeholder="Mínimo de 6 caracteres"
+                    placeholder="Mínimo de 8 caracteres, com letra e número"
                     value={form.password}
                     onChange={(e) => setForm((f) => ({ ...f, password: e.target.value }))}
                     className="w-full h-10 bg-[#F4F7F7] border border-[#DCE7E5] rounded-xl px-3.5 pr-10 text-xs font-mono text-[#0F2022] focus:outline-none focus:border-[#0F3D42]"

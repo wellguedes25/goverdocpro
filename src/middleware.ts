@@ -5,9 +5,13 @@ import { verifySessionToken, SESSION_COOKIE_NAME } from '@/lib/session';
 // Rotas públicas que não exigem validação prévia de conexão
 const PUBLIC_PATHS = [
   '/connect',
+  '/privacidade',
+  '/termos',
   '/api/auth/connect',
   '/api/auth/session',
   '/api/auth/disconnect',
+  // Troca obrigatória de senha no primeiro login: o usuário ainda não tem sessão.
+  '/api/auth/change-password',
 ];
 
 export async function middleware(request: NextRequest) {

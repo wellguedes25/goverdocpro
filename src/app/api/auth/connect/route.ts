@@ -204,6 +204,24 @@ export async function POST(request: Request) {
 
       clearRateLimit('login', rateKey);
 
+      // Senha temporária (seed ou atribuída por administrador): o primeiro
+      // login não emite sessão até a troca obrigatória ser concluída.
+      if (authUser.mustChangePassword) {
+        return NextResponse.json({
+          success: true,
+          mustChangePassword: true,
+          user: {
+            id: authUser.id,
+            username: authUser.username,
+            email: authUser.email,
+            name: authUser.name,
+            role: authUser.role,
+            prdApproved: Boolean(authUser.prdApproved),
+            mustChangePassword: true,
+          },
+        });
+      }
+
       const isAdmin = authUser.role === 'ADMIN';
       const isPrdApproved = isAdmin || Boolean(authUser.prdApproved);
 
@@ -355,6 +373,24 @@ export async function POST(request: Request) {
       );
     }
     clearRateLimit('login', rateKey);
+
+    // Senha temporária: o primeiro login não emite sessão até a troca
+    // obrigatória ser concluída.
+    if (authUser.mustChangePassword) {
+      return NextResponse.json({
+        success: true,
+        mustChangePassword: true,
+        user: {
+          id: authUser.id,
+          username: authUser.username,
+          email: authUser.email,
+          name: authUser.name,
+          role: authUser.role,
+          prdApproved: Boolean(authUser.prdApproved),
+          mustChangePassword: true,
+        },
+      });
+    }
 
     if (!connectionId) {
       return NextResponse.json({ error: 'Nenhuma conexão foi selecionada.' }, { status: 400 });

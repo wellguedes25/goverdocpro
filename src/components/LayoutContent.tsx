@@ -75,6 +75,23 @@ export default function LayoutContent({ children }: { children: React.ReactNode 
         >
           <div className="w-full max-w-[1600px] mx-auto flex flex-col">{children}</div>
         </main>
+        {/* Rodapé LGPD: política, termos e contato do encarregado */}
+        <footer className="px-4 md:px-7 lg:px-8 pb-5">
+          <div className="w-full max-w-[1600px] mx-auto pt-4 border-t border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-2 text-[11px] text-[var(--muted)]">
+            <span>Goverdoc Pro · Governança de documentos clínicos</span>
+            <span className="flex items-center gap-3">
+              <a href="/privacidade" target="_blank" rel="noopener noreferrer" className="font-semibold text-[#0F4C52] hover:underline">
+                Política de Privacidade
+              </a>
+              <a href="/termos" target="_blank" rel="noopener noreferrer" className="font-semibold text-[#0F4C52] hover:underline">
+                Termos de Uso
+              </a>
+              <a href="mailto:privacidade@wguedes.com.br" className="font-semibold text-[#0F4C52] hover:underline">
+                Encarregado (DPO)
+              </a>
+            </span>
+          </div>
+        </footer>
       </div>
       <GlobalSearchModal open={searchOpen} onClose={() => setSearchOpen(false)} />
     </div>

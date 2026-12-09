@@ -50,6 +50,7 @@ interface AuthenticatedUser {
   name: string;
   role: 'ADMIN' | 'ANALISTA';
   prdApproved?: boolean;
+  mustChangePassword?: boolean;
 }
 
 async function parseJsonSafe(res: Response): Promise<Record<string, unknown>> {
@@ -72,7 +73,7 @@ function ConnectPageContent() {
   const redirectTarget = searchParams.get('redirect') || '/dashboard';
 
   // Etapa horizontal: 'login' (Slide 1) <-> 'connect' (Slide 2)
-  const [step, setStep] = useState<'login' | 'connect'>('login');
+  const [step, setStep] = useState<'login' | 'connect' | 'change-password'>('login');
   const [requestMode, setRequestMode] = useState(false);
   const [loginUsername, setLoginUsername] = useState('');
   const [loginPassword, setLoginPassword] = useState('');
@@ -82,6 +83,14 @@ function ConnectPageContent() {
   const [loginSuccessBanner, setLoginSuccessBanner] = useState(false);
   const [directDemoRedirect, setDirectDemoRedirect] = useState(false);
   const [authUser, setAuthUser] = useState<AuthenticatedUser | null>(null);
+
+  // Troca obrigatória de senha no primeiro login (senha temporária de seed
+  // ou atribuída pelo administrador). Sem a troca, o login não emite sessão.
+  const [changeCurrent, setChangeCurrent] = useState('');
+  const [changeNew, setChangeNew] = useState('');
+  const [changeConfirm, setChangeConfirm] = useState('');
+  const [changeError, setChangeError] = useState<string | null>(null);
+  const [changing, setChanging] = useState(false);
 
   // Solicitação de acesso para demonstração (Nome + E-mail)
   const [reqName, setReqName] = useState('');
@@ -110,11 +119,17 @@ function ConnectPageContent() {
     connectString: '',
   });
 
-  const handleLogin = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleLogin = async (
+    e?: React.FormEvent,
+    override?: { username: string; password: string }
+  ) => {
+    e?.preventDefault();
     setLoginError(null);
 
-    if (!loginUsername.trim() || !loginPassword) {
+    const username = override?.username ?? loginUsername.trim();
+    const password = override?.password ?? loginPassword;
+
+    if (!username || !password) {
       setLoginError('Informe seu e-mail ou usuário e a senha para continuar.');
       return;
     }
@@ -126,8 +141,8 @@ function ConnectPageContent() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           action: 'LOGIN',
-          username: loginUsername.trim(),
-          password: loginPassword,
+          username,
+          password,
         }),
       });
       const data = await parseJsonSafe(res);
@@ -141,6 +156,18 @@ function ConnectPageContent() {
       const user = data.user as AuthenticatedUser;
       setAuthUser(user);
       setErrorInfo(null);
+
+      // Senha temporária (seed ou atribuída pelo administrador): a troca é
+      // obrigatória antes de qualquer sessão. A senha atual já digitada é
+      // reaproveitada como "senha atual" do formulário de troca.
+      if (data.mustChangePassword) {
+        setChangeCurrent(password);
+        setChangeNew('');
+        setChangeConfirm('');
+        setChangeError(null);
+        setStep('change-password');
+        return;
+      }
 
       // Usuário cadastrado somente para Demonstração entra direto no Dashboard Sandbox
       if (data.directDemo) {
@@ -173,6 +200,60 @@ function ConnectPageContent() {
       setLoginError(message);
     } finally {
       setAuthenticating(false);
+    }
+  };
+
+  const handleChangePassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setChangeError(null);
+
+    if (!changeCurrent || !changeNew) {
+      setChangeError('Informe a senha atual e a nova senha.');
+      return;
+    }
+    if (changeNew.length < 8 || !/[a-zA-Z]/.test(changeNew) || !/\d/.test(changeNew)) {
+      setChangeError('A nova senha deve ter ao menos 8 caracteres, com letra e número.');
+      return;
+    }
+    if (changeNew === changeCurrent) {
+      setChangeError('A nova senha deve ser diferente da senha atual.');
+      return;
+    }
+    if (changeNew !== changeConfirm) {
+      setChangeError('A confirmação não coincide com a nova senha.');
+      return;
+    }
+
+    setChanging(true);
+    try {
+      const res = await fetch('/api/auth/change-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          username: loginUsername.trim(),
+          currentPassword: changeCurrent,
+          newPassword: changeNew,
+        }),
+      });
+      const data = await parseJsonSafe(res);
+      if (!res.ok || !data.success) {
+        setChangeError(
+          typeof data.error === 'string' ? data.error : 'Não foi possível trocar a senha.'
+        );
+        return;
+      }
+
+      // Senha trocada: entra automaticamente com a nova senha.
+      setLoginPassword(changeNew);
+      setChangeNew('');
+      setChangeConfirm('');
+      setStep('login');
+      await handleLogin(undefined, { username: loginUsername.trim(), password: changeNew });
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : 'Falha ao trocar a senha.';
+      setChangeError(message);
+    } finally {
+      setChanging(false);
     }
   };
 
@@ -451,9 +532,9 @@ function ConnectPageContent() {
                   <span
                     className={cn(
                       'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider border transition-all',
-                      step === 'login'
-                        ? 'bg-[#0F3D42] border-[#0F3D42] text-white'
-                        : 'tone-success border'
+                      step === 'connect'
+                        ? 'tone-success border'
+                        : 'bg-[#0F3D42] border-[#0F3D42] text-white'
                     )}
                   >
                     {step === 'connect' ? <Check size={11} strokeWidth={3} /> : <span>01</span>}
@@ -496,13 +577,139 @@ function ConnectPageContent() {
               >
                 {/* ================== SLIDE 1: LOGIN OU SOLICITAÇÃO DEMO ================== */}
                 <div
-                  aria-hidden={step !== 'login'}
+                  aria-hidden={step !== 'login' && step !== 'change-password'}
                   className={cn(
                     'w-1/2 shrink-0 p-6 sm:p-8 transition-opacity duration-300',
-                    step !== 'login' && 'opacity-0 pointer-events-none select-none'
+                    step !== 'login' && step !== 'change-password' && 'opacity-0 pointer-events-none select-none'
                   )}
                 >
-                  {!requestMode ? (
+                  {step === 'change-password' ? (
+                    <form onSubmit={handleChangePassword} className="space-y-5">
+                      <div className="space-y-1">
+                        <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#0F3D42]">
+                          <KeyRound size={13} />
+                          <span>Troca de senha obrigatória</span>
+                        </div>
+                        <h2 className="text-xl font-extrabold text-[#0F2022] tracking-tight font-[family-name:var(--font-manrope)]">
+                          Defina sua senha definitiva
+                        </h2>
+                        <p className="text-xs text-[#465B5E] leading-relaxed">
+                          Sua senha atual é temporária (criada pelo administrador ou na
+                          implantação inicial) e precisa ser trocada antes do primeiro
+                          acesso. A nova senha deve ter ao menos 8 caracteres, com letra
+                          e número.
+                        </p>
+                      </div>
+
+                      <div className="space-y-3.5">
+                        <div className="space-y-1.5">
+                          <label className="text-[11px] font-bold uppercase tracking-wider text-[#465B5E] block">
+                            Senha atual (temporária)
+                          </label>
+                          <div className="relative">
+                            <Lock
+                              size={15}
+                              className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#6C8285] pointer-events-none"
+                            />
+                            <input
+                              type="password"
+                              autoComplete="current-password"
+                              placeholder="Senha temporária"
+                              value={changeCurrent}
+                              onChange={(e) => {
+                                setChangeCurrent(e.target.value);
+                                setChangeError(null);
+                              }}
+                              className="w-full h-11 bg-[#F8FAFA] border border-[#DCE7E5] rounded-xl pl-10 pr-4 text-sm text-[#0F2022] placeholder:text-[#8CA0A3] focus:bg-white focus:outline-none focus:border-[#0F3D42] focus:ring-2 focus:ring-[#0F3D42]/12 transition-all"
+                            />
+                          </div>
+                        </div>
+
+                        <div className="space-y-1.5">
+                          <label className="text-[11px] font-bold uppercase tracking-wider text-[#465B5E] block">
+                            Nova senha
+                          </label>
+                          <div className="relative">
+                            <KeyRound
+                              size={15}
+                              className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#6C8285] pointer-events-none"
+                            />
+                            <input
+                              type="password"
+                              autoComplete="new-password"
+                              placeholder="Ao menos 8 caracteres, com letra e número"
+                              value={changeNew}
+                              onChange={(e) => {
+                                setChangeNew(e.target.value);
+                                setChangeError(null);
+                              }}
+                              className="w-full h-11 bg-[#F8FAFA] border border-[#DCE7E5] rounded-xl pl-10 pr-4 text-sm text-[#0F2022] placeholder:text-[#8CA0A3] focus:bg-white focus:outline-none focus:border-[#0F3D42] focus:ring-2 focus:ring-[#0F3D42]/12 transition-all"
+                            />
+                          </div>
+                        </div>
+
+                        <div className="space-y-1.5">
+                          <label className="text-[11px] font-bold uppercase tracking-wider text-[#465B5E] block">
+                            Confirmar nova senha
+                          </label>
+                          <div className="relative">
+                            <ShieldCheck
+                              size={15}
+                              className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#6C8285] pointer-events-none"
+                            />
+                            <input
+                              type="password"
+                              autoComplete="new-password"
+                              placeholder="Repita a nova senha"
+                              value={changeConfirm}
+                              onChange={(e) => {
+                                setChangeConfirm(e.target.value);
+                                setChangeError(null);
+                              }}
+                              className="w-full h-11 bg-[#F8FAFA] border border-[#DCE7E5] rounded-xl pl-10 pr-4 text-sm text-[#0F2022] placeholder:text-[#8CA0A3] focus:bg-white focus:outline-none focus:border-[#0F3D42] focus:ring-2 focus:ring-[#0F3D42]/12 transition-all"
+                            />
+                          </div>
+                        </div>
+                      </div>
+
+                      {changeError && (
+                        <div className="p-3.5 rounded-xl tone-danger border text-xs flex items-center gap-2.5 animate-in fade-in duration-200">
+                          <AlertTriangle size={16} className="shrink-0" />
+                          <span className="font-medium">{changeError}</span>
+                        </div>
+                      )}
+
+                      <Button
+                        type="submit"
+                        disabled={changing}
+                        className="w-full h-11 rounded-xl bg-[#0F3D42] hover:bg-[#0B2E33] text-white font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 cursor-pointer transition-all shadow-xs disabled:opacity-60"
+                      >
+                        {changing ? (
+                          <>
+                            <RotateCw size={15} className="animate-spin" />
+                            <span>Trocando senha...</span>
+                          </>
+                        ) : (
+                          <>
+                            <span>Trocar senha e entrar</span>
+                            <ArrowRight size={15} />
+                          </>
+                        )}
+                      </Button>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setChangeError(null);
+                          setStep('login');
+                        }}
+                        className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#465B5E] hover:text-[#0F2022] cursor-pointer transition-colors"
+                      >
+                        <ArrowLeft size={12} />
+                        <span>Voltar ao login</span>
+                      </button>
+                    </form>
+                  ) : !requestMode ? (
                     <form onSubmit={handleLogin} className="space-y-5">
                       <div className="space-y-1">
                         <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#0F3D42]">
@@ -572,26 +779,6 @@ function ConnectPageContent() {
                           </div>
                         </div>
                       </div>
-
-                      {/* Atalho discreto apenas em desenvolvimento local */}
-                      {process.env.NODE_ENV !== 'production' && (
-                        <div className="px-3.5 py-2.5 rounded-xl bg-[#F4F7F7] border border-[#DCE7E5] flex flex-wrap items-center justify-between gap-2 text-[11px]">
-                          <span className="text-[#6C8285] font-medium">Acesso inicial (dev):</span>
-                          <div className="flex items-center gap-1.5">
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setLoginUsername('admin');
-                                setLoginPassword('admin123');
-                                setLoginError(null);
-                              }}
-                              className="px-2.5 py-1 rounded-full bg-white border border-[#DCE7E5] hover:border-[#0F3D42] text-[10px] font-bold text-[#0F3D42] cursor-pointer transition-colors"
-                            >
-                              Admin (admin)
-                            </button>
-                          </div>
-                        </div>
-                      )}
 
                       {loginError && (
                         <div className="p-3.5 rounded-xl tone-danger border text-xs flex items-center gap-2.5 animate-in fade-in duration-200">
@@ -1187,6 +1374,34 @@ function ConnectPageContent() {
                   </Button>
                 </div>
               </div>
+            </div>
+            {/* Rodapé LGPD: política, termos e contato do encarregado */}
+            <div className="px-6 sm:px-8 py-3.5 border-t border-[#E9F0EF] flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#6C8285]">
+              <span className="font-medium">Goverdoc Pro · Governança de documentos clínicos</span>
+              <span className="flex items-center gap-3">
+                <a
+                  href="/privacidade"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-semibold text-[#0F3D42] hover:underline"
+                >
+                  Política de Privacidade
+                </a>
+                <a
+                  href="/termos"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-semibold text-[#0F3D42] hover:underline"
+                >
+                  Termos de Uso
+                </a>
+                <a
+                  href="mailto:privacidade@wguedes.com.br"
+                  className="font-semibold text-[#0F3D42] hover:underline"
+                >
+                  Encarregado (DPO)
+                </a>
+              </span>
             </div>
           </div>
         </div>

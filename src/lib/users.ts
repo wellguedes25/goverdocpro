@@ -14,6 +14,12 @@ export interface AppUser {
   prdApproved: boolean;
   active: boolean;
   pendingApproval?: boolean;
+  /**
+   * Verdadeiro quando a senha atual é temporária (seed ou atribuída por um
+   * administrador) e precisa ser trocada no próximo login. Enquanto a flag
+   * estiver ativa, o login não emite sessão até a troca ser concluída.
+   */
+  mustChangePassword?: boolean;
   passwordHash: string;
   createdAt: string;
   updatedAt: string;
@@ -23,11 +29,67 @@ export type PublicAppUser = Omit<AppUser, 'passwordHash'>;
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+/**
+ * Senhas triviais que nunca podem ser usadas como senha inicial ou nova senha.
+ * A lista é propositalmente curta e pública: ela existe para bloquear o óbvio,
+ * não para enumerar segredos.
+ */
+const TRIVIAL_PASSWORDS = new Set([
+  'admin123',
+  'analista123',
+  '123456',
+  '12345678',
+  '123456789',
+  'password',
+  'password1',
+  'qwerty123',
+  'goverdoc',
+  'goverdoc123',
+]);
+
+export function validateStrongPassword(password: string): void {
+  if (!password || password.length < 8) {
+    throw new Error('A senha deve possuir ao menos 8 caracteres.');
+  }
+  if (!/[a-zA-Z]/.test(password) || !/\d/.test(password)) {
+    throw new Error('A senha deve conter ao menos uma letra e um número.');
+  }
+  if (TRIVIAL_PASSWORDS.has(password.trim().toLowerCase())) {
+    throw new Error('Esta senha é muito comum e não é permitida pela política de segurança.');
+  }
+}
+
+let generatedDemoPassword: string | null = null;
+
+/** Gera uma senha temporária aleatória que já atende à política de senha forte. */
+function generateTemporaryPassword(): string {
+  let candidate = '';
+  do {
+    candidate = crypto.randomBytes(12).toString('base64url');
+  } while (!/[a-zA-Z]/.test(candidate) || !/\d/.test(candidate));
+  return candidate;
+}
+
 export function getDefaultDemoPassword(): string {
-  return process.env.DEFAULT_DEMO_PASSWORD?.trim() || 'Goverdoc@Demo2026';
+  const configured = process.env.DEFAULT_DEMO_PASSWORD?.trim();
+  if (configured) return configured;
+  // Sem valor configurado, gera uma senha aleatória por processo (nunca um
+  // literal conhecido). A conta demo só é semeada fora de produção.
+  if (!generatedDemoPassword) {
+    generatedDemoPassword = generateTemporaryPassword();
+    if (process.env.NODE_ENV !== 'production') {
+      console.warn(
+        '[Users] DEFAULT_DEMO_PASSWORD não configurada; senha demo gerada para este processo. Configure a variável para um valor estável fora de produção.'
+      );
+    }
+  }
+  return generatedDemoPassword;
 }
 
 function getUsersFilePath(): string {
+  // Override para testes automatizados (nunca tocar no arquivo real).
+  const override = process.env.USERS_FILE?.trim();
+  if (override) return override;
   return path.join(process.cwd(), 'data', 'users.json');
 }
 
@@ -64,12 +126,33 @@ export function verifyPassword(password: string, storedHash: string): boolean {
 function buildSeedUsers(): AppUser[] {
   const now = new Date().toISOString();
   const envAdminPass = process.env.DEFAULT_ADMIN_PASSWORD?.trim();
-  if (!envAdminPass && process.env.NODE_ENV === 'production') {
+  let adminPassword = '';
+  let adminPasswordSource: 'env' | 'generated' = 'generated';
+
+  if (envAdminPass) {
+    try {
+      validateStrongPassword(envAdminPass);
+      adminPassword = envAdminPass;
+      adminPasswordSource = 'env';
+    } catch {
+      // Senha configurada fraca ou trivial: não semear com credencial conhecida.
+      console.warn(
+        '[Users] DEFAULT_ADMIN_PASSWORD ignorada por não atender à política de senha forte (mín. 8 caracteres, letra e número, fora da blocklist). Gerando senha temporária aleatória.'
+      );
+    }
+  }
+
+  if (!adminPassword) {
+    adminPassword = generateTemporaryPassword();
     console.warn(
-      '[Users] DEFAULT_ADMIN_PASSWORD não configurada; usuário admin inicial criado com senha padrão. Altere imediatamente após o primeiro login.'
+      `[Users] Bootstrap inicial: usuário "admin" criado com senha temporária aleatória: ${adminPassword} (troca obrigatória no primeiro login).`
+    );
+  } else if (adminPasswordSource === 'env') {
+    console.warn(
+      '[Users] Usuário "admin" inicial criado com DEFAULT_ADMIN_PASSWORD; a troca de senha é obrigatória no primeiro login.'
     );
   }
-  const adminPassword = envAdminPass || 'admin123';
+
   const users: AppUser[] = [
     {
       id: 'usr-admin-seed',
@@ -79,6 +162,7 @@ function buildSeedUsers(): AppUser[] {
       role: 'ADMIN',
       prdApproved: true,
       active: true,
+      mustChangePassword: true,
       passwordHash: hashPassword(adminPassword),
       createdAt: now,
       updatedAt: now,
@@ -114,6 +198,7 @@ function normalizeUserRecord(user: AppUser): AppUser {
     prdApproved: role === 'ADMIN' ? true : Boolean(user.prdApproved),
     active: user.active !== undefined ? Boolean(user.active) : true,
     pendingApproval: Boolean(user.pendingApproval),
+    mustChangePassword: Boolean(user.mustChangePassword),
   };
 }
 
@@ -167,6 +252,7 @@ export function toPublicUser(user: AppUser): PublicAppUser {
     prdApproved: n.prdApproved,
     active: n.active,
     ...(n.pendingApproval ? { pendingApproval: true } : {}),
+    mustChangePassword: Boolean(n.mustChangePassword),
     createdAt: n.createdAt,
     updatedAt: n.updatedAt,
   };
@@ -259,9 +345,7 @@ export function approvePendingUser(
   }
 
   const assignedPassword = options.password?.trim() || getDefaultDemoPassword();
-  if (assignedPassword.length < 6) {
-    throw new Error('A senha atribuída deve possuir ao menos 6 caracteres.');
-  }
+  validateStrongPassword(assignedPassword);
 
   const current = users[idx];
   const updated: AppUser = {
@@ -270,6 +354,9 @@ export function approvePendingUser(
     prdApproved: current.role === 'ADMIN' ? true : Boolean(options.prdApproved),
     active: true,
     pendingApproval: false,
+    // A senha atribuída pelo administrador é temporária: a troca é
+    // obrigatória no primeiro login.
+    mustChangePassword: true,
     passwordHash: hashPassword(assignedPassword),
     updatedAt: new Date().toISOString(),
   };
@@ -309,9 +396,7 @@ export function createUser(input: {
   if (!name) {
     throw new Error('O nome completo é obrigatório.');
   }
-  if (!password || password.length < 6) {
-    throw new Error('A senha deve possuir ao menos 6 caracteres.');
-  }
+  validateStrongPassword(password);
 
   const users = getUsers();
   if (users.some((u) => u.username.toLowerCase() === username || (u.email && u.email.toLowerCase() === username))) {
@@ -330,6 +415,8 @@ export function createUser(input: {
     role,
     prdApproved,
     active: input.active !== undefined ? Boolean(input.active) : true,
+    // Senha definida pelo administrador: temporária até a primeira troca.
+    mustChangePassword: true,
     passwordHash: hashPassword(password),
     createdAt: now,
     updatedAt: now,
@@ -395,10 +482,11 @@ export function updateUser(
     }
   }
 
-  if (input.password && input.password.length > 0 && input.password.length < 6) {
-    throw new Error('A nova senha deve possuir ao menos 6 caracteres.');
+  if (input.password && input.password.length > 0) {
+    validateStrongPassword(input.password);
   }
 
+  const passwordChanged = Boolean(input.password && input.password.length > 0);
   const updated: AppUser = {
     ...current,
     email: nextEmail,
@@ -407,7 +495,49 @@ export function updateUser(
     prdApproved: nextPrdApproved,
     active: nextActive,
     pendingApproval: nextActive ? false : current.pendingApproval,
-    passwordHash: input.password && input.password.length >= 6 ? hashPassword(input.password) : current.passwordHash,
+    // Senha redefinida pelo administrador: temporária até a primeira troca.
+    mustChangePassword: passwordChanged ? true : current.mustChangePassword,
+    passwordHash: passwordChanged ? hashPassword(input.password as string) : current.passwordHash,
+    updatedAt: new Date().toISOString(),
+  };
+
+  const nextList = [...users];
+  nextList[idx] = updated;
+  saveUsers(nextList);
+  return toPublicUser(updated);
+}
+
+/**
+ * Troca a senha do próprio usuário validando a senha atual. Usado pelo fluxo
+ * de troca obrigatória no primeiro login: limpa a flag `mustChangePassword`.
+ */
+export function changeUserPassword(
+  id: string,
+  currentPassword: string,
+  newPassword: string
+): PublicAppUser {
+  const users = getUsers();
+  const idx = users.findIndex((u) => u.id === id);
+  if (idx === -1) {
+    throw new Error('Usuário não encontrado.');
+  }
+
+  const current = users[idx];
+  if (!current.active) {
+    throw new Error('Conta inativa.');
+  }
+  if (!verifyPassword(currentPassword, current.passwordHash)) {
+    throw new Error('A senha atual informada está incorreta.');
+  }
+  if (currentPassword === newPassword) {
+    throw new Error('A nova senha deve ser diferente da senha atual.');
+  }
+  validateStrongPassword(newPassword);
+
+  const updated: AppUser = {
+    ...current,
+    mustChangePassword: false,
+    passwordHash: hashPassword(newPassword),
     updatedAt: new Date().toISOString(),
   };
 

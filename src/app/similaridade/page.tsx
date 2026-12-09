@@ -156,6 +156,9 @@ export default function SimilaridadePage() {
   const [comparingDoc, setComparingDoc] = useState<SimilarityRow | null>(null);
   const [comparisonTexts, setComparisonTexts] = useState<ComparisonTextsState | null>(null);
   const [compLoading, setCompLoading] = useState(false);
+  // Motivo/justificativa da revelação de texto clínico (LGPD): obrigatório
+  // antes de exibir os textos; registrado no log de auditoria.
+  const [revealReason, setRevealReason] = useState('');
 
   // Efeito interativo do gráfico e filtros avançados
   const [filterAtendimento, setFilterAtendimento] = useState('');
@@ -507,7 +510,13 @@ export default function SimilaridadePage() {
     }
   }
 
-  async function fetchComparison(doc: SimilarityRow) {
+  async function fetchComparison(doc: SimilarityRow, reasonText: string) {
+    const reason = reasonText.trim();
+    if (reason.length < 5) {
+      toast.error('Informe o motivo da revelação do texto clínico (ao menos 5 caracteres).');
+      return;
+    }
+
     setCompLoading(true);
     setComparisonTexts(null);
     try {
@@ -525,20 +534,16 @@ export default function SimilaridadePage() {
         }
       }
 
-      const compareKey = `similaridade_compare_${activeEngine}_${cdAtendimento}_${docId}_${fieldId}_${dataHoraIso || ''}`;
-      const cachedComparison = getCached<ComparisonTextsState>(compareKey);
-      if (cachedComparison) {
-        setComparisonTexts(cachedComparison);
-        setCompLoading(false);
-        return;
-      }
-
+      // Sem cache local para comparações: cada revelação de texto clínico
+      // passa pelo servidor com o motivo, para ser registrada no log de
+      // auditoria (LGPD).
       const res = await fetch('/api/oracle/execute', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           query: 'SIMILARITY_COMPARE',
           version: docVersion || 'V3',
+          reason,
           params: {
             CD_ATENDIMENTO: cdAtendimento,
             CD_DOCUMENTO: docId,
@@ -565,7 +570,6 @@ export default function SimilaridadePage() {
           regAnterior: getVal(result.rows[0], 'CD_REGISTRO_ANTERIOR')
         };
         setComparisonTexts(payload);
-        setCached(compareKey, payload);
       }
     } catch (err) {
       console.error('Erro ao buscar comparação:', err);
@@ -1420,7 +1424,8 @@ export default function SimilaridadePage() {
                               <button
                                 onClick={() => {
                                   setComparingDoc(row);
-                                  fetchComparison(row);
+                                  setComparisonTexts(null);
+                                  setRevealReason('');
                                 }}
                                 className="w-9 h-9 inline-flex items-center justify-center sylva-pill text-[var(--foreground)] hover:bg-[var(--lime)] hover:text-[var(--lime-ink)] rounded-xl transition-all cursor-pointer group/btn-audit shadow-xs"
                                 title="Audit NLP Lado a Lado"
@@ -1546,6 +1551,49 @@ export default function SimilaridadePage() {
               </header>
 
               <div className="flex-1 overflow-hidden flex flex-col md:flex-row divide-y md:divide-y-0 md:divide-x divide-[var(--border-subtle)] relative">
+                {!comparisonTexts && !compLoading ? (
+                  /* Portão LGPD: o texto clínico só é revelado com justificativa registrada no log de auditoria. */
+                  <div className="flex-1 flex flex-col items-center justify-center p-6 sm:p-10 bg-[var(--canvas-bg)] overflow-y-auto">
+                    <div className="w-full max-w-lg bg-[var(--card-bg)] border border-[var(--border-subtle)] rounded-2xl p-6 space-y-4">
+                      <div className="flex items-start gap-3">
+                        <div className="p-2 bg-[var(--lime)]/15 text-[#0F4C52] border border-[var(--lime)]/30 rounded-xl shrink-0">
+                          <ShieldCheck size={18} />
+                        </div>
+                        <div>
+                          <h3 className="text-sm font-bold text-[var(--foreground)]">Revelação de texto clínico (LGPD)</h3>
+                          <p className="text-xs text-[var(--muted)] leading-relaxed mt-1">
+                            O conteúdo clínico dos documentos só é exibido com uma
+                            justificativa registrada. A revelação fica no log de auditoria
+                            com quem revelou, quando e qual o motivo.
+                          </p>
+                        </div>
+                      </div>
+                      <div className="space-y-1.5">
+                        <label className="text-[11px] font-bold uppercase tracking-wider text-[#465B5E] block">
+                          Motivo da revelação *
+                        </label>
+                        <textarea
+                          value={revealReason}
+                          onChange={(e) => setRevealReason(e.target.value)}
+                          rows={3}
+                          placeholder="Ex: Auditoria de similaridade do documento #9002 — verificação de cópia e cola"
+                          className="w-full bg-[#F8FAFA] border border-[#DCE7E5] rounded-xl px-3.5 py-2.5 text-sm text-[#0F2022] placeholder:text-[#8CA0A3] focus:bg-white focus:outline-none focus:border-[#0F3D42] focus:ring-2 focus:ring-[#0F3D42]/12 transition-all resize-none"
+                        />
+                        <p className="text-[11px] text-[var(--muted)]">Mínimo de 5 caracteres.</p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => comparingDoc && fetchComparison(comparingDoc, revealReason)}
+                        disabled={revealReason.trim().length < 5}
+                        className="w-full h-11 rounded-xl bg-[#0F3D42] hover:bg-[#0B2E33] text-white font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 cursor-pointer transition-all shadow-xs disabled:opacity-50"
+                      >
+                        <ShieldCheck size={15} />
+                        <span>Revelar texto clínico (ação auditada LGPD)</span>
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <>
                 {/* Texto Anterior */}
                 <div className="flex-1 flex flex-col h-1/2 md:h-full bg-[var(--canvas-bg)]">
                   <div className="px-6 py-4 border-b border-[var(--border-subtle)] bg-[var(--card-bg)] flex items-center justify-between">
@@ -1634,6 +1682,8 @@ export default function SimilaridadePage() {
                     )}
                   </div>
                 </div>
+                  </>
+                )}
               </div>
 
               <footer className="px-6 py-4 bg-[var(--dock-bg)] border-t border-[var(--border-subtle)] flex items-center justify-between">
