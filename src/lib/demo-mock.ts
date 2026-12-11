@@ -56,6 +56,64 @@ export function isDemoConnection(conn?: Partial<DbConnection> | null): boolean {
   );
 }
 
+/**
+ * Linhagem de versões — dados de exemplo do protótipo (26 versões, 6
+ * documentos, 4 hospitais fictícios, 20 ligações), no formato de linhas das
+ * consultas de `src/lib/linhagem-versoes.ts`. Somente metadados de cadastro:
+ * nenhum texto clínico, como no restante do sandbox.
+ */
+export const DEMO_LINHAGEM_VERSOES: Record<string, unknown>[] = [
+  { ID: 'e1', DOC: 'Evolução Médica', VER: 'Versão 1', EDITOR: '2.0', HOSP: 'Matriz', STATUS: 'MIGRADO', DATA: '2024-03-12', CAMPOS: 18 },
+  { ID: 'e2', DOC: 'Evolução Médica', VER: 'Versão 2', EDITOR: '2.0', HOSP: 'Matriz', STATUS: 'MIGRADO', DATA: '2025-07-08', CAMPOS: 22 },
+  { ID: 'e3', DOC: 'Evolução Médica', VER: 'Versão 3', EDITOR: '3.0', HOSP: 'Matriz', STATUS: 'MIGRADO', DATA: '2026-01-20', CAMPOS: 22 },
+  { ID: 'e4', DOC: 'Evolução Médica', VER: 'Versão 2', EDITOR: '2.0', HOSP: 'Unidade Norte', STATUS: 'EM_MIGRACAO', DATA: '2025-09-15', CAMPOS: 22 },
+  { ID: 'e5', DOC: 'Evolução Médica', VER: 'Versão 3', EDITOR: '3.0', HOSP: 'Unidade Norte', STATUS: 'EM_MIGRACAO', DATA: '2026-02-02', CAMPOS: 24 },
+  { ID: 'p1', DOC: 'Prescrição Médica', VER: 'Versão 1', EDITOR: '2.0', HOSP: 'Matriz', STATUS: 'MIGRADO', DATA: '2024-02-05', CAMPOS: 14 },
+  { ID: 'p5', DOC: 'Prescrição Médica', VER: 'Versão 2', EDITOR: '2.0', HOSP: 'Matriz', STATUS: 'MIGRADO', DATA: '2025-09-01', CAMPOS: 15 },
+  { ID: 'p2', DOC: 'Prescrição Médica', VER: 'Versão 3', EDITOR: '3.0', HOSP: 'Matriz', STATUS: 'MIGRADO', DATA: '2025-11-11', CAMPOS: 16 },
+  { ID: 'p3', DOC: 'Prescrição Médica', VER: 'Versão 1', EDITOR: '2.0', HOSP: 'Unidade Sul', STATUS: 'PENDENTE', DATA: '2024-04-22', CAMPOS: 14 },
+  { ID: 'p4', DOC: 'Prescrição Médica', VER: 'Versão 1', EDITOR: '2.0', HOSP: 'Unidade Litoral', STATUS: 'PENDENTE', DATA: '2024-05-30', CAMPOS: 14 },
+  { ID: 'a1', DOC: 'Anamnese de Admissão', VER: 'Versão 1', EDITOR: '2.0', HOSP: 'Matriz', STATUS: 'MIGRADO', DATA: '2024-01-18', CAMPOS: 26 },
+  { ID: 'a2', DOC: 'Anamnese de Admissão', VER: 'Versão 2', EDITOR: '2.0', HOSP: 'Matriz', STATUS: 'MIGRADO', DATA: '2025-06-09', CAMPOS: 29 },
+  { ID: 'a3', DOC: 'Anamnese de Admissão', VER: 'Versão 3', EDITOR: '3.0', HOSP: 'Matriz', STATUS: 'MIGRADO', DATA: '2026-01-27', CAMPOS: 29 },
+  { ID: 'a4', DOC: 'Anamnese de Admissão', VER: 'Versão 2', EDITOR: '2.0', HOSP: 'Unidade Norte', STATUS: 'EM_MIGRACAO', DATA: '2025-08-14', CAMPOS: 29 },
+  { ID: 'a5', DOC: 'Anamnese de Admissão', VER: 'Versão 3', EDITOR: '3.0', HOSP: 'Unidade Norte', STATUS: 'EM_MIGRACAO', DATA: '2026-02-10', CAMPOS: 29 },
+  { ID: 's1', DOC: 'Sumário de Alta', VER: 'Versão 1', EDITOR: '2.0', HOSP: 'Unidade Sul', STATUS: 'EM_MIGRACAO', DATA: '2024-03-03', CAMPOS: 12 },
+  { ID: 's2', DOC: 'Sumário de Alta', VER: 'Versão 2', EDITOR: '3.0', HOSP: 'Unidade Sul', STATUS: 'EM_MIGRACAO', DATA: '2025-12-19', CAMPOS: 13 },
+  { ID: 's3', DOC: 'Sumário de Alta', VER: 'Versão 1', EDITOR: '2.0', HOSP: 'Matriz', STATUS: 'MIGRADO', DATA: '2024-02-25', CAMPOS: 12 },
+  { ID: 's4', DOC: 'Sumário de Alta', VER: 'Versão 2', EDITOR: '3.0', HOSP: 'Matriz', STATUS: 'MIGRADO', DATA: '2026-01-06', CAMPOS: 13 },
+  { ID: 'n1', DOC: 'Evolução de Enfermagem', VER: 'Versão 1', EDITOR: '2.0', HOSP: 'Unidade Norte', STATUS: 'PENDENTE', DATA: '2024-04-10', CAMPOS: 15 },
+  { ID: 'n2', DOC: 'Evolução de Enfermagem', VER: 'Versão 1', EDITOR: '2.0', HOSP: 'Matriz', STATUS: 'PENDENTE', DATA: '2024-04-28', CAMPOS: 15 },
+  { ID: 'n3', DOC: 'Evolução de Enfermagem', VER: 'Versão 1', EDITOR: '2.0', HOSP: 'Unidade Litoral', STATUS: 'PENDENTE', DATA: '2024-06-17', CAMPOS: 15 },
+  { ID: 't1', DOC: 'Termo de Consentimento Cirúrgico', VER: 'Versão 1', EDITOR: '2.0', HOSP: 'Matriz', STATUS: 'MIGRADO', DATA: '2024-05-07', CAMPOS: 9 },
+  { ID: 't2', DOC: 'Termo de Consentimento Cirúrgico', VER: 'Versão 2', EDITOR: '3.0', HOSP: 'Matriz', STATUS: 'MIGRADO', DATA: '2025-10-15', CAMPOS: 10 },
+  { ID: 't3', DOC: 'Termo de Consentimento Cirúrgico', VER: 'Versão 2', EDITOR: '2.0', HOSP: 'Unidade Sul', STATUS: 'EM_MIGRACAO', DATA: '2025-09-02', CAMPOS: 10 },
+  { ID: 't4', DOC: 'Termo de Consentimento Cirúrgico', VER: 'Versão 3', EDITOR: '3.0', HOSP: 'Unidade Sul', STATUS: 'EM_MIGRACAO', DATA: '2026-01-23', CAMPOS: 10 },
+];
+
+export const DEMO_LINHAGEM_LINKS: Record<string, unknown>[] = [
+  { ORIGEM: 'e1', DESTINO: 'e2', TIPO: 'VEIO' },
+  { ORIGEM: 'e2', DESTINO: 'e3', TIPO: 'VIROU' },
+  { ORIGEM: 'e2', DESTINO: 'e4', TIPO: 'VEIO' },
+  { ORIGEM: 'e4', DESTINO: 'e5', TIPO: 'VIROU' },
+  { ORIGEM: 'p1', DESTINO: 'p5', TIPO: 'VEIO' },
+  { ORIGEM: 'p5', DESTINO: 'p2', TIPO: 'VIROU' },
+  { ORIGEM: 'p1', DESTINO: 'p3', TIPO: 'VEIO' },
+  { ORIGEM: 'p1', DESTINO: 'p4', TIPO: 'VEIO' },
+  { ORIGEM: 'a1', DESTINO: 'a2', TIPO: 'VEIO' },
+  { ORIGEM: 'a2', DESTINO: 'a3', TIPO: 'VIROU' },
+  { ORIGEM: 'a2', DESTINO: 'a4', TIPO: 'VEIO' },
+  { ORIGEM: 'a4', DESTINO: 'a5', TIPO: 'VIROU' },
+  { ORIGEM: 's1', DESTINO: 's2', TIPO: 'VIROU' },
+  { ORIGEM: 's1', DESTINO: 's3', TIPO: 'VEIO' },
+  { ORIGEM: 's3', DESTINO: 's4', TIPO: 'VIROU' },
+  { ORIGEM: 'n1', DESTINO: 'n2', TIPO: 'VEIO' },
+  { ORIGEM: 'n1', DESTINO: 'n3', TIPO: 'VEIO' },
+  { ORIGEM: 't1', DESTINO: 't2', TIPO: 'VIROU' },
+  { ORIGEM: 't1', DESTINO: 't3', TIPO: 'VEIO' },
+  { ORIGEM: 't3', DESTINO: 't4', TIPO: 'VIROU' },
+];
+
 interface DemoDocDef {
   id: number;
   name: string;
@@ -987,6 +1045,15 @@ export function executeDemoQuery(
       }));
       return [...rulesA, ...rulesB];
     }
+  }
+
+  // 0c. Linhagem de versões (/api/oracle/linhagem-versoes): cadastro de
+  // versões + tabela explícita de relações. Só metadados, sem texto clínico.
+  if (upperSql.includes('GOVERDOC_VERSOES')) {
+    return DEMO_LINHAGEM_VERSOES.map((row) => ({ ...row }));
+  }
+  if (upperSql.includes('GOVERDOC_LINHAGEM')) {
+    return DEMO_LINHAGEM_LINKS.map((row) => ({ ...row }));
   }
 
   // 1. Similarity Diff Modal Query (TEXTO_ATUAL / TEXTO_ANTERIOR)

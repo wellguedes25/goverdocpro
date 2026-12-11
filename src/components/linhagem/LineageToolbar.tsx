@@ -3,6 +3,7 @@
 import React, { useMemo, useRef, useState, useEffect } from 'react';
 import {
   Columns3,
+  History,
   Network,
   RotateCw,
   Search,
@@ -20,7 +21,46 @@ import type {
   LineageDepth,
 } from '@/types/lineage.types';
 
-export type LineageViewMode = 'columns' | 'network';
+export type LineageViewMode = 'columns' | 'network' | 'versoes';
+
+/**
+ * Alternância entre as visões da linhagem: fluxo de dados em colunas, mapa
+ * em rede e história das versões. Compartilhada pela toolbar das visões de
+ * fluxo e pela barra da visão de versões.
+ */
+export function LineageViewToggle({
+  viewMode,
+  onChangeViewMode,
+}: {
+  viewMode: LineageViewMode;
+  onChangeViewMode: (mode: LineageViewMode) => void;
+}) {
+  const options: { mode: LineageViewMode; label: string; icon: React.ReactNode }[] = [
+    { mode: 'columns', label: 'Fluxo em Colunas', icon: <Columns3 size={13} /> },
+    { mode: 'network', label: 'Mapa em Rede', icon: <Network size={13} /> },
+    { mode: 'versoes', label: 'História das Versões', icon: <History size={13} /> },
+  ];
+  return (
+    <div className="flex flex-wrap items-center bg-[#F4F7F7] p-1 rounded-full border border-[#DCE7E5] text-xs font-semibold">
+      {options.map((option) => (
+        <button
+          key={option.mode}
+          type="button"
+          onClick={() => onChangeViewMode(option.mode)}
+          className={cn(
+            'px-3 py-1 rounded-full transition-all flex items-center gap-1.5 cursor-pointer text-xs',
+            viewMode === option.mode
+              ? 'bg-[#0F3D42] text-white shadow-2xs font-bold'
+              : 'text-[#465B5E] hover:text-[#0F2022]'
+          )}
+        >
+          {option.icon}
+          <span>{option.label}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
 
 interface LineageToolbarProps {
   viewMode: LineageViewMode;
@@ -108,36 +148,8 @@ export function LineageToolbar({
       <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
         {/* Esquerda: Modo Visual + Busca Rápida + Profundidade */}
         <div className="flex items-center gap-2.5 flex-wrap">
-          {/* Toggle Colunas vs Rede */}
-          <div className="flex items-center bg-[#F4F7F7] p-1 rounded-full border border-[#DCE7E5] text-xs font-semibold">
-            <button
-              type="button"
-              onClick={() => onChangeViewMode('columns')}
-              className={cn(
-                'px-3 py-1 rounded-full transition-all flex items-center gap-1.5 cursor-pointer text-xs',
-                viewMode === 'columns'
-                  ? 'bg-[#0F3D42] text-white shadow-2xs font-bold'
-                  : 'text-[#465B5E] hover:text-[#0F2022]'
-              )}
-            >
-              <Columns3 size={13} />
-              <span>Fluxo em Colunas</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => onChangeViewMode('network')}
-              className={cn(
-                'px-3 py-1 rounded-full transition-all flex items-center gap-1.5 cursor-pointer text-xs',
-                viewMode === 'network'
-                  ? 'bg-[#0F3D42] text-white shadow-2xs font-bold'
-                  : 'text-[#465B5E] hover:text-[#0F2022]'
-              )}
-            >
-              <Network size={13} />
-              <span>Mapa em Rede</span>
-            </button>
-          </div>
+          {/* Toggle Colunas vs Rede vs Versões */}
+          <LineageViewToggle viewMode={viewMode} onChangeViewMode={onChangeViewMode} />
 
           {/* Combobox Pesquisável de Documento */}
           <div ref={comboRef} className="relative">

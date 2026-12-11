@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useCallback, useMemo, useRef, Suspense } from 'react';
+import dynamic from 'next/dynamic';
 import { useSearchParams, useRouter, usePathname } from 'next/navigation';
 import {
   Loader2,
@@ -18,7 +19,11 @@ import toast from 'react-hot-toast';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { Badge } from '@/components/ui/badge';
 import { useUI } from '@/context/UIContext';
-import { LineageToolbar, type LineageViewMode } from '@/components/linhagem/LineageToolbar';
+import {
+  LineageToolbar,
+  LineageViewToggle,
+  type LineageViewMode,
+} from '@/components/linhagem/LineageToolbar';
 import { LineageColumnExplorer } from '@/components/linhagem/LineageColumnExplorer';
 import { LineageNetworkGraph } from '@/components/linhagem/LineageNetworkGraph';
 import {
@@ -35,6 +40,22 @@ import type {
   LineageDocNodeData,
 } from '@/types/lineage.types';
 
+// Terceira visão (história das versões, React Flow v13): carregada só quando
+// escolhida, sem SSR, para não pesar nas visões de fluxo de dados.
+const LineageVersionsView = dynamic(
+  () =>
+    import('@/components/linhagem/LineageVersionsView').then((mod) => mod.LineageVersionsView),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="flex min-h-[420px] flex-col items-center justify-center gap-3 rounded-[20px] border border-[#DCE7E5] bg-white text-[#6C8285]">
+        <Loader2 className="animate-spin text-[#0F3D42]" size={36} />
+        <p className="text-xs font-semibold">Carregando a história das versões...</p>
+      </div>
+    ),
+  }
+);
+
 function LineageFlowContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
@@ -49,7 +70,9 @@ function LineageFlowContent() {
   const isDark = theme !== 'light';
   const resolvedVersion: 'V3' | 'V2' = docVersion === 'V2' ? 'V2' : 'V3';
 
-  const [viewMode, setViewMode] = useState<LineageViewMode>(urlViewRaw === 'network' ? 'network' : 'columns');
+  const [viewMode, setViewMode] = useState<LineageViewMode>(
+    urlViewRaw === 'network' ? 'network' : urlViewRaw === 'versoes' ? 'versoes' : 'columns'
+  );
   const [focusDocId, setFocusDocId] = useState<number | null>(urlFocusNum);
   const [prevUrlFocus, setPrevUrlFocus] = useState<number | null>(urlFocusNum);
   const [depth, setDepth] = useState<LineageDepth>(urlDepthRaw === '1' ? 1 : urlDepthRaw === '2' ? 2 : 'all');
@@ -195,6 +218,10 @@ function LineageFlowContent() {
     const engineChanged = prevEngineRef.current !== null && prevEngineRef.current !== resolvedVersion;
     prevEngineRef.current = resolvedVersion;
 
+    // A visão de versões busca os próprios dados; o fluxo de dados só é
+    // consultado nas visões de colunas/rede.
+    if (viewMode === 'versoes') return;
+
     if (engineChanged) {
       setRawNodes([]);
       setRawEdges([]);
@@ -210,7 +237,7 @@ function LineageFlowContent() {
     }
 
     fetchLineage(resolvedVersion, focusDocId, depth);
-  }, [isMounted, resolvedVersion, focusDocId, depth, urlFocusNum, fetchLineage]);
+  }, [isMounted, resolvedVersion, focusDocId, depth, urlFocusNum, fetchLineage, viewMode]);
 
   useEffect(() => {
     return () => {
@@ -431,7 +458,11 @@ function LineageFlowContent() {
       <div className="pb-3 border-b border-[var(--border-subtle)]">
         <PageHeader
           title="Grafo Global de Linhagem & Dependências"
-          subtitle="Rastreamento estrutural de fluxo de dados entre documentos via Ações e Regras SQL (Oracle DBAMV)"
+          subtitle={
+            viewMode === 'versoes'
+              ? 'História das versões de cada documento: de onde cada versão veio e para onde ela foi'
+              : 'Rastreamento estrutural de fluxo de dados entre documentos via Ações e Regras SQL (Oracle DBAMV)'
+          }
           icon={GitFork}
           badge={
             <Badge
@@ -443,6 +474,7 @@ function LineageFlowContent() {
             </Badge>
           }
           action={
+            viewMode === 'versoes' ? undefined : (
             <div className="flex items-center gap-2">
               <div className="flex items-center gap-3 bg-white px-3.5 py-1.5 rounded-full border border-[#DCE7E5] text-xs shadow-2xs flex-wrap">
                 <div className="flex items-center gap-1.5">
@@ -471,10 +503,21 @@ function LineageFlowContent() {
                 </div>
               </div>
             </div>
+            )
           }
         />
       </div>
 
+      {viewMode === 'versoes' ? (
+        <>
+          {/* Alternância de visões + história das versões */}
+          <div className="bg-white border border-[#DCE7E5] rounded-[18px] p-3.5 shadow-[var(--shadow-sm)]">
+            <LineageViewToggle viewMode={viewMode} onChangeViewMode={setViewMode} />
+          </div>
+          <LineageVersionsView />
+        </>
+      ) : (
+        <>
       {/* 2. Toolbar Híbrida */}
       <LineageToolbar
         viewMode={viewMode}
@@ -692,6 +735,8 @@ function LineageFlowContent() {
           setSelectedEdgeDetails(edge);
         }}
       />
+        </>
+      )}
     </div>
   );
 }
