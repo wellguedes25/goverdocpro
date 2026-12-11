@@ -100,7 +100,10 @@ function buildModuleTree(rows: Record<string, unknown>[]): ProfileModuleNode[] {
 export default function PerfisClinicosPage() {
   const { getCached, setCached, clearCache, activeConnInfo, setActiveConnInfo } = useUI();
   const [profilesData, setProfilesData] = useState<Record<string, unknown>[]>([]);
-  const [loading, setLoading] = useState(false);
+  // Nasce carregando: a primeira carga é disparada pelo efeito logo após
+  // a montagem, então a tela já mostra o estado de carregamento em vez
+  // de um flash da lista vazia.
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [selectedPerfilId, setSelectedPerfilId] = useState<string | null>(null);
   const [profileDetailsCache, setProfileDetailsCache] = useState<Record<string, ProfileModuleNode[]>>({});
@@ -141,51 +144,112 @@ export default function PerfisClinicosPage() {
     }));
   }, [activeConnInfo?.activeHospitals]);
 
-  const fetchProfiles = useCallback(async (force = false) => {
-    const cacheKey = 'ambulatory_profiles_v2';
-    if (!force) {
-      const cached = getCached<Record<string, unknown>[]>(cacheKey);
-      if (
-        cached &&
-        (cached.length === 0 ||
-          'EMPRESAS_VINCULADAS' in cached[0] ||
-          'TIPOS_PRESTADOR' in cached[0])
-      ) {
-        setProfilesData(cached);
-        setError('');
-        return;
-      }
-    } else {
-      clearCache('ambulatory_profiles_');
-      setProfileDetailsCache({});
+  // Cache válido da lista de perfis (formato atual, com empresas/tipos
+  // vinculados). Retorna null quando não há cache utilizável.
+  const readCachedProfiles = useCallback((): Record<string, unknown>[] | null => {
+    const cached = getCached<Record<string, unknown>[]>('ambulatory_profiles_v2');
+    if (
+      cached &&
+      (cached.length === 0 ||
+        'EMPRESAS_VINCULADAS' in cached[0] ||
+        'TIPOS_PRESTADOR' in cached[0])
+    ) {
+      return cached;
     }
+    return null;
+  }, [getCached]);
 
-    setLoading(true);
-    setError('');
-    try {
-      const res = await fetch('/api/oracle/execute', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ query: 'AMBULATORY_PROFILES', forceRefresh: force })
-      });
-      const result = await res.json();
+  // A carga em si não chama setState desta tela: retorna as linhas
+  // (cache ou rede) ou lança. Quem chama aplica o resultado nos
+  // callbacks da promise, para o efeito não disparar setState síncrono
+  // (react-hooks/set-state-in-effect).
+  const loadProfiles = useCallback(
+    async (force = false): Promise<Record<string, unknown>[]> => {
+      if (!force) {
+        const cached = readCachedProfiles();
+        if (cached) return cached;
+      }
+
+      let res: Response;
+      let result: { rows?: unknown; error?: string };
+      try {
+        res = await fetch('/api/oracle/execute', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ query: 'AMBULATORY_PROFILES', forceRefresh: force })
+        });
+        result = await res.json();
+      } catch {
+        throw new Error('Erro de conexão ao buscar perfis clínicos.');
+      }
+
       if (res.ok && !result.error) {
         const rows = (result.rows || []) as Record<string, unknown>[];
-        setProfilesData(rows);
-        setCached(cacheKey, rows);
-      } else {
-        setError(result.error || 'Erro ao carregar perfis clínicos.');
+        setCached('ambulatory_profiles_v2', rows);
+        return rows;
       }
-    } catch {
-      setError('Erro de conexão ao buscar perfis clínicos.');
-    } finally {
+      throw new Error(result.error || 'Erro ao carregar perfis clínicos.');
+    },
+    [readCachedProfiles, setCached]
+  );
+
+  const runProfilesLoad = useCallback(
+    (force = false) =>
+      loadProfiles(force)
+        .then((rows) => {
+          setProfilesData(rows);
+          setError('');
+        })
+        .catch((err: unknown) => {
+          setError(
+            err instanceof Error ? err.message : 'Erro ao carregar perfis clínicos.'
+          );
+        })
+        .finally(() => {
+          setLoading(false);
+        }),
+    [loadProfiles]
+  );
+
+  // Recarga a partir do botão Atualizar: o setState síncrono (limpar
+  // caches de detalhe, mostrar carregamento) é do handler, não de um
+  // efeito.
+  const fetchProfiles = useCallback(
+    async (force = false) => {
+      if (force) {
+        clearCache('ambulatory_profiles_');
+        setProfileDetailsCache({});
+      }
+      setLoading(true);
+      setError('');
+      await runProfilesLoad(force);
+    },
+    [clearCache, runProfilesLoad]
+  );
+
+  // Quando a conexão ativa muda, o escopo do cache muda e a lista é
+  // recarregada pelo efeito abaixo. O estado de carregamento é ajustado
+  // durante o render — padrão do React para reagir a mudança de "props"
+  // sem setState dentro de efeito. Com cache válido da nova conexão, os
+  // dados trocam na hora; sem cache, volta o indicador de carregamento.
+  const activeConnId = activeConnInfo?.id ?? '';
+  const [prevActiveConnId, setPrevActiveConnId] = useState(activeConnId);
+  if (prevActiveConnId !== activeConnId) {
+    setPrevActiveConnId(activeConnId);
+    const cached = readCachedProfiles();
+    if (cached) {
+      setProfilesData(cached);
+      setError('');
       setLoading(false);
+    } else {
+      setLoading(true);
+      setError('');
     }
-  }, [getCached, setCached, clearCache]);
+  }
 
   useEffect(() => {
-    fetchProfiles(false);
-  }, [fetchProfiles]);
+    runProfilesLoad(false);
+  }, [runProfilesLoad]);
 
   useEffect(() => {
     if (!selectedPerfilId || profileDetailsCache[selectedPerfilId]) return;

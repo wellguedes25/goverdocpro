@@ -34,6 +34,12 @@ const TOOL_OPTIONS = [
   'Outro',
 ];
 
+interface OracleFieldRow {
+  DS_IDENTIFICADOR?: unknown;
+  DS_CAMPO?: unknown;
+  DS_TIPO_VISUALIZACAO?: unknown;
+}
+
 interface OracleFieldOption {
   identificador: string;
   nome: string;
@@ -82,51 +88,65 @@ export function BiArtifactModal({
   const [loadingFieldsDoc, setLoadingFieldsDoc] = useState<string | null>(null);
   const [customFieldInputs, setCustomFieldInputs] = useState<Record<string, string>>({});
 
-  useEffect(() => {
-    if (!open) return;
-    if (artifact) {
-      setNome(artifact.nome || '');
-      setDescricao(artifact.descricao || '');
-      setTipo(artifact.tipo || 'PAINEL_BI');
-      setFerramenta(artifact.ferramenta || 'Power BI');
-      setResponsavel(artifact.responsavel || '');
-      setArea(artifact.area || '');
-      setUrl(artifact.url || '');
-      setCriticidade(artifact.criticidade || 'MEDIA');
-      setUnidades(artifact.unidades || []);
-      setDocumentosVinculados(
-        (artifact.documentosVinculados || []).map(d => ({
-          ...d,
-          fields: d.fields || [],
-        }))
-      );
-    } else {
-      setNome('');
-      setDescricao('');
-      setTipo('PAINEL_BI');
-      setFerramenta('Power BI');
-      setResponsavel('');
-      setArea('');
-      setUrl('');
-      setCriticidade('ALTA');
-      setUnidades([]);
-      setDocumentosVinculados(
-        preselectedDoc
-          ? [{
-              docId: preselectedDoc.docId,
-              docName: preselectedDoc.docName,
-              motor: preselectedDoc.motor || 'V3',
-              fields: [],
-              observacao: '',
-            }]
-          : []
-      );
+  // Recarrega o formulário ao abrir/trocar de artefato ajustando o estado
+  // durante o render (padrão recomendado pelo React em vez de setState em efeito).
+  const [prevFormSource, setPrevFormSource] = useState<{
+    open: boolean;
+    artifact: BiArtifact | null;
+    preselectedDoc: BiArtifactModalProps['preselectedDoc'];
+  } | null>(null);
+  if (
+    !prevFormSource ||
+    prevFormSource.open !== open ||
+    prevFormSource.artifact !== artifact ||
+    prevFormSource.preselectedDoc !== preselectedDoc
+  ) {
+    setPrevFormSource({ open, artifact, preselectedDoc });
+    if (open) {
+      if (artifact) {
+        setNome(artifact.nome || '');
+        setDescricao(artifact.descricao || '');
+        setTipo(artifact.tipo || 'PAINEL_BI');
+        setFerramenta(artifact.ferramenta || 'Power BI');
+        setResponsavel(artifact.responsavel || '');
+        setArea(artifact.area || '');
+        setUrl(artifact.url || '');
+        setCriticidade(artifact.criticidade || 'MEDIA');
+        setUnidades(artifact.unidades || []);
+        setDocumentosVinculados(
+          (artifact.documentosVinculados || []).map(d => ({
+            ...d,
+            fields: d.fields || [],
+          }))
+        );
+      } else {
+        setNome('');
+        setDescricao('');
+        setTipo('PAINEL_BI');
+        setFerramenta('Power BI');
+        setResponsavel('');
+        setArea('');
+        setUrl('');
+        setCriticidade('ALTA');
+        setUnidades([]);
+        setDocumentosVinculados(
+          preselectedDoc
+            ? [{
+                docId: preselectedDoc.docId,
+                docName: preselectedDoc.docName,
+                motor: preselectedDoc.motor || 'V3',
+                fields: [],
+                observacao: '',
+              }]
+            : []
+        );
+      }
+      setDocSearch('');
+      setManualDocId('');
+      setManualDocName('');
+      setCustomFieldInputs({});
     }
-    setDocSearch('');
-    setManualDocId('');
-    setManualDocName('');
-    setCustomFieldInputs({});
-  }, [open, artifact, preselectedDoc]);
+  }
 
   useEffect(() => {
     if (!open) return;
@@ -227,7 +247,7 @@ export function BiArtifactModal({
         toast.error(json.error || 'Não foi possível buscar campos no Oracle. Adicione manualmente.');
         return;
       }
-      const rows: any[] = json.rows || [];
+      const rows: OracleFieldRow[] = json.rows || [];
       const seen = new Set<string>();
       const unique: OracleFieldOption[] = [];
       for (const r of rows) {

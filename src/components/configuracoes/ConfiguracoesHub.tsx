@@ -771,10 +771,11 @@ export function ConfiguracoesHub() {
     setTimeout(() => setToast(null), 3200);
   };
 
-  const loadConfigData = useCallback(async () => {
+  const loadConfigData = useCallback(async (isCancelled?: () => boolean) => {
     try {
       const res = await fetch('/api/connections');
       const storage: StorageApiResponse = await res.json();
+      if (isCancelled?.()) return;
       setSqlByKey(extractSqlValuesFromStorage(storage));
       setEnabledQueries(storage.enabledQueries || {});
       setCardSettings(storage.cardSettings || {});
@@ -794,6 +795,7 @@ export function ConfiguracoesHub() {
         fetch('/api/empresas')
           .then((r) => r.json())
           .then((data) => {
+            if (isCancelled?.()) return;
             if (data.rows) {
               setDbHospitals(data.rows);
             } else if (data.error) {
@@ -801,24 +803,32 @@ export function ConfiguracoesHub() {
             }
           })
           .catch((err) => {
-            setHospitalsError(err.message || 'Erro ao buscar empresas no banco ativo.');
+            if (!isCancelled?.()) {
+              setHospitalsError(err.message || 'Erro ao buscar empresas no banco ativo.');
+            }
           })
           .finally(() => {
-            setLoadingHospitals(false);
+            if (!isCancelled?.()) setLoadingHospitals(false);
           });
       } else {
         setActiveConnName('');
         setDbHospitals([]);
       }
     } catch {
-      notify('Erro ao carregar configurações.', 'error');
+      if (!isCancelled?.()) notify('Erro ao carregar configurações.', 'error');
     } finally {
-      setIsInitialLoading(false);
+      if (!isCancelled?.()) setIsInitialLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    loadConfigData();
+    let cancelled = false;
+    (async () => {
+      await loadConfigData(() => cancelled);
+    })();
+    return () => {
+      cancelled = true;
+    };
   }, [loadConfigData]);
 
   const invalidateClientCaches = () => {

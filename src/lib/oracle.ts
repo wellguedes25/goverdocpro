@@ -1,4 +1,5 @@
 import util from 'util';
+import type { Connection, OracleDb, Pool } from 'oracledb';
 import { getData, saveData, DbConnection, HospitalMapping } from './storage';
 import { decrypt } from './encryption';
 import { queryCache, generateCacheKey } from './cache';
@@ -12,25 +13,20 @@ function ensureNodeUtilCompatForOracle(): void {
   }
 }
 
-let cachedOracleDb: any = null;
-export async function loadOracleDb(): Promise<any> {
+let cachedOracleDb: OracleDb | null = null;
+export async function loadOracleDb(): Promise<OracleDb> {
   ensureNodeUtilCompatForOracle();
   if (!cachedOracleDb) {
     // Carrega driver nativo sob demanda para evitar erro em ambientes sem Oracle ou no Modo Demonstração
-    // @ts-expect-error - oracledb types may not be fully resolved in build env
     const mod = await import('oracledb');
-    cachedOracleDb = (mod as any)?.default ?? mod;
+    cachedOracleDb = mod.default ?? (mod as unknown as OracleDb);
   }
   return cachedOracleDb;
 }
 
-interface CustomPool {
+interface CustomPool extends Pool {
   currentAlias?: string;
   activeHospitals?: HospitalMapping[];
-  close(timeout: number): Promise<void>;
-  getConnection(): Promise<any>;
-  poolMin?: number;
-  poolMax?: number;
 }
 
 // Tipagem explícita do global em vez de `global as any` — mais seguro em multi-worker
@@ -85,16 +81,16 @@ export function generateAcronym(name: string): string {
 }
 
 async function fetchActiveHospitals(pool: CustomPool): Promise<HospitalMapping[]> {
-  let conn;
+  let conn: Connection | undefined;
   try {
     const oracledb = await loadOracleDb();
     conn = await pool.getConnection();
-    const result = await conn.execute(
+    const result = await conn.execute<{ CD_MULTI_EMPRESA: number; DS_MULTI_EMPRESA: string }>(
       `SELECT CD_MULTI_EMPRESA, DS_MULTI_EMPRESA FROM DBAMV.MULTI_EMPRESAS WHERE SN_ATIVO = 'S' ORDER BY CD_MULTI_EMPRESA`,
       [],
       { outFormat: oracledb.OUT_FORMAT_OBJECT }
     );
-    const rows = (result.rows || []) as Array<{ CD_MULTI_EMPRESA: number; DS_MULTI_EMPRESA: string }>;
+    const rows = result.rows || [];
     return rows.map(row => {
       const id = row.CD_MULTI_EMPRESA;
       const nome = row.DS_MULTI_EMPRESA;
@@ -312,11 +308,14 @@ export function assertReadOnlySql(sql: string): void {
   }
 }
 
-export function normalizeRowKeys(rows: any[] | undefined): any[] {
+/** Linha de resultado de consulta: colunas dinâmicas, valores desconhecidos até o narrowing na fronteira. */
+export type OracleRow = Record<string, unknown>;
+
+export function normalizeRowKeys(rows: OracleRow[] | undefined): OracleRow[] {
   if (!rows || !Array.isArray(rows)) return [];
   return rows.map(row => {
     if (!row || typeof row !== 'object') return row;
-    const cleanRow: Record<string, any> = {};
+    const cleanRow: OracleRow = {};
     for (const [k, v] of Object.entries(row)) {
       let cleanKey = k.replace(/"/g, '').trim();
       if (cleanKey === 'CÃ“DIGO' || cleanKey === 'CODIGO' || cleanKey === 'CD_DOCUMENTO') {
@@ -337,7 +336,7 @@ export async function executeQuery(
   sql: string, 
   binds: Record<string, unknown> | unknown[] = {},
   options?: { ttlSeconds?: number, forceRefresh?: boolean, periodDays?: number, period?: PeriodFilter }
-): Promise<any[]> {
+): Promise<OracleRow[]> {
   assertReadOnlySql(sql);
 
   const periodInput = options?.period ?? options?.periodDays ?? DEFAULT_PERIOD_DAYS;
@@ -346,7 +345,7 @@ export async function executeQuery(
   if (isDemoConnection(connection)) {
     return executeDemoQuery(periodSql, binds);
   }
-  let conn;
+  let conn: Connection | undefined;
   try {
     if (!periodSql) {
       throw new Error('A query SQL fornecida é nula ou indefinida. Verifique o arquivo storage.json.');
@@ -433,7 +432,7 @@ export async function executeQuery(
     // Verifica o cache DEPOIS das macros para garantir que mudanças de empresas reflitam na chave de cache
     const cacheKey = generateCacheKey(connection.id, cleanSql, binds);
     if (options?.ttlSeconds && options.ttlSeconds > 0 && !options?.forceRefresh) {
-      const cached = queryCache.get<any[]>(cacheKey);
+      const cached = queryCache.get<OracleRow[]>(cacheKey);
       if (cached !== undefined) {
         console.log(`[Oracle Cache Hit] Returning cached result for query.`);
         return cached;
@@ -444,7 +443,7 @@ export async function executeQuery(
 
     const oracledb = await loadOracleDb();
     const start = Date.now();
-    const result = await conn.execute(cleanSql, binds, {
+    const result = await conn.execute<OracleRow>(cleanSql, binds, {
       outFormat: oracledb.OUT_FORMAT_OBJECT,
       prefetchRows: 100,
       fetchArraySize: 100,
@@ -455,7 +454,7 @@ export async function executeQuery(
       console.warn(`[Oracle] Slow query (${elapsed}ms): ${cleanSql.substring(0, 100)}...`);
     }
 
-    const rows = normalizeRowKeys(result.rows as any[]);
+    const rows = normalizeRowKeys(result.rows);
 
     // Save to cache if requested
     if (options?.ttlSeconds && options.ttlSeconds > 0) {
@@ -466,7 +465,10 @@ export async function executeQuery(
   } catch (err) {
     console.error('[Oracle] Database error:', err);
     // Se a sessão foi morta ou a conexão caiu, limpa o pool para que a próxima tentativa abra conexões limpas
-    const errMsg = String((err as any)?.message || '');
+    const errMsg =
+      err && typeof err === 'object' && 'message' in err
+        ? String((err as { message: unknown }).message || '')
+        : '';
     if (
       errMsg.includes('ORA-00028') ||
       errMsg.includes('ORA-28') ||
@@ -495,7 +497,7 @@ export async function testConnection(connection: DbConnection) {
     return { success: true };
   }
   await initOracle();
-  let conn;
+  let conn: Connection | undefined;
   try {
     const oracledb = await loadOracleDb();
     const connectString = normalizeConnectString(connection.connectString);

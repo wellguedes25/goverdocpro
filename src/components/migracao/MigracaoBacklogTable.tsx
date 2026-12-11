@@ -100,7 +100,7 @@ export function MigracaoBacklogTable({
           <select
             value={filterUso}
             onChange={(e) => {
-              setFilterUso(e.target.value as any);
+              setFilterUso(e.target.value as 'todos' | 'com_uso' | 'sem_uso');
               setCurrentPage(1);
             }}
             className="text-xs py-1.5 px-2.5 rounded-xl border border-[#DCE7E5] bg-white text-[#0F2022] focus:outline-none focus:ring-2 focus:ring-[#0F4C52]/15 focus:border-[#0F4C52]"
@@ -114,7 +114,7 @@ export function MigracaoBacklogTable({
           <select
             value={sortBy}
             onChange={(e) => {
-              setSortBy(e.target.value as any);
+              setSortBy(e.target.value as 'usos' | 'recente' | 'nome' | 'codigo');
               setCurrentPage(1);
             }}
             className="text-xs py-1.5 px-2.5 rounded-xl border border-[#DCE7E5] bg-white text-[#0F2022] focus:outline-none focus:ring-2 focus:ring-[#0F4C52]/15 focus:border-[#0F4C52]"

@@ -4,6 +4,15 @@ import { executeQuery } from '@/lib/oracle';
 import { normalizePeriodFilter } from '@/lib/period';
 import { requireSession, resolveSessionConnection } from '@/lib/auth-guard';
 
+/** Extrai `message` de um erro desconhecido sem assumir que é instância de Error. */
+function getErrorMessage(error: unknown): unknown {
+  if (error instanceof Error) return error.message;
+  if (error && typeof error === 'object' && 'message' in error) {
+    return (error as { message: unknown }).message;
+  }
+  return undefined;
+}
+
 export async function GET(request: Request) {
   const auth = await requireSession();
   if (auth.errorResponse) return auth.errorResponse;
@@ -33,19 +42,19 @@ export async function GET(request: Request) {
   }
 
   try {
-    const rawQueries = isV3 && (data as any).hospitalQueriesV3 
-      ? (data as any).hospitalQueriesV3 
-      : (data as any).hospitalQueries;
+    const rawQueries = isV3 && data.hospitalQueriesV3
+      ? data.hospitalQueriesV3
+      : data.hospitalQueries;
 
     let kpisQuery = rawQueries?.kpis || '';
     let detailQuery = rawQueries?.detailTable || '';
     let top5Query = rawQueries?.top5 || '';
-    let totalQuery = (isV3 && (data as any).kpiQueriesV3?.total)
-      ? (data as any).kpiQueriesV3.total
-      : (data as any).kpiQueries?.total;
+    let totalQuery = (isV3 && data.kpiQueriesV3?.total)
+      ? data.kpiQueriesV3.total
+      : data.kpiQueries?.total;
 
     // Se for V3 e nao houver queries explicitas, aplica transformacoes de schema e tipos
-    if (isV3 && !(data as any).hospitalQueriesV3) {
+    if (isV3 && !data.hospitalQueriesV3) {
       kpisQuery = kpisQuery.replace(/DBAMV\.EDITOR_DOCUMENTO/gi, 'EDITOR.EDITOR_DOCUMENTO');
       detailQuery = detailQuery
         .replace(/DBAMV\.EDITOR_DOCUMENTO/gi, 'EDITOR.EDITOR_DOCUMENTO')
@@ -69,11 +78,12 @@ export async function GET(request: Request) {
 
     const numericHospitalId = isNaN(Number(hospitalId)) ? hospitalId : Number(hospitalId);
 
+    // totalQuery ausente vira '' e cai no mesmo erro read-only que undefined gerava em executeQuery
     const [kpisRes, detailRes, top5Res, globalRes] = await Promise.all([
       executeQuery(activeConn, kpisQuery, { ID: numericHospitalId }, { ttlSeconds: 600, forceRefresh: force, period }),
       executeQuery(activeConn, detailQuery, { ID: numericHospitalId }, { ttlSeconds: 600, forceRefresh: force, period }),
       executeQuery(activeConn, top5Query, { ID: numericHospitalId }, { ttlSeconds: 600, forceRefresh: force, period }),
-      executeQuery(activeConn, totalQuery, {}, { ttlSeconds: 600, forceRefresh: force, period })
+      executeQuery(activeConn, totalQuery ?? '', {}, { ttlSeconds: 600, forceRefresh: force, period })
     ]);
 
     const result = {
@@ -85,8 +95,8 @@ export async function GET(request: Request) {
     };
 
     return NextResponse.json(result);
-  } catch (error: any) {
+  } catch (error) {
     console.error('Error fetching hospital stats:', error);
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json({ error: getErrorMessage(error) }, { status: 500 });
   }
 }

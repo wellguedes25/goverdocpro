@@ -5,7 +5,6 @@ import {
   Database,
   Edit2
 } from 'lucide-react';
-import { cn } from '@/lib/utils';
 import { DocumentoMigracao } from '@/types/migracao.types';
 
 interface MigracaoTableProps {

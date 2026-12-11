@@ -18,6 +18,7 @@ import {
   groupMetadataByVersion,
   GroupedDocumentVersion,
   VersionLifecycle,
+  VersionMetadataRow,
 } from '@/lib/version-status';
 import toast from 'react-hot-toast';
 
@@ -30,6 +31,63 @@ export interface ProfileItem {
 
 export type DocumentDetailsTab = 'specs' | 'history' | 'actions' | 'rules' | 'fields' | 'profiles';
 
+/** Linha de vínculo SQL/campo retornada pela API Oracle (chaves variam por motor). */
+export interface DocumentActionRow {
+  CODIGO_REGRA?: string | number | null;
+  CODIGO_CAMPO?: string | number | null;
+  CD_CAMPO?: string | number | null;
+  CODIGO_ACAO?: string | number | null;
+  IDENTIFICADOR_CAMPO?: string | null;
+  DS_IDENTIFICADOR?: string | null;
+  DESCRICAO_REGRA?: string | null;
+  NOME_CAMPO?: string | null;
+  DS_CAMPO?: string | null;
+  DOCUMENTO_RELACIONADO?: string | number | null;
+  Documento_Relacionado?: string | number | null;
+  documento_relacionado?: string | number | null;
+  GRUPO_DOCS_RELACIONADOS?: string | number | null;
+  Grupo_Docs_Relacionados?: string | number | null;
+  grupo_docs_relacionados?: string | number | null;
+  SCRIPT_ACAO_COMPLETO?: string | null;
+  SCRIPT?: string | null;
+  script?: string | null;
+}
+
+/** Linha de regra dinâmica retornada pela API Oracle. */
+export interface DocumentRuleRow {
+  CD_REGRA?: string | number | null;
+  NUM_ORDEM?: number | null;
+  VL_VERSAO?: number | null;
+  TP_VERSAO?: string | null;
+  SN_PUBLICADO?: number | null;
+  DS_REGRA?: string | null;
+  TIPO_REGRA?: string | null;
+  ATIVA?: number | string | null;
+  CONDICAO?: string | null;
+  CAMPOS_AFETADOS?: string | null;
+  QTD_CAMPOS?: number | null;
+  DS_ALERTA?: string | null;
+  DS_PROPRIEDADE?: string | null;
+  SCRIPT?: string | null;
+}
+
+/** Linha de campo/metadado retornada pela API Oracle. */
+export interface DocumentFieldRow {
+  CD_CAMPO?: string | number | null;
+  CD_LAYOUT?: string | number | null;
+  CD_TIPO_LAYOUT?: number | null;
+  DS_TIPO_LAYOUT?: string | null;
+  DS_IDENTIFICADOR?: string | null;
+  DS_CAMPO?: string | null;
+  DS_TIPO_VISUALIZACAO?: string | null;
+  CD_METADADO?: string | number | null;
+  VL_VERSAO?: number | null;
+  TP_VERSAO?: string | null;
+  SN_PUBLICADO?: number | null;
+  SN_ATIVO?: number | null;
+  QTD_REGRAS?: number | null;
+}
+
 interface DocumentDetailsModalProps {
   open: boolean;
   onClose: () => void;
@@ -37,16 +95,16 @@ interface DocumentDetailsModalProps {
   docName?: string;
   docVersion?: string;
   initialTab?: DocumentDetailsTab;
-  metadata: any[];
+  metadata: VersionMetadataRow[];
   loading: boolean;
   metadataError?: string | null;
-  actions: any[];
+  actions: DocumentActionRow[];
   actionsLoading: boolean;
   actionsError: string | null;
-  rules?: any[];
+  rules?: DocumentRuleRow[];
   rulesLoading?: boolean;
   rulesError?: string | null;
-  fields?: any[];
+  fields?: DocumentFieldRow[];
   fieldsLoading?: boolean;
   fieldsError?: string | null;
   profiles?: ProfileItem[];
@@ -55,7 +113,7 @@ interface DocumentDetailsModalProps {
   onRefresh?: () => void;
 }
 
-export const getFieldTypeBadge = (tipo?: string) => {
+export const getFieldTypeBadge = (tipo?: string | null) => {
   const t = String(tipo || '').toUpperCase();
   if (t.includes('TEXT') || t.includes('TEXTO')) {
     return { label: tipo || 'Texto', color: 'bg-[var(--accent)] text-[var(--accent-ink)] border-[var(--tint-olive-border)]' };
@@ -81,7 +139,7 @@ export const getFieldTypeBadge = (tipo?: string) => {
   return { label: tipo || 'Componente', color: 'tone-neutral border' };
 };
 
-export const getRuleTypeBadge = (tipo?: string) => {
+export const getRuleTypeBadge = (tipo?: string | null) => {
   const t = String(tipo || '').toUpperCase();
   switch (t) {
     case 'ENABLE':
@@ -194,8 +252,20 @@ export function DocumentDetailsModal({
   // Filtro da aba de Histórico de Versões
   const [historyFilter, setHistoryFilter] = useState<'ALL' | VersionLifecycle>('ALL');
 
-  // Sincroniza aba inicial quando o modal abre ou troca de documento
-  useEffect(() => {
+  // Sincroniza aba inicial quando o modal abre ou troca de documento,
+  // ajustando o estado durante o render (sem setState síncrono em efeito).
+  const [prevOpenKey, setPrevOpenKey] = useState<{
+    open: boolean;
+    docId: string | null;
+    initialTab: DocumentDetailsTab;
+  } | null>(null);
+  if (
+    !prevOpenKey ||
+    prevOpenKey.open !== open ||
+    prevOpenKey.docId !== docId ||
+    prevOpenKey.initialTab !== initialTab
+  ) {
+    setPrevOpenKey({ open, docId, initialTab });
     if (open) {
       setActiveTab(initialTab);
       setProfileSearchTerm('');
@@ -207,7 +277,7 @@ export function DocumentDetailsModal({
       setSelectedFieldType('ALL');
       setHistoryFilter('ALL');
     }
-  }, [open, docId, initialTab]);
+  }
 
   // Fechar com ESC
   useEffect(() => {
@@ -246,14 +316,18 @@ export function DocumentDetailsModal({
     return Array.from(map.values()).sort((a, b) => b.version - a.version);
   }, [rules]);
 
-  useEffect(() => {
+  // Versão padrão das regras (publicada, senão a mais recente) ajustada
+  // durante o render sempre que a lista de versões muda.
+  const [prevRuleVersions, setPrevRuleVersions] = useState<typeof ruleVersions | null>(null);
+  if (prevRuleVersions !== ruleVersions) {
+    setPrevRuleVersions(ruleVersions);
     if (ruleVersions.length > 0) {
       const pub = ruleVersions.find(v => v.type === 'PUBLISHED' || v.published === 1);
       setSelectedRuleVersion(pub ? pub.version : ruleVersions[0].version);
     } else {
       setSelectedRuleVersion('ALL');
     }
-  }, [ruleVersions]);
+  }
 
   const ruleTypeStats = useMemo(() => {
     if (!rules || rules.length === 0) return { all: 0, byLabel: {} as Record<string, { count: number; color: string }> };
@@ -337,14 +411,18 @@ export function DocumentDetailsModal({
     return Array.from(map.values()).sort((a, b) => b.version - a.version);
   }, [fields]);
 
-  useEffect(() => {
+  // Versão padrão dos campos (publicada, senão a mais recente) ajustada
+  // durante o render sempre que a lista de versões muda.
+  const [prevFieldVersions, setPrevFieldVersions] = useState<typeof fieldVersions | null>(null);
+  if (prevFieldVersions !== fieldVersions) {
+    setPrevFieldVersions(fieldVersions);
     if (fieldVersions.length > 0) {
       const pub = fieldVersions.find(v => v.type === 'PUBLISHED' || v.published === 1);
       setSelectedFieldVersion(pub ? pub.version : fieldVersions[0].version);
     } else {
       setSelectedFieldVersion('ALL');
     }
-  }, [fieldVersions]);
+  }
 
   const fieldTypeStats = useMemo(() => {
     if (!fields || fields.length === 0) {
@@ -355,7 +433,7 @@ export function DocumentDetailsModal({
       if (selectedFieldLayout !== 'ALL' && f.CD_TIPO_LAYOUT !== selectedFieldLayout) return false;
       if (selectedFieldStatus !== 'ALL' && String(f.SN_ATIVO) !== selectedFieldStatus) return false;
       if (selectedFieldHasRules === 'WITH_RULES' && (!f.QTD_REGRAS || f.QTD_REGRAS === 0)) return false;
-      if (selectedFieldHasRules === 'WITHOUT_RULES' && f.QTD_REGRAS > 0) return false;
+      if (selectedFieldHasRules === 'WITHOUT_RULES' && (f.QTD_REGRAS ?? 0) > 0) return false;
       return true;
     });
 
@@ -383,7 +461,7 @@ export function DocumentDetailsModal({
       if (selectedFieldLayout !== 'ALL' && f.CD_TIPO_LAYOUT !== selectedFieldLayout) return false;
       if (selectedFieldStatus !== 'ALL' && String(f.SN_ATIVO) !== selectedFieldStatus) return false;
       if (selectedFieldHasRules === 'WITH_RULES' && (!f.QTD_REGRAS || f.QTD_REGRAS === 0)) return false;
-      if (selectedFieldHasRules === 'WITHOUT_RULES' && f.QTD_REGRAS > 0) return false;
+      if (selectedFieldHasRules === 'WITHOUT_RULES' && (f.QTD_REGRAS ?? 0) > 0) return false;
       if (selectedFieldType !== 'ALL') {
         const badge = getFieldTypeBadge(f.DS_TIPO_VISUALIZACAO);
         if (badge.label !== selectedFieldType) return false;
@@ -406,7 +484,7 @@ export function DocumentDetailsModal({
     const total = filteredFields.length;
     const active = filteredFields.filter(f => f.SN_ATIVO === 1).length;
     const withMetadata = filteredFields.filter(f => f.CD_METADADO !== null && f.CD_METADADO !== undefined).length;
-    const withRules = filteredFields.filter(f => f.QTD_REGRAS > 0).length;
+    const withRules = filteredFields.filter(f => (f.QTD_REGRAS ?? 0) > 0).length;
     return { total, active, withMetadata, withRules };
   }, [filteredFields]);
 
@@ -521,10 +599,6 @@ export function DocumentDetailsModal({
     const start = (profilePage - 1) * profilePageSize;
     return filteredProfiles.slice(start, start + profilePageSize);
   }, [filteredProfiles, profilePage, profilePageSize]);
-
-  useEffect(() => {
-    setProfilePage(1);
-  }, [profileSearchTerm, selectedProfileHospital]);
 
   const toggleScript = (id: string) => {
     setExpandedScripts(prev => ({ ...prev, [id]: !prev[id] }));
@@ -1828,7 +1902,7 @@ export function DocumentDetailsModal({
                             <div className="flex items-start justify-between gap-2">
                               <div className="flex items-center gap-1.5 flex-wrap min-w-0">
                                 <button
-                                  onClick={() => copyToClipboard(field.DS_IDENTIFICADOR, field.DS_IDENTIFICADOR)}
+                                  onClick={() => copyToClipboard(field.DS_IDENTIFICADOR || '', field.DS_IDENTIFICADOR || '')}
                                   className="font-mono text-xs font-bold text-[var(--accent-ink)] bg-[var(--accent)] hover:bg-[var(--card-hover)] px-2 py-0.5 rounded border border-[var(--tint-olive-border)] flex items-center gap-1 cursor-pointer"
                                   title="Copiar identificador técnico"
                                 >
@@ -1867,10 +1941,10 @@ export function DocumentDetailsModal({
                                 <span className="font-mono text-[10px]">v{field.VL_VERSAO}</span>
                               </div>
 
-                              {field.QTD_REGRAS > 0 ? (
+                              {(field.QTD_REGRAS ?? 0) > 0 ? (
                                 <button
                                   onClick={() => {
-                                    setRulesSearchTerm(field.DS_IDENTIFICADOR);
+                                    setRulesSearchTerm(field.DS_IDENTIFICADOR || '');
                                     setActiveTab('rules');
                                   }}
                                   className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full tone-warning border font-bold text-[10px] cursor-pointer"
@@ -1930,13 +2004,13 @@ export function DocumentDetailsModal({
                   <input
                     type="text"
                     value={profileSearchTerm}
-                    onChange={(e) => setProfileSearchTerm(e.target.value)}
+                    onChange={(e) => { setProfileSearchTerm(e.target.value); setProfilePage(1); }}
                     placeholder="Buscar por nome do perfil, módulo ou hospital..."
                     className="w-full pl-9 pr-8 py-1.5 bg-[var(--card-solid)] border border-[var(--border)] rounded-full text-xs text-[var(--foreground)] placeholder:text-[var(--muted)] focus:outline-none focus:border-[var(--lime)]"
                   />
                   {profileSearchTerm && (
                     <button
-                      onClick={() => setProfileSearchTerm('')}
+                      onClick={() => { setProfileSearchTerm(''); setProfilePage(1); }}
                       className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--muted)] hover:text-[var(--foreground)] cursor-pointer"
                     >
                       <X size={13} />
@@ -1949,7 +2023,7 @@ export function DocumentDetailsModal({
                     <span className="text-[11px] font-semibold text-[var(--muted)] mr-1">Hospital:</span>
                     <button
                       type="button"
-                      onClick={() => setSelectedProfileHospital('ALL')}
+                      onClick={() => { setSelectedProfileHospital('ALL'); setProfilePage(1); }}
                       className={cn(
                         "px-2.5 py-1 rounded-full text-[11px] font-semibold transition-all cursor-pointer",
                         selectedProfileHospital === 'ALL'
@@ -1966,7 +2040,7 @@ export function DocumentDetailsModal({
                         <button
                           key={h}
                           type="button"
-                          onClick={() => setSelectedProfileHospital(h)}
+                          onClick={() => { setSelectedProfileHospital(h); setProfilePage(1); }}
                           className={cn(
                             "px-2.5 py-1 rounded-full text-[11px] font-semibold transition-all cursor-pointer font-mono",
                             isSel

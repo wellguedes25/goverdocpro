@@ -74,32 +74,57 @@ function MigracaoContent() {
   const [initialFlexDoc, setInitialFlexDoc] = useState<DocumentoFlexItem | null>(null);
   const [initialStatus, setInitialStatus] = useState<StatusMigracao | null>(null);
 
-  // Busca de Dados da API
-  const fetchData = useCallback(async (force = false) => {
-    setLoading(true);
-    setError(null);
-    try {
-      const syncParam = force ? '?sync=true' : '';
-      const res = await fetch(`/api/migracao${syncParam}`);
-      const data = await res.json();
-      if (data.error) throw new Error(data.error);
-
-      setMigracoes(data.migracoes || []);
-      setDocsFlexSemMigracao(data.docsFlexSemMigracao || []);
-      setDocsFlexTotal(data.docsFlexTotal || []);
-      setDocsHtml5Total(data.docsHtml5Total || []);
-      if (data.kpis) setKpis(data.kpis);
-    } catch (err: any) {
-      console.error('Erro ao carregar dados de migração:', err);
-      setError(err.message || 'Falha ao sincronizar dados de migração.');
-    } finally {
-      setLoading(false);
-    }
+  // Busca de Dados da API. A carga em si não chama setState de forma
+  // síncrona: ela retorna os dados (ou lança) e quem chama aplica o
+  // resultado nos callbacks da promise. Assim o efeito inicial não dispara
+  // setState síncrono (react-hooks/set-state-in-effect) e o estado de
+  // carregamento inicial já nasce true.
+  const loadData = useCallback(async (force = false) => {
+    const syncParam = force ? '?sync=true' : '';
+    const res = await fetch(`/api/migracao${syncParam}`);
+    const data = await res.json();
+    if (data.error) throw new Error(data.error);
+    return data;
   }, []);
 
+  const runFetchData = useCallback(
+    (force = false) =>
+      loadData(force)
+        .then((data) => {
+          setMigracoes(data.migracoes || []);
+          setDocsFlexSemMigracao(data.docsFlexSemMigracao || []);
+          setDocsFlexTotal(data.docsFlexTotal || []);
+          setDocsHtml5Total(data.docsHtml5Total || []);
+          if (data.kpis) setKpis(data.kpis);
+        })
+        .catch((err: unknown) => {
+          console.error('Erro ao carregar dados de migração:', err);
+          setError(
+            err instanceof Error && err.message
+              ? err.message
+              : 'Falha ao sincronizar dados de migração.'
+          );
+        })
+        .finally(() => {
+          setLoading(false);
+        }),
+    [loadData]
+  );
+
+  // Recarga a partir de ações do usuário (sincronizar, salvar, excluir):
+  // aqui o setState síncrono é do handler, não de um efeito.
+  const fetchData = useCallback(
+    async (force = false) => {
+      setLoading(true);
+      setError(null);
+      await runFetchData(force);
+    },
+    [runFetchData]
+  );
+
   useEffect(() => {
-    fetchData();
-  }, [fetchData]);
+    runFetchData();
+  }, [runFetchData]);
 
   // Lista única de responsáveis para o filtro
   const responsaveis = useMemo(() => {

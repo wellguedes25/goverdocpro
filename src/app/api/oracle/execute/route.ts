@@ -1,10 +1,19 @@
 import { NextResponse } from 'next/server';
 import { getData } from '@/lib/storage';
-import { executeQuery, testConnection } from '@/lib/oracle';
+import { executeQuery, testConnection, type OracleRow } from '@/lib/oracle';
 import { normalizePeriodFilter } from '@/lib/period';
 import { sanitizeAuditOwner, type EditorEngineVersion } from '@/lib/similarity';
 import { requireSession, resolveSessionConnection, getClientIp } from '@/lib/auth-guard';
 import { recordAuditLog } from '@/lib/audit-log';
+
+/** Extrai `message` de um erro desconhecido sem assumir que é instância de Error. */
+function getErrorMessage(error: unknown): unknown {
+  if (error instanceof Error) return error.message;
+  if (error && typeof error === 'object' && 'message' in error) {
+    return (error as { message: unknown }).message;
+  }
+  return undefined;
+}
 
 function buildSimilarityCompareSql(engine: EditorEngineVersion): string {
   const isV3 = engine !== 'V2';
@@ -417,7 +426,7 @@ export async function POST(request: Request) {
       body.period ?? { days: body.periodDays, startDate: body.startDate, endDate: body.endDate }
     );
 
-    let rows: any[];
+    let rows: OracleRow[];
     let revealReason = '';
     if (body.query === 'SIMILARITY_COMPARE') {
       // LGPD: a revelação de texto clínico exige motivo/justificativa
@@ -496,7 +505,7 @@ export async function POST(request: Request) {
     }
 
     return NextResponse.json({ rows, cached: !forceRefresh });
-  } catch (err: any) {
-    return NextResponse.json({ error: err.message }, { status: 500 });
+  } catch (err) {
+    return NextResponse.json({ error: getErrorMessage(err) }, { status: 500 });
   }
 }

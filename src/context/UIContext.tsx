@@ -3,6 +3,7 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { ConfirmModal, ConfirmOptions } from '@/components/ui/ConfirmModal';
 import { safeSessionSetItem } from '@/lib/safe-storage';
+import type { HospitalMapping } from '@/lib/storage';
 import {
   DEFAULT_PERIOD_DAYS,
   DEFAULT_PERIOD_FILTER,
@@ -17,7 +18,7 @@ export type AppTheme = 'light';
 export interface ActiveConnInfo {
   id: string;
   name: string;
-  activeHospitals: any[];
+  activeHospitals: HospitalMapping[];
 }
 
 interface UIContextType {
@@ -55,7 +56,7 @@ export function UIProvider({ children }: { children: React.ReactNode }) {
   const [periodFilter, setPeriodFilterState] = useState<PeriodFilter>(DEFAULT_PERIOD_FILTER);
   const [isMounted, setIsMounted] = useState(false);
   const [activeConnInfo, setActiveConnInfo] = useState<ActiveConnInfo | null>(null);
-  const [memoryCache] = useState<Map<string, { value: any; timestamp: number }>>(() => new Map());
+  const [memoryCache] = useState<Map<string, { value: unknown; timestamp: number }>>(() => new Map());
   const [confirmState, setConfirmState] = useState<{
     open: boolean;
     options: ConfirmOptions;
@@ -83,9 +84,11 @@ export function UIProvider({ children }: { children: React.ReactNode }) {
     });
   }, []);
 
+  const activeConnId = activeConnInfo?.id;
+
   // Cache helper: lê da memória ou sessionStorage com escopo da conexão ativa
   const getCached = useCallback(<T,>(key: string): T | null => {
-    const scopedKey = activeConnInfo?.id ? `${activeConnInfo.id}_${key}` : key;
+    const scopedKey = activeConnId ? `${activeConnId}_${key}` : key;
     // 1. Tenta memória viva
     const inMem = memoryCache.get(scopedKey);
     if (inMem && Date.now() - inMem.timestamp < 1000 * 60 * 30) {
@@ -96,7 +99,7 @@ export function UIProvider({ children }: { children: React.ReactNode }) {
       try {
         const item = sessionStorage.getItem(`sylva_cache_${scopedKey}`);
         if (item) {
-          const parsed = JSON.parse(item);
+          const parsed: { value: unknown; timestamp: number } | null = JSON.parse(item);
           if (parsed && Date.now() - parsed.timestamp < 1000 * 60 * 30) {
             memoryCache.set(scopedKey, parsed);
             return parsed.value as T;
@@ -107,7 +110,7 @@ export function UIProvider({ children }: { children: React.ReactNode }) {
       }
     }
     return null;
-  }, [memoryCache, activeConnInfo?.id]);
+  }, [memoryCache, activeConnId]);
 
   // Cache helper: salva na memória e opcionalmente no sessionStorage com escopo da conexão ativa
   const setCached = useCallback(<T,>(
@@ -115,7 +118,7 @@ export function UIProvider({ children }: { children: React.ReactNode }) {
     value: T,
     options?: { persistToSession?: boolean }
   ): void => {
-    const scopedKey = activeConnInfo?.id ? `${activeConnInfo.id}_${key}` : key;
+    const scopedKey = activeConnId ? `${activeConnId}_${key}` : key;
     const payload = { value, timestamp: Date.now() };
     memoryCache.set(scopedKey, payload);
     if (typeof window !== 'undefined' && options?.persistToSession !== false) {
@@ -129,7 +132,7 @@ export function UIProvider({ children }: { children: React.ReactNode }) {
         // Ignore serialization errors; memoryCache continua válido durante a sessão
       }
     }
-  }, [memoryCache, activeConnInfo?.id]);
+  }, [memoryCache, activeConnId]);
 
   // Limpa cache seletivo ou total (remove tanto sylva_cache_ quanto oracle_ e lineage_)
   const clearCache = useCallback((prefix?: string) => {
@@ -222,7 +225,7 @@ export function UIProvider({ children }: { children: React.ReactNode }) {
     } catch {
       // Ignore
     }
-  }, []);
+  }, [clearCache]);
 
   const setPeriodFilter = useCallback((filter: PeriodFilter) => {
     setPeriodFilterState(normalizePeriodFilter(filter));

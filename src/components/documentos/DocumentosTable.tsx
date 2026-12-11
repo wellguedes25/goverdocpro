@@ -9,7 +9,7 @@ import { cn, formatDateTime, isDateLike } from '@/lib/utils';
 
 interface DocumentosTableProps {
   columns: string[];
-  data: any[];
+  data: Record<string, unknown>[];
   loading: boolean;
   sortConfig: { key: string; direction: 'asc' | 'desc' | null };
   onSort: (col: string) => void;

@@ -60,8 +60,8 @@ export async function GET(request: Request) {
   const force = searchParams.get('force') === 'true';
 
   try {
-    const slaSql = (isV3 && (data as any).analyticQueriesV3?.slaAssinatura)
-      ? (data as any).analyticQueriesV3.slaAssinatura
+    const slaSql = (isV3 && data.analyticQueriesV3?.slaAssinatura)
+      ? data.analyticQueriesV3.slaAssinatura
       : (data.analyticQueries?.slaAssinatura || DEFAULT_SLA_QUERY);
 
     const numericHospitalId = isNaN(Number(hospitalId)) ? hospitalId : Number(hospitalId);

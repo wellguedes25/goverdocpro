@@ -1,8 +1,17 @@
 import { NextResponse } from 'next/server';
 import { getData } from '@/lib/storage';
-import { executeQuery } from '@/lib/oracle';
+import { executeQuery, type OracleRow } from '@/lib/oracle';
 import { normalizePeriodFilter } from '@/lib/period';
 import { requireSession, resolveSessionConnection } from '@/lib/auth-guard';
+
+/** Extrai `message` de um erro desconhecido sem assumir que é instância de Error. */
+function getErrorMessage(error: unknown): unknown {
+  if (error instanceof Error) return error.message;
+  if (error && typeof error === 'object' && 'message' in error) {
+    return (error as { message: unknown }).message;
+  }
+  return undefined;
+}
 
 const getGlobalSlaQuery = (version: string) => {
   const schema = version === 'V3' ? 'EDITOR.EDITOR_DOCUMENTO' : 'DBAMV.EDITOR_DOCUMENTO';
@@ -67,13 +76,13 @@ export async function GET(request: Request) {
   try {
     const query = getGlobalSlaQuery(version);
     const slaRes = await executeQuery(activeConn, query, {}, { ttlSeconds: 600, forceRefresh: force, period });
-    const slaRows: any[] = Array.isArray(slaRes) ? slaRes : [];
+    const slaRows: OracleRow[] = Array.isArray(slaRes) ? slaRes : [];
 
     // Calcular SLA Global (< 24h)
-    const totalSigned = slaRows.reduce((acc: number, r: any) => acc + Number(r.TOTAL), 0);
+    const totalSigned = slaRows.reduce((acc, r) => acc + Number(r.TOTAL), 0);
     const within24h = slaRows
-      .filter((r: any) => r.FAIXA_SLA !== 'Mais de 24h')
-      .reduce((acc: number, r: any) => acc + Number(r.TOTAL), 0);
+      .filter((r) => r.FAIXA_SLA !== 'Mais de 24h')
+      .reduce((acc, r) => acc + Number(r.TOTAL), 0);
     const slaPercent = totalSigned > 0 ? ((within24h / totalSigned) * 100).toFixed(1) : '100.0';
 
     return NextResponse.json({
@@ -81,8 +90,8 @@ export async function GET(request: Request) {
       faixas: slaRows,
       versionApplied: version
     });
-  } catch (error: any) {
+  } catch (error) {
     console.error('Error in global quality:', error);
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json({ error: getErrorMessage(error) }, { status: 500 });
   }
 }

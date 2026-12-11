@@ -13,10 +13,214 @@ import { Badge } from '@/components/ui/badge';
 import { DocumentosToolbar } from '@/components/documentos/DocumentosToolbar';
 import { DocumentosTable } from '@/components/documentos/DocumentosTable';
 import { DocumentosCardsGrid } from '@/components/documentos/DocumentosCardsGrid';
-import { DocumentDetailsModal, DocumentDetailsTab } from '@/components/documentos/DocumentDetailsModal';
+import {
+  DocumentDetailsModal,
+  type DocumentDetailsTab,
+  type ProfileItem,
+} from '@/components/documentos/DocumentDetailsModal';
+import type { HospitalMapping } from '@/lib/storage';
+import type { OracleRow } from '@/lib/oracle';
 
-function normalizeDocumentRow(r: unknown): unknown {
-  if (!r || typeof r !== 'object') return r;
+/** Resposta de /api/oracle/execute. */
+interface OracleExecuteResponse<Row> {
+  rows?: Row[];
+  error?: string;
+}
+
+/** Trecho usado de /api/connections. */
+interface ConnectionsResponse {
+  connections?: Array<{ id: string; name: string }>;
+  activeConnectionId?: string | null;
+  hospitalsMapping?: HospitalMapping[];
+}
+
+type GetCached = <T>(key: string) => T | null;
+type SetCached = <T>(key: string, value: T, options?: { persistToSession?: boolean }) => void;
+
+interface ModalResourceOptions<Row> {
+  enabled: boolean;
+  query: string;
+  cacheKey: string;
+  docId: string;
+  version: 'V2' | 'V3';
+  getCached: GetCached;
+  setCached: SetCached;
+  validateCache?: (rows: Row[]) => boolean;
+  /** Complemento de "Erro HTTP {status} ..." quando a API não manda mensagem. */
+  httpErrorSuffix: string;
+  networkError: string;
+  logNetworkError?: string;
+  clearDataOnHttpError?: boolean;
+}
+
+type ModalResourceResult<Row> =
+  | { kind: 'ok'; rows: Row[] }
+  | { kind: 'error'; message: string; clearData: boolean };
+
+function readModalCache<Row>(
+  getCached: GetCached,
+  cacheKey: string,
+  validateCache?: (rows: Row[]) => boolean
+): Row[] | null {
+  const cached = getCached<Row[]>(cacheKey);
+  if (!Array.isArray(cached)) return null;
+  if (validateCache && !validateCache(cached)) return null;
+  return cached;
+}
+
+/** Cache de metadados só é válido se tiver as colunas da consulta atual. */
+function isValidMetadataCache(rows: OracleRow[]): boolean {
+  return (
+    rows.length === 0 ||
+    ('SN_PUBLICADO' in rows[0] &&
+      'TP_VERSAO' in rows[0] &&
+      'VALOR_VERSAO' in rows[0] &&
+      'QUANTIDADE_CAMPOS' in rows[0])
+  );
+}
+
+/**
+ * Recurso do modal de detalhes (metadados, ações, regras, campos, perfis):
+ * cache do UIContext + /api/oracle/execute.
+ *
+ * Abertura/troca de documento ou versão e fechamento ajustam o estado
+ * durante o render (padrão "adjusting state when props change"), aplicando
+ * o cache de imediato ou ligando o loading; o efeito só sincroniza com a
+ * API e atualiza o estado na resposta, descartando respostas obsoletas.
+ * O refresh manual é disparado por handler de evento.
+ */
+function useModalOracleResource<Row>(options: ModalResourceOptions<Row>) {
+  const {
+    enabled,
+    query,
+    cacheKey,
+    docId,
+    version,
+    getCached,
+    setCached,
+    validateCache,
+    httpErrorSuffix,
+    networkError,
+    logNetworkError,
+    clearDataOnHttpError,
+  } = options;
+
+  const [data, setData] = useState<Row[]>(() =>
+    enabled ? readModalCache(getCached, cacheKey, validateCache) ?? [] : []
+  );
+  const [loading, setLoading] = useState(
+    () => enabled && readModalCache(getCached, cacheKey, validateCache) === null
+  );
+  const [error, setError] = useState<string | null>(null);
+
+  // Busca pura (cache -> API -> grava cache), sem tocar em estado.
+  const fetchResource = useCallback(
+    async (force: boolean): Promise<ModalResourceResult<Row>> => {
+      if (!force) {
+        const cached = readModalCache(getCached, cacheKey, validateCache);
+        if (cached) return { kind: 'ok', rows: cached };
+      }
+      try {
+        const res = await fetch('/api/oracle/execute', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            query,
+            version,
+            params: { CD_DOCUMENTO: String(docId).trim() },
+            forceRefresh: force,
+          }),
+        });
+        const result = (await res.json()) as OracleExecuteResponse<Row>;
+        if (!res.ok || result.error) {
+          return {
+            kind: 'error',
+            message: result.error || `Erro HTTP ${res.status} ${httpErrorSuffix}`,
+            clearData: Boolean(clearDataOnHttpError),
+          };
+        }
+        const rows = result.rows || [];
+        setCached(cacheKey, rows);
+        return { kind: 'ok', rows };
+      } catch (err) {
+        if (logNetworkError) console.error(logNetworkError, err);
+        return { kind: 'error', message: networkError, clearData: false };
+      }
+    },
+    [
+      query,
+      cacheKey,
+      docId,
+      version,
+      getCached,
+      setCached,
+      validateCache,
+      httpErrorSuffix,
+      networkError,
+      logNetworkError,
+      clearDataOnHttpError,
+    ]
+  );
+
+  // Abertura/troca de documento, versão ou escopo de cache (identidade de
+  // fetchResource, via getCached/setCached) e fechamento: ajusta cache,
+  // loading e erro durante o render, antes da primeira pintura.
+  const resourceKey = enabled ? cacheKey : null;
+  const [prevResource, setPrevResource] = useState<{
+    key: string | null;
+    fetcher: typeof fetchResource;
+  } | null>(null);
+  if (!prevResource || prevResource.key !== resourceKey || prevResource.fetcher !== fetchResource) {
+    setPrevResource({ key: resourceKey, fetcher: fetchResource });
+    if (resourceKey) {
+      const cached = readModalCache(getCached, cacheKey, validateCache);
+      if (cached) {
+        setData(cached);
+        setError(null);
+        setLoading(false);
+      } else {
+        setError(null);
+        setLoading(true);
+      }
+    } else if (prevResource?.key) {
+      setData([]);
+      setError(null);
+    }
+  }
+
+  const applyResult = useCallback((result: ModalResourceResult<Row>) => {
+    if (result.kind === 'ok') {
+      setData(result.rows);
+      setError(null);
+    } else {
+      setError(result.message);
+      if (result.clearData) setData([]);
+    }
+    setLoading(false);
+  }, []);
+
+  useEffect(() => {
+    if (!enabled) return;
+    let cancelled = false;
+    fetchResource(false).then(result => {
+      if (!cancelled) applyResult(result);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [enabled, fetchResource, applyResult]);
+
+  const refresh = useCallback(() => {
+    setLoading(true);
+    setError(null);
+    fetchResource(true).then(applyResult);
+  }, [fetchResource, applyResult]);
+
+  return { data, loading, error, refresh };
+}
+
+function normalizeDocumentRow(r: unknown): OracleRow {
+  if (!r || typeof r !== 'object') return {};
   const clean: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(r)) {
     const rawKey = k.replace(/"/g, '').trim();
@@ -60,7 +264,6 @@ function DocumentosContent() {
     docVersion,
     periodFilter,
     setPeriodFilter,
-    activeConnInfo,
     setActiveConnInfo,
     getCached,
     setCached,
@@ -70,8 +273,7 @@ function DocumentosContent() {
   // nunca o estado vazio ("0 de 0 documentos") antes do primeiro fetch.
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [activeConnName, setActiveConnName] = useState('');
-  const [activeHospitals, setActiveHospitals] = useState<{ id: number; sigla: string }[]>([]);
+  const [activeHospitals, setActiveHospitals] = useState<HospitalMapping[]>([]);
   const [selectedHospitals, setSelectedHospitals] = useState<string[]>([]);
   const [prevUrlSearch, setPrevUrlSearch] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
@@ -81,6 +283,14 @@ function DocumentosContent() {
   if (urlSearch && urlSearch !== prevUrlSearch) {
     setPrevUrlSearch(urlSearch);
     setSearchTerm(urlSearch);
+    setCurrentPage(1);
+  }
+
+  // Volta para a primeira página quando a busca ou os dados mudam
+  // (ajuste durante o render, sem efeito).
+  const [prevPageReset, setPrevPageReset] = useState({ searchTerm, oracleData });
+  if (prevPageReset.searchTerm !== searchTerm || prevPageReset.oracleData !== oracleData) {
+    setPrevPageReset({ searchTerm, oracleData });
     setCurrentPage(1);
   }
   const [sortConfig, setSortConfig] = useState<{ key: string; direction: 'asc' | 'desc' | null }>({
@@ -93,23 +303,100 @@ function DocumentosContent() {
   const [modalDoc, setModalDoc] = useState<{ id: string; name?: string; initialTab: DocumentDetailsTab } | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
 
-  const [profileData, setProfileData] = useState<any[]>([]);
-  const [profileLoading, setProfileLoading] = useState(false);
-  const [profileError, setProfileError] = useState<string | null>(null);
+  // Recursos do modal unificado de detalhes e perfis do documento
+  const activeVersion = docVersion || 'V3';
+  const modalDocId = modalDoc?.id || '';
+  const modalEnabled = modalOpen && Boolean(modalDoc?.id);
 
-  const [metadata, setMetadata] = useState<any[]>([]);
-  const [metadataLoading, setMetadataLoading] = useState(false);
-  const [metadataError, setMetadataError] = useState<string | null>(null);
-  const [metadataActions, setMetadataActions] = useState<any[]>([]);
-  const [metadataActionsLoading, setMetadataActionsLoading] = useState(false);
-  const [metadataActionsError, setMetadataActionsError] = useState<string | null>(null);
-  const [metadataRules, setMetadataRules] = useState<any[]>([]);
-  const [metadataRulesLoading, setMetadataRulesLoading] = useState(false);
-  const [metadataRulesError, setMetadataRulesError] = useState<string | null>(null);
+  const {
+    data: profileData,
+    loading: profileLoading,
+    error: profileError,
+    refresh: refreshProfile,
+  } = useModalOracleResource<ProfileItem>({
+    enabled: modalEnabled,
+    query: 'PROFILE',
+    cacheKey: `profile_${modalDocId}_${activeVersion}`,
+    docId: modalDocId,
+    version: activeVersion,
+    getCached,
+    setCached,
+    httpErrorSuffix: 'ao carregar perfis vinculados.',
+    networkError: 'Falha de comunicação com o servidor Oracle ao buscar perfis.',
+    logNetworkError: 'Erro ao carregar perfis:',
+    clearDataOnHttpError: true,
+  });
 
-  const [metadataFields, setMetadataFields] = useState<any[]>([]);
-  const [metadataFieldsLoading, setMetadataFieldsLoading] = useState(false);
-  const [metadataFieldsError, setMetadataFieldsError] = useState<string | null>(null);
+  const {
+    data: metadata,
+    loading: metadataLoading,
+    error: metadataError,
+    refresh: refreshMetadata,
+  } = useModalOracleResource<OracleRow>({
+    enabled: modalEnabled,
+    query: 'METADATA',
+    cacheKey: `meta_v2_${modalDocId}_${activeVersion}`,
+    docId: modalDocId,
+    version: activeVersion,
+    getCached,
+    setCached,
+    validateCache: isValidMetadataCache,
+    httpErrorSuffix: 'ao carregar metadados técnicos.',
+    networkError: 'Falha de comunicação com o servidor Oracle. Verifique a conexão ativa.',
+    logNetworkError: 'Erro ao carregar metadados técnicos:',
+    clearDataOnHttpError: true,
+  });
+
+  const {
+    data: metadataActions,
+    loading: metadataActionsLoading,
+    error: metadataActionsError,
+    refresh: refreshActions,
+  } = useModalOracleResource<OracleRow>({
+    enabled: modalEnabled,
+    query: 'ACTIONS',
+    cacheKey: `actions_${modalDocId}_${activeVersion}`,
+    docId: modalDocId,
+    version: activeVersion,
+    getCached,
+    setCached,
+    httpErrorSuffix: 'ao carregar vínculos SQL.',
+    networkError: 'Falha na comunicação com o servidor.',
+  });
+
+  const {
+    data: metadataRules,
+    loading: metadataRulesLoading,
+    error: metadataRulesError,
+    refresh: refreshRules,
+  } = useModalOracleResource<OracleRow>({
+    enabled: modalEnabled,
+    query: 'RULES',
+    cacheKey: `rules_v2_${modalDocId}_${activeVersion}`,
+    docId: modalDocId,
+    version: activeVersion,
+    getCached,
+    setCached,
+    httpErrorSuffix: 'ao carregar regras.',
+    networkError: 'Falha na comunicação com o servidor.',
+  });
+
+  const {
+    data: metadataFields,
+    loading: metadataFieldsLoading,
+    error: metadataFieldsError,
+    refresh: refreshFields,
+  } = useModalOracleResource<OracleRow>({
+    enabled: modalEnabled,
+    query: 'FIELDS',
+    cacheKey: `fields_v2_${modalDocId}_${activeVersion}`,
+    docId: modalDocId,
+    version: activeVersion,
+    getCached,
+    setCached,
+    httpErrorSuffix: 'ao carregar campos.',
+    networkError: 'Falha na comunicação com o servidor.',
+  });
 
   const handleOpenDocumentModal = (code: string, name?: string, initialTab: DocumentDetailsTab = 'specs') => {
     setModalDoc({ id: code, name: name || `Documento #${code}`, initialTab });
@@ -125,6 +412,85 @@ function DocumentosContent() {
   // deixava o catálogo vazio no primeiro carregamento.
   const fetchAbortRef = useRef<AbortController | null>(null);
 
+  // Carrega documentos do Oracle.
+  // Uma nova busca cancela a requisição anterior (AbortController em ref):
+  // trocar de versão ou período durante o carregamento não suprime o
+  // fetch nem deixa dados obsoletos na tela.
+  const fetchInitialData = useCallback(
+    async (isManual = false, versionOverride?: 'V2' | 'V3', periodOverride?: PeriodFilter) => {
+      fetchAbortRef.current?.abort();
+      const controller = new AbortController();
+      fetchAbortRef.current = controller;
+      const targetVersion = versionOverride || docVersion || 'V3';
+      const targetPeriod = periodOverride || periodFilter;
+      setLoading(true);
+      setError('');
+
+      if (isManual) setOracleData(null);
+
+      try {
+        const resData = await fetch('/api/connections', { signal: controller.signal });
+        const storage = (await resData.json()) as ConnectionsResponse;
+
+        const active = storage.connections?.find(c => c.id === storage.activeConnectionId);
+        const hospitals = storage.hospitalsMapping
+          ? storage.hospitalsMapping.filter(h => h.ativo)
+          : [];
+        setActiveHospitals(hospitals);
+        if (active) {
+          setActiveConnInfo({
+            id: active.id,
+            name: active.name,
+            activeHospitals: hospitals,
+          });
+        }
+
+        if (!storage.activeConnectionId) {
+          setError('Nenhuma conexão ativa configurada. Vá em Configurações > Conexões.');
+          setLoading(false);
+          return;
+        }
+
+        const execRes = await fetch('/api/oracle/execute', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            query: 'DOCUMENTOS',
+            version: targetVersion,
+            period: targetPeriod,
+            forceRefresh: isManual,
+          }),
+          signal: controller.signal,
+        });
+
+        const execData = (await execRes.json()) as OracleExecuteResponse<OracleRow>;
+        if (!execRes.ok || execData.error) {
+          setError(execData.error || 'Falha ao executar consulta no Oracle.');
+          setOracleData([]);
+        } else {
+          const rawRows = execData.rows || [];
+          const rows = rawRows.map(normalizeDocumentRow);
+          setOracleData(rows);
+          const connId = active?.id || storage.activeConnectionId || 'default';
+          safeSessionSetItem(
+            `oracle_documentos_data_v2_${connId}_${targetVersion}_${getPeriodCacheKey(targetPeriod)}`,
+            JSON.stringify(rows)
+          );
+        }
+      } catch (err) {
+        // Requisição cancelada por uma busca mais recente: não é erro e não
+        // toca no estado; a busca nova assume o carregamento.
+        if (err instanceof Error && err.name === 'AbortError') return;
+        setError(
+          err instanceof Error && err.message ? err.message : 'Erro de conexão com a API.'
+        );
+      } finally {
+        setLoading(false);
+      }
+    },
+    [docVersion, periodFilter, setActiveConnInfo, setOracleData]
+  );
+
   // Carregamento inicial de conexões e hospitais sempre atualizado.
   // Aguarda a montagem (isMounted): o docVersion só é hidratado do
   // sessionStorage depois da montagem, e buscar antes disso fazia o
@@ -138,16 +504,17 @@ function DocumentosContent() {
 
     fetch('/api/connections')
       .then(res => res.json())
-      .then(storage => {
+      .then((storage: ConnectionsResponse) => {
         if (!isCurrent) return;
-        const active = storage.connections?.find((c: any) => c.id === storage.activeConnectionId);
-        const hospitals = storage.hospitalsMapping ? storage.hospitalsMapping.filter((h: any) => h.ativo) : [];
+        const active = storage.connections?.find(c => c.id === storage.activeConnectionId);
+        const hospitals = storage.hospitalsMapping
+          ? storage.hospitalsMapping.filter(h => h.ativo)
+          : [];
         if (active) {
-          setActiveConnName(active.name);
           setActiveConnInfo({
             id: active.id,
             name: active.name,
-            activeHospitals: hospitals
+            activeHospitals: hospitals,
           });
         }
         setActiveHospitals(hospitals);
@@ -159,337 +526,40 @@ function DocumentosContent() {
 
         if (cached) {
           try {
-            const rawCached = JSON.parse(cached);
-            const normalized = Array.isArray(rawCached)
-              ? rawCached.map(normalizeDocumentRow)
-              : rawCached;
-            setOracleData(normalized);
+            const rawCached: unknown = JSON.parse(cached);
+            if (!Array.isArray(rawCached)) {
+              // Cache corrompido (não é lista de linhas): busca de novo.
+              void fetchInitialData(true, currentVersion, currentPeriod);
+              return;
+            }
+            setOracleData(rawCached.map(normalizeDocumentRow));
             setLoading(false);
           } catch {
-            fetchInitialData(true, currentVersion, currentPeriod);
+            void fetchInitialData(true, currentVersion, currentPeriod);
           }
         } else {
-          fetchInitialData(false, currentVersion, currentPeriod);
+          void fetchInitialData(false, currentVersion, currentPeriod);
         }
       })
       .catch(err => {
         console.error('Erro ao carregar conexões:', err);
-        fetchInitialData(false, currentVersion, currentPeriod);
+        void fetchInitialData(false, currentVersion, currentPeriod);
       });
 
     return () => {
       isCurrent = false;
       fetchAbortRef.current?.abort();
     };
-  }, [docVersion, periodFilter, isMounted]);
-
-  // Carrega documentos do Oracle.
-  // Uma nova busca cancela a requisição anterior (AbortController em ref):
-  // trocar de versão ou período durante o carregamento não suprime o
-  // fetch nem deixa dados obsoletos na tela.
-  async function fetchInitialData(isManual = false, versionOverride?: 'V2' | 'V3', periodOverride?: PeriodFilter) {
-    fetchAbortRef.current?.abort();
-    const controller = new AbortController();
-    fetchAbortRef.current = controller;
-    const targetVersion = versionOverride || docVersion || 'V3';
-    const targetPeriod = periodOverride || periodFilter;
-    setLoading(true);
-    setError('');
-    
-    if (isManual) setOracleData(null);
-    
-    try {
-      const resData = await fetch('/api/connections', { signal: controller.signal });
-      const storage = await resData.json();
-      
-      const active = storage.connections?.find((c: any) => c.id === storage.activeConnectionId);
-      if (active) setActiveConnName(active.name);
-      const hospitals = storage.hospitalsMapping ? storage.hospitalsMapping.filter((h: any) => h.ativo) : [];
-      setActiveHospitals(hospitals);
-      if (active) {
-        setActiveConnInfo({
-          id: active.id,
-          name: active.name,
-          activeHospitals: hospitals
-        });
-      }
-
-      if (!storage.activeConnectionId) {
-        setError('Nenhuma conexão ativa configurada. Vá em Configurações > Conexões.');
-        setLoading(false);
-        return;
-      }
-
-      const execRes = await fetch('/api/oracle/execute', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ 
-          query: 'DOCUMENTOS',
-          version: targetVersion,
-          period: targetPeriod,
-          forceRefresh: isManual
-        }),
-        signal: controller.signal
-      });
-
-      const execData = await execRes.json();
-      if (!execRes.ok || execData.error) {
-        setError(execData.error || 'Falha ao executar consulta no Oracle.');
-        setOracleData([]);
-      } else {
-        const rawRows = execData.rows || [];
-        const rows = rawRows.map(normalizeDocumentRow);
-        setOracleData(rows);
-        const connId = active?.id || storage.activeConnectionId || 'default';
-        safeSessionSetItem(`oracle_documentos_data_v2_${connId}_${targetVersion}_${getPeriodCacheKey(targetPeriod)}`, JSON.stringify(rows));
-      }
-    } catch (err: any) {
-      // Requisição cancelada por uma busca mais recente: não é erro e não
-      // toca no estado; a busca nova assume o carregamento.
-      if (err?.name === 'AbortError') return;
-      setError(err.message || 'Erro de conexão com a API.');
-    } finally {
-      setLoading(false);
-    }
-  }
-
-
-  async function fetchProfile(docId: string, force = false) {
-    const activeVersion = docVersion || 'V3';
-    const cacheKey = `profile_${docId}_${activeVersion}`;
-    if (!force) {
-      const cached = getCached<any[]>(cacheKey);
-      if (cached) {
-        setProfileData(cached);
-        setProfileError(null);
-        return;
-      }
-    }
-    setProfileLoading(true);
-    setProfileError(null);
-    try {
-      const res = await fetch('/api/oracle/execute', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          query: 'PROFILE',
-          version: activeVersion,
-          params: { CD_DOCUMENTO: String(docId).trim() },
-          forceRefresh: force
-        })
-      });
-      const result = await res.json();
-      if (!res.ok || result.error) {
-        setProfileError(result.error || `Erro HTTP ${res.status} ao carregar perfis vinculados.`);
-        setProfileData([]);
-      } else {
-        const rows = result.rows || [];
-        setProfileData(rows);
-        setCached(cacheKey, rows);
-      }
-    } catch (err) {
-      console.error('Erro ao carregar perfis:', err);
-      setProfileError('Falha de comunicação com o servidor Oracle ao buscar perfis.');
-    } finally {
-      setProfileLoading(false);
-    }
-  }
-
-  // Dispara busca unificada para o Modal de Detalhes e Perfis
-  useEffect(() => {
-    if (modalDoc?.id && modalOpen) {
-      fetchMetadata(modalDoc.id);
-      fetchActions(modalDoc.id);
-      fetchRules(modalDoc.id);
-      fetchFields(modalDoc.id);
-      fetchProfile(modalDoc.id);
-    } else if (!modalOpen) {
-      setMetadata([]);
-      setMetadataError(null);
-      setMetadataActions([]);
-      setMetadataActionsError(null);
-      setMetadataRules([]);
-      setMetadataRulesError(null);
-      setMetadataFields([]);
-      setMetadataFieldsError(null);
-      setProfileData([]);
-      setProfileError(null);
-    }
-  }, [modalDoc?.id, modalOpen, docVersion]);
+  }, [docVersion, periodFilter, isMounted, fetchInitialData, setActiveConnInfo, setOracleData]);
 
   const handleRefreshModal = () => {
     if (!modalDoc?.id) return;
-    fetchMetadata(modalDoc.id, true);
-    fetchActions(modalDoc.id, true);
-    fetchRules(modalDoc.id, true);
-    fetchFields(modalDoc.id, true);
-    fetchProfile(modalDoc.id, true);
+    refreshMetadata();
+    refreshActions();
+    refreshRules();
+    refreshFields();
+    refreshProfile();
   };
-
-  async function fetchMetadata(docId: string, force = false) {
-    const activeVersion = docVersion || 'V3';
-    const cacheKey = `meta_v2_${docId}_${activeVersion}`;
-    if (!force) {
-      const cached = getCached<any[]>(cacheKey);
-      const isValidCache =
-        Array.isArray(cached) &&
-        (cached.length === 0 ||
-          ('SN_PUBLICADO' in cached[0] &&
-            'TP_VERSAO' in cached[0] &&
-            'VALOR_VERSAO' in cached[0] &&
-            'QUANTIDADE_CAMPOS' in cached[0]));
-      if (isValidCache) {
-        setMetadata(cached);
-        setMetadataError(null);
-        return;
-      }
-    }
-    setMetadataLoading(true);
-    setMetadataError(null);
-    try {
-      const res = await fetch('/api/oracle/execute', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          query: 'METADATA',
-          version: activeVersion,
-          params: { CD_DOCUMENTO: String(docId).trim() },
-          forceRefresh: force
-        })
-      });
-      const result = await res.json();
-      if (!res.ok || result.error) {
-        setMetadataError(result.error || `Erro HTTP ${res.status} ao carregar metadados técnicos.`);
-        setMetadata([]);
-      } else {
-        const rows = result.rows || [];
-        setMetadata(rows);
-        setCached(cacheKey, rows);
-      }
-    } catch (err) {
-      console.error('Erro ao carregar metadados técnicos:', err);
-      setMetadataError('Falha de comunicação com o servidor Oracle. Verifique a conexão ativa.');
-    } finally {
-      setMetadataLoading(false);
-    }
-  }
-
-  async function fetchActions(docId: string, force = false) {
-    const activeVersion = docVersion || 'V3';
-    const cacheKey = `actions_${docId}_${activeVersion}`;
-    if (!force) {
-      const cached = getCached<any[]>(cacheKey);
-      if (cached) {
-        setMetadataActions(cached);
-        setMetadataActionsError(null);
-        return;
-      }
-    }
-    setMetadataActionsLoading(true);
-    setMetadataActionsError(null);
-    try {
-      const res = await fetch('/api/oracle/execute', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          query: 'ACTIONS',
-          version: activeVersion,
-          params: { CD_DOCUMENTO: String(docId).trim() },
-          forceRefresh: force
-        })
-      });
-      const result = await res.json();
-      if (!res.ok || result.error) {
-        setMetadataActionsError(result.error || `Erro HTTP ${res.status} ao carregar vínculos SQL.`);
-      } else {
-        const rows = result.rows || [];
-        setMetadataActions(rows);
-        setCached(cacheKey, rows);
-      }
-    } catch (err: any) {
-      setMetadataActionsError('Falha na comunicação com o servidor.');
-    } finally {
-      setMetadataActionsLoading(false);
-    }
-  }
-
-  async function fetchRules(docId: string, force = false) {
-    const activeVersion = docVersion || 'V3';
-    const cacheKey = `rules_v2_${docId}_${activeVersion}`;
-    if (!force) {
-      const cached = getCached<any[]>(cacheKey);
-      if (cached) {
-        setMetadataRules(cached);
-        setMetadataRulesError(null);
-        return;
-      }
-    }
-    setMetadataRulesLoading(true);
-    setMetadataRulesError(null);
-    try {
-      const res = await fetch('/api/oracle/execute', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          query: 'RULES',
-          version: activeVersion,
-          params: { CD_DOCUMENTO: String(docId).trim() },
-          forceRefresh: force
-        })
-      });
-      const result = await res.json();
-      if (!res.ok || result.error) {
-        setMetadataRulesError(result.error || `Erro HTTP ${res.status} ao carregar regras.`);
-      } else {
-        const rows = result.rows || [];
-        setMetadataRules(rows);
-        setCached(cacheKey, rows);
-      }
-    } catch (err: any) {
-      setMetadataRulesError('Falha na comunicação com o servidor.');
-    } finally {
-      setMetadataRulesLoading(false);
-    }
-  }
-
-  async function fetchFields(docId: string, force = false) {
-    const activeVersion = docVersion || 'V3';
-    const cacheKey = `fields_v2_${docId}_${activeVersion}`;
-    if (!force) {
-      const cached = getCached<any[]>(cacheKey);
-      if (cached) {
-        setMetadataFields(cached);
-        setMetadataFieldsError(null);
-        return;
-      }
-    }
-    setMetadataFieldsLoading(true);
-    setMetadataFieldsError(null);
-    try {
-      const res = await fetch('/api/oracle/execute', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          query: 'FIELDS',
-          version: activeVersion,
-          params: { CD_DOCUMENTO: String(docId).trim() },
-          forceRefresh: force
-        })
-      });
-      const result = await res.json();
-      if (!res.ok || result.error) {
-        setMetadataFieldsError(result.error || `Erro HTTP ${res.status} ao carregar campos.`);
-      } else {
-        const rows = result.rows || [];
-        setMetadataFields(rows);
-        setCached(cacheKey, rows);
-      }
-    } catch (err: any) {
-      setMetadataFieldsError('Falha na comunicação com o servidor.');
-    } finally {
-      setMetadataFieldsLoading(false);
-    }
-  }
 
   // --- Filtros e Ordenação ---
   const filteredData = useMemo(() => {
@@ -540,10 +610,6 @@ function DocumentosContent() {
 
     return data;
   }, [oracleData, searchTerm, sortConfig]);
-
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [searchTerm, oracleData]);
 
   const totalPages = Math.ceil(filteredData.length / pageSize);
   const paginatedData = useMemo(() => {
@@ -620,7 +686,7 @@ function DocumentosContent() {
   const handleExportCSV = () => {
     if (!filteredData.length) return;
     const exportColumns = columns;
-    const escapeCSV = (val: any) => {
+    const escapeCSV = (val: unknown) => {
       if (val === null || val === undefined) return '""';
       const s = String(val).replace(/"/g, '""').replace(/\n/g, ' ').replace(/\r/g, ' ');
       return `"${s}"`;

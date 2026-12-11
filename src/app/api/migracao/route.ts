@@ -7,6 +7,27 @@ import { DEMO_MIGRATION_DEMANDS, getDemoMigrationCatalog } from '@/lib/demo-mock
 import { DocumentoMigracao, MigracaoKpisData, DocumentoFlexItem } from '@/types/migracao.types';
 import { requireSession, resolveSessionConnection } from '@/lib/auth-guard';
 
+/** Extrai `message` de um erro desconhecido sem assumir que é instância de Error. */
+function getErrorMessage(error: unknown): unknown {
+  if (error instanceof Error) return error.message;
+  if (error && typeof error === 'object' && 'message' in error) {
+    return (error as { message: unknown }).message;
+  }
+  return undefined;
+}
+
+/**
+ * Narrowing de um registro vindo de JSON em disco (cache gravado a partir de
+ * linhas do Oracle). Registro inválido lança e cai no catch existente, que
+ * descarta o cache inteiro — mesmo comportamento de antes da tipagem.
+ */
+function asRecord(value: unknown): Record<string, unknown> {
+  if (!value || typeof value !== 'object') {
+    throw new TypeError('Registro de cache inválido: esperado objeto.');
+  }
+  return value as Record<string, unknown>;
+}
+
 let demoDemandsMemory: DocumentoMigracao[] | null = null;
 function getDemoDemands(): DocumentoMigracao[] {
   if (!demoDemandsMemory) {
@@ -68,16 +89,20 @@ function readCachedDocs(filePath: string, tecnologia: 'FLEX' | 'HTML5'): Documen
   try {
     if (fs.existsSync(filePath)) {
       const raw = fs.readFileSync(filePath, 'utf8');
-      const rows = JSON.parse(raw);
+      const rows: unknown = JSON.parse(raw);
       if (Array.isArray(rows) && rows.length > 0) {
-        return rows.map((r: any) => ({
-          id: String(r['CÓDIGO'] || r.cd_documento || r.id),
-          cd_documento_mv: Number(r['CÓDIGO'] || r.cd_documento || r.id),
-          nome: String(r['NOME'] || r.ds_documento || r.nome || `Documento #${r['CÓDIGO']}`).trim(),
-          tecnologia,
-          total_usos: Number(r['TOTAL'] || 0),
-          ultimo_uso: r['ÚLTIMO USO'] || undefined,
-        }));
+        return rows.map((item: unknown) => {
+          const r = asRecord(item);
+          const ultimoUso = r['ÚLTIMO USO'];
+          return {
+            id: String(r['CÓDIGO'] || r.cd_documento || r.id),
+            cd_documento_mv: Number(r['CÓDIGO'] || r.cd_documento || r.id),
+            nome: String(r['NOME'] || r.ds_documento || r.nome || `Documento #${r['CÓDIGO']}`).trim(),
+            tecnologia,
+            total_usos: Number(r['TOTAL'] || 0),
+            ultimo_uso: typeof ultimoUso === 'string' && ultimoUso ? ultimoUso : undefined,
+          };
+        });
       }
     }
   } catch (err) {
@@ -123,7 +148,7 @@ export async function GET(request: Request) {
               const sqlV2 = storageData.activeQuery;
               if (sqlV2) {
                 const resV2 = await executeQuery(connection, sqlV2, {}, { ttlSeconds: 300, forceRefresh: forceSync });
-                const rowsV2 = Array.isArray(resV2) ? resV2 : ((resV2 as any)?.rows || []);
+                const rowsV2 = Array.isArray(resV2) ? resV2 : [];
                 if (rowsV2.length > 0) {
                   fs.writeFileSync(v2CacheFile, JSON.stringify(rowsV2, null, 2), 'utf8');
                   docsFlexTotal = readCachedDocs(v2CacheFile, 'FLEX');
@@ -135,7 +160,7 @@ export async function GET(request: Request) {
               const sqlV3 = storageData.activeQueryV3 || storageData.activeQuery;
               if (sqlV3) {
                 const resV3 = await executeQuery(connection, sqlV3, {}, { ttlSeconds: 300, forceRefresh: forceSync });
-                const rowsV3 = Array.isArray(resV3) ? resV3 : ((resV3 as any)?.rows || []);
+                const rowsV3 = Array.isArray(resV3) ? resV3 : [];
                 if (rowsV3.length > 0) {
                   fs.writeFileSync(v3CacheFile, JSON.stringify(rowsV3, null, 2), 'utf8');
                   docsHtml5Total = readCachedDocs(v3CacheFile, 'HTML5');
@@ -204,9 +229,9 @@ export async function GET(request: Request) {
       kpis,
       origem: 'Oracle Database V2/V3 Catalog'
     });
-  } catch (err: any) {
+  } catch (err) {
     console.error('Erro no GET /api/migracao:', err);
-    return NextResponse.json({ error: err.message || 'Erro ao carregar migrações' }, { status: 500 });
+    return NextResponse.json({ error: getErrorMessage(err) || 'Erro ao carregar migrações' }, { status: 500 });
   }
 }
 
@@ -284,9 +309,9 @@ export async function POST(request: Request) {
       success: true,
       demanda: newDemand
     });
-  } catch (err: any) {
+  } catch (err) {
     console.error('Erro no POST /api/migracao:', err);
-    return NextResponse.json({ error: err.message || 'Erro ao salvar demanda' }, { status: 500 });
+    return NextResponse.json({ error: getErrorMessage(err) || 'Erro ao salvar demanda' }, { status: 500 });
   }
 }
 
@@ -327,9 +352,9 @@ export async function PATCH(request: Request) {
       success: true,
       demanda: demands[demandIndex]
     });
-  } catch (err: any) {
+  } catch (err) {
     console.error('Erro no PATCH /api/migracao:', err);
-    return NextResponse.json({ error: err.message || 'Erro ao atualizar status' }, { status: 500 });
+    return NextResponse.json({ error: getErrorMessage(err) || 'Erro ao atualizar status' }, { status: 500 });
   }
 }
 
@@ -362,8 +387,8 @@ export async function DELETE(request: Request) {
     }
 
     return NextResponse.json({ success: true, message: 'Demanda excluída com sucesso' });
-  } catch (err: any) {
+  } catch (err) {
     console.error('Erro no DELETE /api/migracao:', err);
-    return NextResponse.json({ error: err.message || 'Erro ao excluir demanda' }, { status: 500 });
+    return NextResponse.json({ error: getErrorMessage(err) || 'Erro ao excluir demanda' }, { status: 500 });
   }
 }

@@ -20,6 +20,7 @@ interface LineageNetworkGraphProps {
 interface HoverTooltipState {
   x: number;
   y: number;
+  containerWidth: number;
   title: string;
   subtitle: string;
   meta: string;
@@ -47,7 +48,10 @@ export function LineageNetworkGraph({
   const [tooltip, setTooltip] = useState<HoverTooltipState | null>(null);
 
   const callbacksRef = useRef({ onInspectNode, onInspectEdge, onFocusDoc });
-  callbacksRef.current = { onInspectNode, onInspectEdge, onFocusDoc };
+  // Atualiza fora do render: os handlers do Cytoscape leem sempre os callbacks atuais.
+  useEffect(() => {
+    callbacksRef.current = { onInspectNode, onInspectEdge, onFocusDoc };
+  }, [onInspectNode, onInspectEdge, onFocusDoc]);
 
   useEffect(() => {
     let cancelled = false;
@@ -309,6 +313,7 @@ export function LineageNetworkGraph({
           setTooltip({
             x: pos.x,
             y: pos.y,
+            containerWidth: containerRef.current?.clientWidth || 600,
             title: `DOC ${d.docId} · ${d.fullTitle}`,
             subtitle: `${d.tech} · v${d.version || 1}`,
             meta: `${d.upstreamCount} origens · ${d.downstreamCount} destinos · ${d.totalFields} campos`,
@@ -341,6 +346,7 @@ export function LineageNetworkGraph({
             setTooltip({
               x: pos.x,
               y: pos.y,
+              containerWidth: containerRef.current?.clientWidth || 600,
               title: `Doc ${rawEdge.sourceDocId} ➔ Doc ${rawEdge.targetDocId}`,
               subtitle: rawEdge.label,
               meta: `Origem: ${origins || 'SQL'} · Clique para abrir scripts`,
@@ -431,7 +437,7 @@ export function LineageNetworkGraph({
       {tooltip && (
         <div
           style={{
-            left: Math.min(tooltip.x + 14, (containerRef.current?.clientWidth || 600) - 270),
+            left: Math.min(tooltip.x + 14, tooltip.containerWidth - 270),
             top: Math.max(12, tooltip.y - 16),
           }}
           className="pointer-events-none absolute z-30 w-64 p-3 rounded-2xl bg-white border border-[#DCE7E5] shadow-lg text-xs space-y-1"

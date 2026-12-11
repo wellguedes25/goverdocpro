@@ -13,10 +13,10 @@ export function useOllama() {
     try {
       const res = await fetch('/api/ai/ollama');
       if (res.ok) {
-        const data = await res.json();
-        setModels(data.models?.map((m: any) => m.name) || []);
+        const data: { models?: Array<{ name: string }> } = await res.json();
+        setModels(data.models?.map((m) => m.name) || []);
       }
-    } catch (err) {
+    } catch {
       console.error('Failed to fetch Ollama models');
     }
   }
@@ -31,12 +31,12 @@ export function useOllama() {
         body: JSON.stringify({ prompt, model, system })
       });
 
-      const data = await res.json();
+      const data: { error?: string; response?: string } = await res.json();
       if (data.error) throw new Error(data.error);
-      
+
       return data.response;
-    } catch (err: any) {
-      setError(err.message);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
       return null;
     } finally {
       setLoading(false);

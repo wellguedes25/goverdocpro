@@ -1090,7 +1090,12 @@ export function executeDemoQuery(
     if (cdEmp) {
       filtered = filtered.filter((r) => r.CD_EMPRESA === cdEmp);
     }
-    return filtered.map(({ TEXTO_ATUAL: _ta, TEXTO_ANTERIOR: _tp, ...row }) => row);
+    // Remove os textos clínicos da listagem (LGPD): só metadados na busca
+    return filtered.map((row) =>
+      Object.fromEntries(
+        Object.entries(row).filter(([key]) => key !== 'TEXTO_ATUAL' && key !== 'TEXTO_ANTERIOR')
+      )
+    );
   }
 
   // 3. Document Rules (checked BEFORE Lineage queries so erpv_sub.cd_propriedade IN (4, 36) never collides,

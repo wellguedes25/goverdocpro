@@ -4,15 +4,15 @@ import React, { useState, useEffect, useMemo, useRef } from 'react';
 import * as XLSX from 'xlsx';
 import toast, { Toaster } from 'react-hot-toast';
 import {
-  BarChart3, Plus, Search, Download, Upload, FileText, Gauge,
-  DatabaseZap, Code2, ExternalLink, Edit2, Trash2, AlertTriangle,
+  BarChart3, Plus, Search, Download, Upload, FileText,
+  ExternalLink, Edit2, Trash2, AlertTriangle,
   Building2, User, Layers, Network, X, ShieldAlert
 } from 'lucide-react';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { useUI } from '@/context/UIContext';
-import { HospitalMapping } from '@/lib/storage';
+import type { HospitalMapping } from '@/lib/storage';
 import {
   BiArtifact,
   BiArtifactType,
@@ -24,6 +24,36 @@ import { BiArtifactModal, ARTIFACT_TYPE_META } from '@/components/dependencias-b
 import { cn } from '@/lib/utils';
 
 type ViewMode = 'by_document' | 'by_artifact';
+
+/** Resposta de /api/dependencias-bi (GET/POST/PUT/DELETE compartilham o formato). */
+interface DependenciasBiResponse {
+  artifacts?: BiArtifact[];
+  catalogDocs?: BiCatalogDocOption[];
+  hospitals?: HospitalMapping[];
+  summary?: { createdCount?: number; updatedCount?: number };
+  error?: string;
+}
+
+/** Linha da aba Matriz_Documentos_Campos na exportação Excel. */
+interface BiMatrixExportRow {
+  Artefato_ID: string;
+  Artefato_Nome: string;
+  Tipo: BiArtifactType;
+  Ferramenta: string;
+  Criticidade: BiCriticality;
+  Responsavel: string;
+  Unidades: string;
+  URL: string;
+  Doc_Codigo: string;
+  Doc_Nome: string;
+  Motor: 'V2' | 'V3';
+  Campos_Identificadores: string;
+  Observacao: string;
+}
+
+function errorMessage(err: unknown, fallback: string): string {
+  return err instanceof Error && err.message ? err.message : fallback;
+}
 
 export default function DependenciasBiPage() {
   const { oracleData, docVersion, confirmAction } = useUI();
@@ -46,24 +76,25 @@ export default function DependenciasBiPage() {
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
-  const fetchDependencies = async () => {
-    setLoading(true);
-    try {
-      const res = await fetch('/api/dependencias-bi');
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Erro ao carregar dependências BI.');
-      setArtifacts(data.artifacts || []);
-      setServerCatalogDocs(data.catalogDocs || []);
-      setHospitals(data.hospitals || []);
-    } catch (err: any) {
-      toast.error(err.message || 'Falha ao carregar mapeamentos BI.');
-    } finally {
-      setLoading(false);
-    }
-  };
-
+  // Carregamento inicial: sincroniza com a API ao montar. O estado
+  // `loading` já nasce true, então não há setState síncrono no efeito;
+  // os estados só são atualizados após a resposta.
   useEffect(() => {
-    fetchDependencies();
+    const loadDependencies = async () => {
+      try {
+        const res = await fetch('/api/dependencias-bi');
+        const data = (await res.json()) as DependenciasBiResponse;
+        if (!res.ok) throw new Error(data.error || 'Erro ao carregar dependências BI.');
+        setArtifacts(data.artifacts || []);
+        setServerCatalogDocs(data.catalogDocs || []);
+        setHospitals(data.hospitals || []);
+      } catch (err) {
+        toast.error(errorMessage(err, 'Falha ao carregar mapeamentos BI.'));
+      } finally {
+        setLoading(false);
+      }
+    };
+    void loadDependencies();
   }, []);
 
   // Combina cache do servidor + oracleData em memória (caso o usuário tenha carregado o catálogo agora)
@@ -73,7 +104,7 @@ export default function DependenciasBiPage() {
 
     if (Array.isArray(oracleData)) {
       const motor = docVersion || 'V3';
-      oracleData.forEach((r: any) => {
+      oracleData.forEach(r => {
         const id = String(r['CÓDIGO'] || r['CODIGO'] || r['CD_DOCUMENTO'] || '').trim();
         const nome = String(r['NOME'] || r['DOCUMENTO CLÍNICO'] || r['DS_DOCUMENTO'] || '').trim();
         const totalUsos = Number(r['TOTAL'] || 0);
@@ -191,7 +222,7 @@ export default function DependenciasBiPage() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
     });
-    const data = await res.json();
+    const data = (await res.json()) as DependenciasBiResponse;
     if (!res.ok) {
       toast.error(data.error || 'Erro ao salvar artefato BI.');
       throw new Error(data.error);
@@ -213,12 +244,12 @@ export default function DependenciasBiPage() {
       const res = await fetch(`/api/dependencias-bi?id=${encodeURIComponent(artifact.id)}`, {
         method: 'DELETE',
       });
-      const data = await res.json();
+      const data = (await res.json()) as DependenciasBiResponse;
       if (!res.ok) throw new Error(data.error || 'Erro ao excluir.');
       setArtifacts(data.artifacts || []);
       toast.success('Artefato removido.');
-    } catch (err: any) {
-      toast.error(err.message || 'Erro ao excluir artefato.');
+    } catch (err) {
+      toast.error(errorMessage(err, 'Erro ao excluir artefato.'));
     }
   };
 
@@ -245,7 +276,7 @@ export default function DependenciasBiPage() {
       Qtd_Documentos: a.documentosVinculados.length,
     }));
 
-    const matrixRows: any[] = [];
+    const matrixRows: BiMatrixExportRow[] = [];
     filteredArtifacts.forEach(a => {
       (a.documentosVinculados || []).forEach(d => {
         matrixRows.push({
@@ -286,7 +317,7 @@ export default function DependenciasBiPage() {
       const sheetName = wb.SheetNames.includes('Matriz_Documentos_Campos')
         ? 'Matriz_Documentos_Campos'
         : wb.SheetNames[0];
-      const rows = XLSX.utils.sheet_to_json<Record<string, any>>(wb.Sheets[sheetName]);
+      const rows = XLSX.utils.sheet_to_json<Record<string, unknown>>(wb.Sheets[sheetName]);
 
       if (!rows || rows.length === 0) {
         toast.error('A planilha está vazia.');
@@ -362,15 +393,15 @@ export default function DependenciasBiPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ action: 'IMPORT_BATCH', artifacts: payload }),
       });
-      const data = await res.json();
+      const data = (await res.json()) as DependenciasBiResponse;
       if (!res.ok) throw new Error(data.error || 'Erro ao importar planilha.');
 
       setArtifacts(data.artifacts || []);
       toast.success(
         `Importação concluída: ${data.summary?.createdCount || 0} criados, ${data.summary?.updatedCount || 0} atualizados.`
       );
-    } catch (err: any) {
-      toast.error(err.message || 'Falha ao ler arquivo Excel.');
+    } catch (err) {
+      toast.error(errorMessage(err, 'Falha ao ler arquivo Excel.'));
     } finally {
       if (fileInputRef.current) fileInputRef.current.value = '';
     }

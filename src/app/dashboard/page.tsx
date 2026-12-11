@@ -65,6 +65,12 @@ interface DashboardQuality {
   faixas?: SlaFaixaItem[];
 }
 
+interface DashboardPayload {
+  stats: DashboardStats;
+  analytics: DashboardAnalytics;
+  quality: DashboardQuality;
+}
+
 type ChartMode = 'modelos' | 'unidades';
 
 function formatCompactNumber(val: number): string {
@@ -216,70 +222,122 @@ export default function Dashboard() {
     };
   }, [setActiveConnInfo]);
 
-  const fetchDashboardData = useCallback(
-    async (force = false) => {
-      const cacheKey = `dashboard_unified_v2_${activeConnId || 'default'}_${resolvedVersion}_${getPeriodCacheKey(periodFilter)}`;
+  const dashboardCacheKey = `dashboard_unified_v2_${activeConnId || 'default'}_${resolvedVersion}_${getPeriodCacheKey(periodFilter)}`;
 
-      if (!force && typeof window !== 'undefined') {
-        const cached = sessionStorage.getItem(cacheKey);
-        if (cached) {
-          try {
-            const parsed = JSON.parse(cached);
-            setStats(parsed.stats);
-            setAnalytics(parsed.analytics);
-            setQuality(parsed.quality);
-            setLoading(false);
-            return;
-          } catch (e) {
-            console.error('Erro ao ler cache do dashboard:', e);
-          }
-        }
-      }
-
-      setLoading(true);
-      setError(null);
-
+  // Lê o cache de sessão do dashboard (escrito por esta própria tela).
+  // Retorna null quando não há cache utilizável.
+  const readDashboardCache = useCallback(
+    (cacheKey: string): DashboardPayload | null => {
+      if (typeof window === 'undefined') return null;
+      const cached = sessionStorage.getItem(cacheKey);
+      if (!cached) return null;
       try {
-        const forceParam = force ? '&force=true' : '';
-        const periodParams = getPeriodQueryParams(periodFilter);
-        const [resStats, resAnalytics, resQuality] = await Promise.all([
-          fetch(`/api/dashboard/stats?version=${resolvedVersion}&${periodParams}${forceParam}`).then((r) => r.json()),
-          fetch(`/api/dashboard/analytics?version=${resolvedVersion}&${periodParams}${forceParam}`).then((r) => r.json()),
-          fetch(`/api/dashboard/quality?version=${resolvedVersion}&${periodParams}${forceParam}`).then((r) => r.json()),
-        ]);
-
-        if (resStats.error) throw new Error(resStats.error);
-        if (resAnalytics.error) throw new Error(resAnalytics.error);
-        if (resQuality.error) throw new Error(resQuality.error);
-
-        setStats(resStats);
-        setAnalytics(resAnalytics);
-        setQuality(resQuality);
-
-        if (typeof window !== 'undefined') {
-          safeSessionSetItem(
-            cacheKey,
-            JSON.stringify({
-              stats: resStats,
-              analytics: resAnalytics,
-              quality: resQuality,
-            })
-          );
-        }
-      } catch (err: unknown) {
-        const msg = err instanceof Error ? err.message : 'Falha na comunicação com o banco Oracle.';
-        console.error('Erro ao carregar telemetria do dashboard:', err);
-        setError(msg);
-      } finally {
-        setLoading(false);
+        return JSON.parse(cached) as DashboardPayload;
+      } catch (e) {
+        console.error('Erro ao ler cache do dashboard:', e);
+        return null;
       }
     },
-    [resolvedVersion, periodFilter, activeConnId]
+    []
+  );
+
+  // Quando a chave da requisição muda (conexão, versão ou período), o
+  // estado de carregamento é ajustado durante o render — padrão do React
+  // para reagir a mudança de "props" sem setState dentro de efeito. Com
+  // cache, os dados trocam na hora, sem flash de skeleton, como antes;
+  // sem cache, volta o skeleton e limpa o erro anterior.
+  const [prevDashboardRequest, setPrevDashboardRequest] = useState(() => ({
+    cacheKey: dashboardCacheKey,
+    periodFilter,
+  }));
+  if (
+    prevDashboardRequest.cacheKey !== dashboardCacheKey ||
+    prevDashboardRequest.periodFilter !== periodFilter
+  ) {
+    setPrevDashboardRequest({ cacheKey: dashboardCacheKey, periodFilter });
+    const cachedPayload = readDashboardCache(dashboardCacheKey);
+    if (cachedPayload) {
+      setStats(cachedPayload.stats);
+      setAnalytics(cachedPayload.analytics);
+      setQuality(cachedPayload.quality);
+      setLoading(false);
+    } else {
+      setLoading(true);
+      setError(null);
+    }
+  }
+
+  // A carga em si não chama setState: retorna o payload (cache ou rede)
+  // ou lança. Quem chama aplica o resultado nos callbacks da promise,
+  // para o efeito não disparar setState síncrono
+  // (react-hooks/set-state-in-effect).
+  const loadDashboardData = useCallback(
+    async (force = false): Promise<DashboardPayload> => {
+      if (!force) {
+        const cachedPayload = readDashboardCache(dashboardCacheKey);
+        if (cachedPayload) return cachedPayload;
+      }
+
+      const forceParam = force ? '&force=true' : '';
+      const periodParams = getPeriodQueryParams(periodFilter);
+      const [resStats, resAnalytics, resQuality] = await Promise.all([
+        fetch(`/api/dashboard/stats?version=${resolvedVersion}&${periodParams}${forceParam}`).then((r) => r.json()),
+        fetch(`/api/dashboard/analytics?version=${resolvedVersion}&${periodParams}${forceParam}`).then((r) => r.json()),
+        fetch(`/api/dashboard/quality?version=${resolvedVersion}&${periodParams}${forceParam}`).then((r) => r.json()),
+      ]);
+
+      if (resStats.error) throw new Error(resStats.error);
+      if (resAnalytics.error) throw new Error(resAnalytics.error);
+      if (resQuality.error) throw new Error(resQuality.error);
+
+      const payload: DashboardPayload = {
+        stats: resStats,
+        analytics: resAnalytics,
+        quality: resQuality,
+      };
+
+      if (typeof window !== 'undefined') {
+        safeSessionSetItem(dashboardCacheKey, JSON.stringify(payload));
+      }
+
+      return payload;
+    },
+    [dashboardCacheKey, resolvedVersion, periodFilter, readDashboardCache]
+  );
+
+  const runDashboardLoad = useCallback(
+    (force = false) =>
+      loadDashboardData(force)
+        .then((payload) => {
+          setStats(payload.stats);
+          setAnalytics(payload.analytics);
+          setQuality(payload.quality);
+        })
+        .catch((err: unknown) => {
+          const msg = err instanceof Error ? err.message : 'Falha na comunicação com o banco Oracle.';
+          console.error('Erro ao carregar telemetria do dashboard:', err);
+          setError(msg);
+        })
+        .finally(() => {
+          setLoading(false);
+        }),
+    [loadDashboardData]
+  );
+
+  // Recarga a partir do botão Sincronizar: o setState síncrono é do
+  // handler, não de um efeito.
+  const fetchDashboardData = useCallback(
+    async (force = false) => {
+      setLoading(true);
+      setError(null);
+      await runDashboardLoad(force);
+    },
+    [runDashboardLoad]
   );
 
   useEffect(() => {
-    fetchDashboardData(false);
-  }, [fetchDashboardData]);
+    runDashboardLoad(false);
+  }, [runDashboardLoad]);
 
   // Dados processados
   const top10List = useMemo(() => analytics?.top10 ?? [], [analytics]);

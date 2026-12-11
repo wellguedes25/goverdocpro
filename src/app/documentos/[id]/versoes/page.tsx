@@ -97,40 +97,75 @@ function DocumentVersionsContent({ docId }: { docId: string }) {
   const [layoutFilter, setLayoutFilter] = useState<'ALL' | number>('ALL');
   const [searchTerm, setSearchTerm] = useState('');
 
-  const fetchComparison = useCallback(
-    async (baseParam?: string | null, targetParam?: string | null) => {
-      setLoading(true);
-      setError(null);
-      try {
-        const qs = new URLSearchParams({ docId, engine: effectiveEngine });
-        if (baseParam) qs.set('base', baseParam);
-        if (targetParam) qs.set('target', targetParam);
+  // Quando a requisição muda (documento, motor ou versões da URL), o
+  // estado de carregamento é ajustado durante o render — padrão do React
+  // para reagir a mudança de "props" sem setState dentro de efeito.
+  const comparisonRequestKey = `${docId}|${effectiveEngine}|${urlBase ?? ''}|${urlTarget ?? ''}`;
+  const [prevComparisonRequestKey, setPrevComparisonRequestKey] =
+    useState(comparisonRequestKey);
+  if (prevComparisonRequestKey !== comparisonRequestKey) {
+    setPrevComparisonRequestKey(comparisonRequestKey);
+    setLoading(true);
+    setError(null);
+  }
 
-        const res = await fetch(`/api/documentos/compare?${qs.toString()}`);
-        const json = await res.json();
-        if (!res.ok || json.error) {
-          setError(json.error || 'Falha ao comparar versões do documento.');
-          setData(null);
-        } else {
-          setData(json as VersionCompareResponse);
-        }
-      } catch (err: unknown) {
-        setError(
-          err instanceof Error ? err.message : 'Erro de comunicação ao comparar versões.'
-        );
-        setData(null);
-      } finally {
-        setLoading(false);
+  // A carga em si não chama setState: retorna a comparação ou lança.
+  // Quem chama aplica o resultado nos callbacks da promise, para o
+  // efeito não disparar setState síncrono
+  // (react-hooks/set-state-in-effect).
+  const loadComparison = useCallback(
+    async (
+      baseParam?: string | null,
+      targetParam?: string | null
+    ): Promise<VersionCompareResponse> => {
+      const qs = new URLSearchParams({ docId, engine: effectiveEngine });
+      if (baseParam) qs.set('base', baseParam);
+      if (targetParam) qs.set('target', targetParam);
+
+      const res = await fetch(`/api/documentos/compare?${qs.toString()}`);
+      const json = await res.json();
+      if (!res.ok || json.error) {
+        throw new Error(json.error || 'Falha ao comparar versões do documento.');
       }
+      return json as VersionCompareResponse;
     },
     [docId, effectiveEngine]
   );
 
+  const runComparison = useCallback(
+    (baseParam?: string | null, targetParam?: string | null) =>
+      loadComparison(baseParam, targetParam)
+        .then((result) => {
+          setData(result);
+        })
+        .catch((err: unknown) => {
+          setError(
+            err instanceof Error ? err.message : 'Erro de comunicação ao comparar versões.'
+          );
+          setData(null);
+        })
+        .finally(() => {
+          setLoading(false);
+        }),
+    [loadComparison]
+  );
+
+  // Recarga a partir do botão de atualizar: o setState síncrono é do
+  // handler, não de um efeito.
+  const fetchComparison = useCallback(
+    async (baseParam?: string | null, targetParam?: string | null) => {
+      setLoading(true);
+      setError(null);
+      await runComparison(baseParam, targetParam);
+    },
+    [runComparison]
+  );
+
   useEffect(() => {
     if (docId) {
-      fetchComparison(urlBase, urlTarget);
+      runComparison(urlBase, urlTarget);
     }
-  }, [docId, urlBase, urlTarget, fetchComparison]);
+  }, [docId, urlBase, urlTarget, runComparison]);
 
   const updateVersionParams = (nextBase: number, nextTarget: number) => {
     const qs = new URLSearchParams(searchParams.toString());

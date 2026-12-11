@@ -1,14 +1,60 @@
 import { NextResponse } from 'next/server';
-import { getData } from '@/lib/storage';
-import { executeQuery } from '@/lib/oracle';
+import { getData, type DbConnection } from '@/lib/storage';
+import { executeQuery, type OracleRow } from '@/lib/oracle';
 import { getPeriodCacheKey, normalizePeriodFilter } from '@/lib/period';
 import { requireSession, resolveSessionConnection } from '@/lib/auth-guard';
 
 // Cache simples em memória para evitar sobrecarga no Oracle em requisições paralelas
-const globalCache = global as any;
-if (!globalCache.dashboardCache) {
-  globalCache.dashboardCache = new Map();
+declare global {
+  var dashboardCache: Map<string, unknown> | undefined;
 }
+
+interface DashboardCacheEntry {
+  timestamp: number;
+  data: unknown;
+}
+
+function getDashboardCache(): Map<string, unknown> {
+  if (!globalThis.dashboardCache) {
+    globalThis.dashboardCache = new Map();
+  }
+  return globalThis.dashboardCache;
+}
+
+function isDashboardCacheEntry(value: unknown): value is DashboardCacheEntry {
+  return (
+    !!value &&
+    typeof value === 'object' &&
+    'timestamp' in value &&
+    typeof (value as { timestamp: unknown }).timestamp === 'number' &&
+    'data' in value
+  );
+}
+
+type DashboardStatsResponse =
+  | { totalRaw: string; assinadosRaw: string; assinadosPercent: string }
+  | { prod24h: string }
+  | { total: string }
+  | { value: unknown }
+  | {
+      total: string;
+      prod24h: string;
+      assinadosRaw: string;
+      totalRaw: string;
+      assinadosPercent: string;
+      status: string;
+    };
+
+/** Extrai `message` de um erro desconhecido sem assumir que é instância de Error. */
+function getErrorMessage(error: unknown): unknown {
+  if (error instanceof Error) return error.message;
+  if (error && typeof error === 'object' && 'message' in error) {
+    return (error as { message: unknown }).message;
+  }
+  return undefined;
+}
+
+getDashboardCache();
 
 const CACHE_TTL = 60 * 1000; // 1 minuto
 
@@ -39,8 +85,8 @@ export async function GET(request: Request) {
 
   // Verifica cache (se não for force refresh)
   if (!force) {
-    const cached = globalCache.dashboardCache.get(cacheKey);
-    if (cached && (Date.now() - cached.timestamp < CACHE_TTL)) {
+    const cached = getDashboardCache().get(cacheKey);
+    if (isDashboardCacheEntry(cached) && (Date.now() - cached.timestamp < CACHE_TTL)) {
       return NextResponse.json(cached.data);
     }
   }
@@ -49,7 +95,7 @@ export async function GET(request: Request) {
     const kpiQueries = version === 'V3' ? (data.kpiQueriesV3 || data.kpiQueries) : data.kpiQueries;
     const enabledQueries = data.enabledQueries || {};
 
-    const safeExecute = async (conn: any, sql: string, queryKey?: string) => {
+    const safeExecute = async (conn: DbConnection, sql: string, queryKey?: string): Promise<OracleRow[]> => {
       if (queryKey && enabledQueries[queryKey] === false) {
         return [{ TOTAL: 0 }];
       }
@@ -59,13 +105,13 @@ export async function GET(request: Request) {
       return executeQuery(conn, sql, {}, { ttlSeconds: 300, forceRefresh: force, period });
     };
 
-    const getCol = (row: any, colName: string) => {
+    const getCol = (row: OracleRow | undefined, colName: string): unknown => {
       if (!row) return 0;
       const key = Object.keys(row).find(k => k.replace(/"/g, '').toUpperCase() === colName.toUpperCase());
       return key ? row[key] : 0;
     };
 
-    let responseData: any;
+    let responseData: DashboardStatsResponse;
 
     if (type !== 'all') {
       if (type === 'assinados') {
@@ -125,14 +171,14 @@ export async function GET(request: Request) {
     }
 
     // Salva no cache
-    globalCache.dashboardCache.set(cacheKey, {
+    getDashboardCache().set(cacheKey, {
       timestamp: Date.now(),
       data: responseData
     });
 
     return NextResponse.json(responseData);
-  } catch (error: any) {
+  } catch (error) {
     console.error('Erro ao buscar KPIs:', error);
-    return NextResponse.json({ error: error.message || 'Erro no processamento' }, { status: 500 });
+    return NextResponse.json({ error: getErrorMessage(error) || 'Erro no processamento' }, { status: 500 });
   }
 }

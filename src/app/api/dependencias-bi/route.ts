@@ -10,6 +10,27 @@ import {
 } from '@/lib/demo-mock';
 import { BiArtifact, BiCatalogDocOption } from '@/types/bi-dependencies.types';
 
+/** Extrai `message` de um erro desconhecido sem assumir que é instância de Error. */
+function getErrorMessage(error: unknown): unknown {
+  if (error instanceof Error) return error.message;
+  if (error && typeof error === 'object' && 'message' in error) {
+    return (error as { message: unknown }).message;
+  }
+  return undefined;
+}
+
+/**
+ * Narrowing de um registro vindo de JSON em disco (cache gravado a partir de
+ * linhas do Oracle). Registro inválido lança e cai no catch existente, que
+ * descarta o cache inteiro — mesmo comportamento de antes da tipagem.
+ */
+function asRecord(value: unknown): Record<string, unknown> {
+  if (!value || typeof value !== 'object') {
+    throw new TypeError('Registro de cache inválido: esperado objeto.');
+  }
+  return value as Record<string, unknown>;
+}
+
 let demoArtifactsMemory: BiArtifact[] | null = null;
 function getDemoArtifacts(): BiArtifact[] {
   if (!demoArtifactsMemory) {
@@ -58,10 +79,11 @@ function readCatalogCache(filePath: string, motor: 'V2' | 'V3'): BiCatalogDocOpt
     if (!fs.existsSync(filePath)) return [];
     const raw = fs.readFileSync(filePath, 'utf8').trim();
     if (!raw) return [];
-    const rows = JSON.parse(raw);
+    const rows: unknown = JSON.parse(raw);
     if (!Array.isArray(rows)) return [];
     return rows
-      .map((r: any) => {
+      .map((item: unknown) => {
+        const r = asRecord(item);
         const id = String(r['CÓDIGO'] || r['CODIGO'] || r['CD_DOCUMENTO'] || r.cd_documento || r.id || '').trim();
         const nome = String(r['NOME'] || r['DOCUMENTO CLÍNICO'] || r['DS_DOCUMENTO'] || r.ds_documento || r.nome || `Documento #${id}`).trim();
         const totalUsos = Number(r['TOTAL'] || r.total_usos || 0);
@@ -108,9 +130,9 @@ export async function GET() {
       catalogDocs,
       hospitals
     });
-  } catch (err: any) {
+  } catch (err) {
     console.error('GET /api/dependencias-bi erro:', err);
-    return NextResponse.json({ error: err.message || 'Erro ao carregar dependências BI.' }, { status: 500 });
+    return NextResponse.json({ error: getErrorMessage(err) || 'Erro ao carregar dependências BI.' }, { status: 500 });
   }
 }
 
@@ -237,9 +259,9 @@ export async function POST(request: Request) {
       saveStoredArtifacts(next);
     }
     return NextResponse.json({ artifact: newArtifact, artifacts: next }, { status: 201 });
-  } catch (err: any) {
+  } catch (err) {
     console.error('POST /api/dependencias-bi erro:', err);
-    return NextResponse.json({ error: err.message || 'Erro ao salvar artefato BI.' }, { status: 500 });
+    return NextResponse.json({ error: getErrorMessage(err) || 'Erro ao salvar artefato BI.' }, { status: 500 });
   }
 }
 
@@ -287,9 +309,9 @@ export async function PUT(request: Request) {
     }
 
     return NextResponse.json({ artifact: updated, artifacts: next });
-  } catch (err: any) {
+  } catch (err) {
     console.error('PUT /api/dependencias-bi erro:', err);
-    return NextResponse.json({ error: err.message || 'Erro ao atualizar artefato BI.' }, { status: 500 });
+    return NextResponse.json({ error: getErrorMessage(err) || 'Erro ao atualizar artefato BI.' }, { status: 500 });
   }
 }
 
@@ -318,8 +340,8 @@ export async function DELETE(request: Request) {
       saveStoredArtifacts(next);
     }
     return NextResponse.json({ artifacts: next });
-  } catch (err: any) {
+  } catch (err) {
     console.error('DELETE /api/dependencias-bi erro:', err);
-    return NextResponse.json({ error: err.message || 'Erro ao excluir artefato BI.' }, { status: 500 });
+    return NextResponse.json({ error: getErrorMessage(err) || 'Erro ao excluir artefato BI.' }, { status: 500 });
   }
 }

@@ -14,8 +14,7 @@ import {
   ShieldCheck,
   CheckCircle2,
   Layers,
-  ChevronRight,
-  Sparkles
+  ChevronRight
 } from 'lucide-react';
 import Link from 'next/link';
 import { cn, formatDateTime } from '@/lib/utils';
@@ -25,8 +24,9 @@ import { PeriodSelector } from '@/components/ui/PeriodSelector';
 import { formatPeriodLabel, getPeriodCacheKey, getPeriodQueryParams } from '@/lib/period';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { DbConnection, HospitalMapping } from '@/lib/storage';
-import { DocumentDetailsModal } from '@/components/documentos/DocumentDetailsModal';
+import type { DbConnection, HospitalMapping } from '@/lib/storage';
+import type { OracleRow } from '@/lib/oracle';
+import { DocumentDetailsModal, type ProfileItem } from '@/components/documentos/DocumentDetailsModal';
 
 interface DetailItem {
   CD_DOCUMENTO: string;
@@ -68,8 +68,32 @@ interface HospitalItem extends HospitalMapping {
   color?: string;
 }
 
+/** Resposta de /api/oracle/execute. */
+interface OracleExecuteResponse<Row> {
+  rows?: Row[];
+  error?: string;
+}
+
+/** Trecho usado de /api/connections. */
+interface ConnectionsResponse {
+  activeConnectionId?: string | null;
+  connections?: DbConnection[];
+  hospitalsMapping?: HospitalMapping[];
+}
+
+/** Entrada de cache das estatísticas + SLA de um hospital. */
+interface HospitalCacheEntry {
+  stats: HospitalStats;
+  quality: QualityStats;
+}
+
+type HospitalDataResult =
+  | { kind: 'ok'; stats: HospitalStats; quality: QualityStats }
+  | { kind: 'stats-error'; message: string }
+  | { kind: 'network-error' };
+
 export default function HospitaisPage() {
-  const { docVersion, periodFilter, setPeriodFilter, getCached, setCached, activeConnInfo, setActiveConnInfo } = useUI();
+  const { docVersion, periodFilter, setPeriodFilter, getCached, setCached, setActiveConnInfo } = useUI();
   const periodLabel = useMemo(() => formatPeriodLabel(periodFilter), [periodFilter]);
   const [selectedIdx, setSelectedIdx] = useState(0);
   const [loading, setLoading] = useState(false);
@@ -83,19 +107,19 @@ export default function HospitaisPage() {
   // Modal Unificado de Metadados e Perfis Integrado
   const [sidebarDoc, setSidebarDoc] = useState<string | null>(null);
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [metadata, setMetadata] = useState<any[]>([]);
+  const [metadata, setMetadata] = useState<OracleRow[]>([]);
   const [metadataLoading, setMetadataLoading] = useState(false);
   const [metadataError, setMetadataError] = useState<string | null>(null);
-  const [metadataActions, setMetadataActions] = useState<any[]>([]);
+  const [metadataActions, setMetadataActions] = useState<OracleRow[]>([]);
   const [metadataActionsLoading, setMetadataActionsLoading] = useState(false);
   const [metadataActionsError, setMetadataActionsError] = useState<string | null>(null);
-  const [metadataRules, setMetadataRules] = useState<any[]>([]);
+  const [metadataRules, setMetadataRules] = useState<OracleRow[]>([]);
   const [metadataRulesLoading, setMetadataRulesLoading] = useState(false);
   const [metadataRulesError, setMetadataRulesError] = useState<string | null>(null);
-  const [metadataFields, setMetadataFields] = useState<any[]>([]);
+  const [metadataFields, setMetadataFields] = useState<OracleRow[]>([]);
   const [metadataFieldsLoading, setMetadataFieldsLoading] = useState(false);
   const [metadataFieldsError, setMetadataFieldsError] = useState<string | null>(null);
-  const [profileData, setProfileData] = useState<any[]>([]);
+  const [profileData, setProfileData] = useState<ProfileItem[]>([]);
   const [profileLoading, setProfileLoading] = useState(false);
   const [profileError, setProfileError] = useState<string | null>(null);
 
@@ -103,7 +127,7 @@ export default function HospitaisPage() {
   const resolvedVersion = docVersion || 'V3';
 
   // Cálculos da métrica de SLA
-  const slaRows = qualityData?.sla || [];
+  const slaRows = useMemo(() => qualityData?.sla || [], [qualityData]);
   const totalSigned = useMemo(() => {
     return slaRows.reduce((acc: number, r: SlaItem) => acc + Number(r.TOTAL), 0);
   }, [slaRows]);
@@ -135,11 +159,11 @@ export default function HospitaisPage() {
     const profileKey = `profile_${docId}_${resolvedVersion}`;
 
     if (!force) {
-      const cachedMeta = getCached<any[]>(metaKey);
-      const cachedActions = getCached<any[]>(actionsKey);
-      const cachedRules = getCached<any[]>(rulesKey);
-      const cachedFields = getCached<any[]>(fieldsKey);
-      const cachedProfiles = getCached<any[]>(profileKey);
+      const cachedMeta = getCached<OracleRow[]>(metaKey);
+      const cachedActions = getCached<OracleRow[]>(actionsKey);
+      const cachedRules = getCached<OracleRow[]>(rulesKey);
+      const cachedFields = getCached<OracleRow[]>(fieldsKey);
+      const cachedProfiles = getCached<ProfileItem[]>(profileKey);
       const isValidMetaCache =
         Array.isArray(cachedMeta) &&
         (cachedMeta.length === 0 ||
@@ -210,41 +234,47 @@ export default function HospitaisPage() {
         }).then(r => r.json())
       ]);
 
-      if (resMeta.error) setMetadataError(resMeta.error);
+      const metaResult = resMeta as OracleExecuteResponse<OracleRow>;
+      const actionsResult = resActions as OracleExecuteResponse<OracleRow>;
+      const rulesResult = resRules as OracleExecuteResponse<OracleRow>;
+      const fieldsResult = resFields as OracleExecuteResponse<OracleRow>;
+      const profilesResult = resProfiles as OracleExecuteResponse<ProfileItem>;
+
+      if (metaResult.error) setMetadataError(metaResult.error);
       else {
-        const mRows = resMeta.rows || [];
+        const mRows = metaResult.rows || [];
         setMetadata(mRows);
         setCached(metaKey, mRows);
       }
 
-      if (resActions.error) setMetadataActionsError(resActions.error);
+      if (actionsResult.error) setMetadataActionsError(actionsResult.error);
       else {
-        const aRows = resActions.rows || [];
+        const aRows = actionsResult.rows || [];
         setMetadataActions(aRows);
         setCached(actionsKey, aRows);
       }
 
-      if (resRules.error) setMetadataRulesError(resRules.error);
+      if (rulesResult.error) setMetadataRulesError(rulesResult.error);
       else {
-        const rRows = resRules.rows || [];
+        const rRows = rulesResult.rows || [];
         setMetadataRules(rRows);
         setCached(rulesKey, rRows);
       }
 
-      if (resFields.error) setMetadataFieldsError(resFields.error);
+      if (fieldsResult.error) setMetadataFieldsError(fieldsResult.error);
       else {
-        const fRows = resFields.rows || [];
+        const fRows = fieldsResult.rows || [];
         setMetadataFields(fRows);
         setCached(fieldsKey, fRows);
       }
 
-      if (resProfiles.error) setProfileError(resProfiles.error);
+      if (profilesResult.error) setProfileError(profilesResult.error);
       else {
-        const pRows = resProfiles.rows || [];
+        const pRows = profilesResult.rows || [];
         setProfileData(pRows);
         setCached(profileKey, pRows);
       }
-    } catch (err: any) {
+    } catch (err) {
       console.error('Erro ao buscar metadados do documento:', err);
       setMetadataError('Falha de comunicação com o servidor Oracle.');
     } finally {
@@ -256,22 +286,23 @@ export default function HospitaisPage() {
     }
   };
 
-  // Busca dados de estatísticas e SLA do hospital com cache multinível
-  const fetchData = useCallback(async (hId: string, force = false) => {
-    const cacheKey = `hospital_data_v2_${hId}_${resolvedVersion}_${getPeriodCacheKey(periodFilter)}_${activeConnId || 'default'}`;
+  const hospitalCacheKey = useCallback(
+    (hId: string) =>
+      `hospital_data_v2_${hId}_${resolvedVersion}_${getPeriodCacheKey(periodFilter)}_${activeConnId || 'default'}`,
+    [resolvedVersion, periodFilter, activeConnId]
+  );
+
+  // Busca estatísticas e SLA com cache multinível, sem tocar em estado:
+  // quem chama (efeito ou handler de refresh) aplica o resultado.
+  const loadHospitalData = useCallback(async (hId: string, force = false): Promise<HospitalDataResult> => {
+    const cacheKey = hospitalCacheKey(hId);
 
     if (!force) {
-      const cached = getCached<any>(cacheKey);
+      const cached = getCached<HospitalCacheEntry>(cacheKey);
       if (cached) {
-        setData(cached.stats);
-        setQualityData(cached.quality);
-        setLoading(false);
-        return;
+        return { kind: 'ok', stats: cached.stats, quality: cached.quality };
       }
     }
-
-    setLoading(true);
-    setError(null);
 
     try {
       const forceParam = force ? '&force=true' : '';
@@ -281,29 +312,81 @@ export default function HospitaisPage() {
         fetch(`/api/hospitals/quality?id=${hId}&version=${resolvedVersion}&${periodParams}${forceParam}`)
       ]);
 
-      const jsonStats = await resStats.json();
-      const jsonQuality = await resQuality.json();
+      const jsonStats = (await resStats.json()) as HospitalStats;
+      const jsonQuality = (await resQuality.json()) as QualityStats;
 
       if (jsonStats.error) {
-        setError(jsonStats.error);
-        setData(null);
-        return;
+        return { kind: 'stats-error', message: jsonStats.error };
       }
-      
-      setData(jsonStats);
-      setQualityData(jsonQuality);
 
       setCached(cacheKey, {
         stats: jsonStats,
         quality: jsonQuality
       });
-    } catch (err: any) {
+      return { kind: 'ok', stats: jsonStats, quality: jsonQuality };
+    } catch (err) {
       console.error('Erro ao buscar dados do hospital:', err);
-      setError('Falha na comunicação com o servidor Oracle.');
-    } finally {
-      setLoading(false);
+      return { kind: 'network-error' };
     }
-  }, [resolvedVersion, periodFilter, activeConnId, getCached, setCached]);
+  }, [hospitalCacheKey, resolvedVersion, periodFilter, getCached, setCached]);
+
+  const applyHospitalDataResult = useCallback((result: HospitalDataResult) => {
+    if (result.kind === 'ok') {
+      setData(result.stats);
+      setQualityData(result.quality);
+    } else if (result.kind === 'stats-error') {
+      setError(result.message);
+      setData(null);
+    } else {
+      setError('Falha na comunicação com o servidor Oracle.');
+    }
+    setLoading(false);
+  }, []);
+
+  // Refresh manual a partir dos botões (handler de evento).
+  const fetchData = useCallback(async (hId: string, force = false) => {
+    if (!force) {
+      const cached = getCached<HospitalCacheEntry>(hospitalCacheKey(hId));
+      if (cached) {
+        applyHospitalDataResult({ kind: 'ok', stats: cached.stats, quality: cached.quality });
+        return;
+      }
+    }
+    setLoading(true);
+    setError(null);
+    applyHospitalDataResult(await loadHospitalData(hId, force));
+  }, [getCached, hospitalCacheKey, loadHospitalData, applyHospitalDataResult]);
+
+  // Troca de hospital/versão/período/conexão: ajusta loading/cache durante
+  // o render (padrão "adjusting state when props change" do React), para a
+  // primeira pintura já mostrar o esqueleto ou os dados em cache, sem
+  // setState síncrono no efeito. A chave de cache já codifica hospital,
+  // versão, período e conexão; a identidade de loadHospitalData cobre a
+  // troca de escopo de cache (getCached/setCached) da conexão ativa.
+  const selectedHospitalId = selectedHospital ? String(selectedHospital.id) : null;
+  const hospitalFetchKey = selectedHospitalId ? hospitalCacheKey(selectedHospitalId) : null;
+  const [prevHospitalFetch, setPrevHospitalFetch] = useState<{
+    key: string | null;
+    loader: typeof loadHospitalData;
+  } | null>(null);
+  if (
+    !prevHospitalFetch ||
+    prevHospitalFetch.key !== hospitalFetchKey ||
+    prevHospitalFetch.loader !== loadHospitalData
+  ) {
+    setPrevHospitalFetch({ key: hospitalFetchKey, loader: loadHospitalData });
+    if (hospitalFetchKey) {
+      const cached = getCached<HospitalCacheEntry>(hospitalFetchKey);
+      if (cached) {
+        setData(cached.stats);
+        setQualityData(cached.quality);
+        setLoading(false);
+      } else {
+        setLoading(true);
+        setError(null);
+      }
+    }
+  }
 
   // Carrega conexões e lista de hospitais ativos sempre atualizado da sessão
   useEffect(() => {
@@ -311,7 +394,7 @@ export default function HospitaisPage() {
 
     fetch('/api/connections')
       .then(res => res.json())
-      .then(storage => {
+      .then((storage: ConnectionsResponse) => {
         if (!isMounted) return;
 
         const connId = storage.activeConnectionId || '';
@@ -367,12 +450,19 @@ export default function HospitaisPage() {
     };
   }, [setActiveConnInfo]);
 
-  // Dispara busca quando hospital selecionado ou versão mudar
+  // Sincroniza com a API quando hospital/versão/período/conexão mudam.
+  // O loading/cache já foi ajustado durante o render; aqui o estado só é
+  // atualizado na resposta, e respostas obsoletas são descartadas.
   useEffect(() => {
-    if (selectedHospital) {
-      fetchData(String(selectedHospital.id));
-    }
-  }, [selectedHospital, resolvedVersion, fetchData]);
+    if (!selectedHospitalId) return;
+    let cancelled = false;
+    loadHospitalData(selectedHospitalId).then(result => {
+      if (!cancelled) applyHospitalDataResult(result);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedHospitalId, loadHospitalData, applyHospitalDataResult]);
 
   if (hospitals.length === 0 && !error) {
     return (

@@ -17,20 +17,21 @@ export const get30DaysAgo = () => {
  * Helper robusto para buscar valor de chave independente de case ou aspas 
  * Comum em resultados do oracledb
  */
-export const getVal = (row: any, key: string) => {
-  if (!row) return undefined;
+export const getVal = (row: unknown, key: string): unknown => {
+  if (!row || typeof row !== 'object') return undefined;
   const target = key.toUpperCase();
-  const foundKey = Object.keys(row).find(k => k.replace(/"/g, '').toUpperCase() === target);
-  return foundKey ? row[foundKey] : undefined;
+  const record = row as Record<string, unknown>;
+  const foundKey = Object.keys(record).find(k => k.replace(/"/g, '').toUpperCase() === target);
+  return foundKey ? record[foundKey] : undefined;
 };
 
 /**
  * Formata data e hora no padrão DD/MM/YYYY HH24:MI:SS
  */
-export function formatDateTime(val: any): string {
+export function formatDateTime(val: unknown): string {
   if (val === undefined || val === null || val === '') return '—';
-  
-  const d = val instanceof Date ? val : new Date(val);
+
+  const d = val instanceof Date ? val : new Date(val as string | number);
   if (isNaN(d.getTime())) {
     return String(val);
   }
@@ -63,19 +64,19 @@ export function formatDateBR(val: unknown): string {
 /**
  * Detecta se uma coluna ou valor representa uma data/hora
  */
-export function isDateLike(val: any, colName?: string): boolean {
+export function isDateLike(val: unknown, colName?: string): boolean {
   if (val === undefined || val === null) return false;
   if (val instanceof Date) return true;
   if (colName) {
     const colUpper = colName.toUpperCase();
     if (
-      colUpper.includes('USO') || 
-      colUpper.includes('DATA') || 
-      colUpper.includes('DH_') || 
+      colUpper.includes('USO') ||
+      colUpper.includes('DATA') ||
+      colUpper.includes('DH_') ||
       colUpper.includes('CRIACAO') ||
       colUpper.includes('ATUALIZACAO')
     ) {
-      return !isNaN(new Date(val).getTime());
+      return !isNaN(new Date(val as string | number).getTime());
     }
   }
   if (typeof val === 'string' && /^\d{4}-\d{2}-\d{2}[T\s]\d{2}:\d{2}/.test(val)) {

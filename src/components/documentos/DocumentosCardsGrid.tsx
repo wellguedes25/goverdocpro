@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import { formatDateTime } from '@/lib/utils';
 
 interface DocumentosCardsGridProps {
-  data: any[];
+  data: Record<string, unknown>[];
   loading: boolean;
   onOpenModal: (code: string, name?: string, initialTab?: 'specs' | 'profiles') => void;
   activeHospitals: { id: number; sigla: string }[];

@@ -12,15 +12,48 @@ import {
   Filter,
   Loader2
 } from "lucide-react";
-import { resolveVersionLifecycle, getVersionLifecycleMeta } from "@/lib/version-status";
+import { resolveVersionLifecycle, getVersionLifecycleMeta, VersionMetadataRow } from "@/lib/version-status";
+
+interface MetadataActionRow {
+  IDENTIFICADOR_CAMPO?: string | number | null;
+  NOME_CAMPO?: string | null;
+  SCRIPT_ACAO_COMPLETO?: string | null;
+  DOCUMENTO_RELACIONADO?: string | number | null;
+  GRUPO_DOCS_RELACIONADOS?: string | number | null;
+}
+
+interface ProfileRow {
+  CD_PERFIL?: string | number | null;
+  NM_PERFIL?: string | null;
+  NM_EMPRESA?: string | null;
+}
+
+interface DiffFieldRow {
+  CD_CAMPO: string | number;
+  NOME_CAMPO?: string | null;
+  IDENTIFICADOR?: string | null;
+}
+
+interface DiffRuleRow {
+  CD_REGRA: string | number;
+  NOME_REGRA?: string | null;
+}
+
+interface CompareDiffData {
+  fieldsA?: DiffFieldRow[];
+  fieldsB?: DiffFieldRow[];
+  rulesA?: DiffRuleRow[];
+  rulesB?: DiffRuleRow[];
+  error?: unknown;
+}
 
 interface DocumentGraphProps {
   documentId: string;
   documentName: string;
-  metadata: any[];
-  activeSpecs: any;
-  metadataActions: any[];
-  profileData: any[];
+  metadata: VersionMetadataRow[];
+  activeSpecs: VersionMetadataRow | null;
+  metadataActions: MetadataActionRow[];
+  profileData: ProfileRow[];
   isFullscreen?: boolean;
   onToggleFullscreen?: () => void;
 }
@@ -29,7 +62,7 @@ interface GraphNode extends d3.SimulationNodeDatum {
   id: string;
   label: string;
   group: "document" | "version" | "header" | "footer" | "profile" | "field" | "relatedDoc";
-  details?: Record<string, any>;
+  details?: Record<string, string | number | null | undefined>;
   linksCount?: number;
 }
 
@@ -74,7 +107,7 @@ export default function DocumentGraph({
   const [selectedNode, setSelectedNode] = useState<GraphNode | null>(null);
   const [compareNode, setCompareNode] = useState<GraphNode | null>(null);
   const [showCompareModal, setShowCompareModal] = useState<boolean>(false);
-  const [diffData, setDiffData] = useState<any>(null);
+  const [diffData, setDiffData] = useState<CompareDiffData | null>(null);
   const [diffLoading, setDiffLoading] = useState(false);
   const [activeEdgeFilters, setActiveEdgeFilters] = useState<Set<string>>(
     new Set(Object.keys(EDGE_COLORS))
@@ -85,7 +118,7 @@ export default function DocumentGraph({
     const nodeMap: Record<string, GraphNode> = {};
     const linksList: GraphLink[] = [];
 
-    const addNode = (id: string, label: string, group: GraphNode["group"], details?: Record<string, any>) => {
+    const addNode = (id: string, label: string, group: GraphNode["group"], details?: Record<string, string | number | null | undefined>) => {
       if (!nodeMap[id]) {
         nodeMap[id] = { id, label, group, details, linksCount: 0 };
       }
@@ -176,7 +209,7 @@ export default function DocumentGraph({
       metadataActions.forEach((act) => {
         if (act.IDENTIFICADOR_CAMPO) {
           const fieldNodeId = `field-${act.IDENTIFICADOR_CAMPO}`;
-          addNode(fieldNodeId, act.NOME_CAMPO || act.IDENTIFICADOR_CAMPO, "field", {
+          addNode(fieldNodeId, String(act.NOME_CAMPO || act.IDENTIFICADOR_CAMPO), "field", {
             "ID Campo": act.IDENTIFICADOR_CAMPO,
             "Nome Campo": act.NOME_CAMPO,
             "Lógica SQL": act.SCRIPT_ACAO_COMPLETO ? "Sim" : "Não",
@@ -246,9 +279,24 @@ export default function DocumentGraph({
 
   const zoomBehavior = useRef<d3.ZoomBehavior<SVGSVGElement, unknown> | null>(null);
 
+  // Chave da comparação atual: ao abrir/fechar/trocar de nós, loading e
+  // limpeza do diff são ajustados durante o render (sem setState síncrono
+  // em efeito); o efeito abaixo só faz a busca assíncrona.
+  const compareKey =
+    showCompareModal && compareNode && selectedNode
+      ? `${documentId}|${compareNode.id}|${selectedNode.id}`
+      : null;
+  const [prevCompareKey, setPrevCompareKey] = useState<string | null>(null);
+  if (prevCompareKey !== compareKey) {
+    setPrevCompareKey(compareKey);
+    setDiffLoading(compareKey !== null);
+    if (compareKey === null) {
+      setDiffData(null);
+    }
+  }
+
   useEffect(() => {
     if (showCompareModal && compareNode && selectedNode) {
-      setDiffLoading(true);
       fetch('/api/documentos/compare', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -264,8 +312,6 @@ export default function DocumentGraph({
       })
       .catch(err => console.error("Error loading diff", err))
       .finally(() => setDiffLoading(false));
-    } else {
-      setDiffData(null);
     }
   }, [showCompareModal, compareNode, selectedNode, documentId]);
 
@@ -352,7 +398,7 @@ export default function DocumentGraph({
       .enter()
       .append("g")
       .attr("class", "node-group")
-      .call(drag as any)
+      .call(drag)
       .on("click", (event, d) => {
         setSelectedNode(d);
       });
@@ -694,8 +740,8 @@ export default function DocumentGraph({
                             <div className="py-1 border-b border-border/50 font-mono">
                               {layB ? layB.QUANTIDADE_CAMPOS : "Não existe"}
                               {layA && layB && layA.QUANTIDADE_CAMPOS !== layB.QUANTIDADE_CAMPOS && (
-                                <span className={`text-[9px] font-bold ml-1.5 ${layB.QUANTIDADE_CAMPOS > layA.QUANTIDADE_CAMPOS ? "text-emerald-500" : "text-destructive"}`}>
-                                  ({layB.QUANTIDADE_CAMPOS > layA.QUANTIDADE_CAMPOS ? `+${layB.QUANTIDADE_CAMPOS - layA.QUANTIDADE_CAMPOS}` : layB.QUANTIDADE_CAMPOS - layA.QUANTIDADE_CAMPOS})
+                                <span className={`text-[9px] font-bold ml-1.5 ${(layB.QUANTIDADE_CAMPOS ?? 0) > (layA.QUANTIDADE_CAMPOS ?? 0) ? "text-emerald-500" : "text-destructive"}`}>
+                                  ({(layB.QUANTIDADE_CAMPOS ?? 0) > (layA.QUANTIDADE_CAMPOS ?? 0) ? `+${(layB.QUANTIDADE_CAMPOS ?? 0) - (layA.QUANTIDADE_CAMPOS ?? 0)}` : (layB.QUANTIDADE_CAMPOS ?? 0) - (layA.QUANTIDADE_CAMPOS ?? 0)})
                                 </span>
                               )}
                             </div>
@@ -706,8 +752,8 @@ export default function DocumentGraph({
                             <div className="py-1 border-b border-border/50 font-mono">
                               {layB ? layB.QUANTIDADE_REGRAS : "Não existe"}
                               {layA && layB && layA.QUANTIDADE_REGRAS !== layB.QUANTIDADE_REGRAS && (
-                                <span className={`text-[9px] font-bold ml-1.5 ${layB.QUANTIDADE_REGRAS > layA.QUANTIDADE_REGRAS ? "text-emerald-500" : "text-destructive"}`}>
-                                  ({layB.QUANTIDADE_REGRAS > layA.QUANTIDADE_REGRAS ? `+${layB.QUANTIDADE_REGRAS - layA.QUANTIDADE_REGRAS}` : layB.QUANTIDADE_REGRAS - layA.QUANTIDADE_REGRAS})
+                                <span className={`text-[9px] font-bold ml-1.5 ${(layB.QUANTIDADE_REGRAS ?? 0) > (layA.QUANTIDADE_REGRAS ?? 0) ? "text-emerald-500" : "text-destructive"}`}>
+                                  ({(layB.QUANTIDADE_REGRAS ?? 0) > (layA.QUANTIDADE_REGRAS ?? 0) ? `+${(layB.QUANTIDADE_REGRAS ?? 0) - (layA.QUANTIDADE_REGRAS ?? 0)}` : (layB.QUANTIDADE_REGRAS ?? 0) - (layA.QUANTIDADE_REGRAS ?? 0)})
                                 </span>
                               )}
                             </div>
@@ -751,11 +797,11 @@ export default function DocumentGraph({
                   {(() => {
                      const fieldsA = diffData.fieldsA || [];
                      const fieldsB = diffData.fieldsB || [];
-                     const mapA = new Map(fieldsA.map((f: any) => [f.CD_CAMPO, f]));
-                     const mapB = new Map(fieldsB.map((f: any) => [f.CD_CAMPO, f]));
+                     const mapA = new Map(fieldsA.map((f) => [f.CD_CAMPO, f]));
+                     const mapB = new Map(fieldsB.map((f) => [f.CD_CAMPO, f]));
                      
-                     const addedFields = fieldsB.filter((f: any) => !mapA.has(f.CD_CAMPO));
-                     const removedFields = fieldsA.filter((f: any) => !mapB.has(f.CD_CAMPO));
+                     const addedFields = fieldsB.filter((f) => !mapA.has(f.CD_CAMPO));
+                     const removedFields = fieldsA.filter((f) => !mapB.has(f.CD_CAMPO));
 
                      if (addedFields.length === 0 && removedFields.length === 0) return null;
 
@@ -767,7 +813,7 @@ export default function DocumentGraph({
                            <div className="border border-emerald-500/20 bg-emerald-500/5 p-3">
                               <h5 className="text-[9px] font-black text-emerald-600 uppercase tracking-widest mb-2 border-b border-emerald-500/20 pb-1">Novos Campos (+{addedFields.length})</h5>
                               <ul className="space-y-1 max-h-[200px] overflow-y-auto scrollbar-thin">
-                                {addedFields.map((f: any) => (
+                                {addedFields.map((f) => (
                                   <li key={f.CD_CAMPO} className="text-[10px] text-emerald-700 font-mono flex flex-col">
                                     <span className="font-bold">{f.NOME_CAMPO || f.IDENTIFICADOR}</span>
                                     <span className="text-[8px] opacity-70">ID: {f.CD_CAMPO}</span>
@@ -780,7 +826,7 @@ export default function DocumentGraph({
                            <div className="border border-destructive/20 bg-destructive/5 p-3">
                               <h5 className="text-[9px] font-black text-destructive uppercase tracking-widest mb-2 border-b border-destructive/20 pb-1">Campos Removidos (-{removedFields.length})</h5>
                               <ul className="space-y-1 max-h-[200px] overflow-y-auto scrollbar-thin">
-                                {removedFields.map((f: any) => (
+                                {removedFields.map((f) => (
                                   <li key={f.CD_CAMPO} className="text-[10px] text-destructive font-mono flex flex-col line-through opacity-80">
                                     <span className="font-bold">{f.NOME_CAMPO || f.IDENTIFICADOR}</span>
                                     <span className="text-[8px] opacity-70">ID: {f.CD_CAMPO}</span>
@@ -798,11 +844,11 @@ export default function DocumentGraph({
                   {(() => {
                      const rulesA = diffData.rulesA || [];
                      const rulesB = diffData.rulesB || [];
-                     const mapA = new Map(rulesA.map((r: any) => [r.CD_REGRA, r]));
-                     const mapB = new Map(rulesB.map((r: any) => [r.CD_REGRA, r]));
+                     const mapA = new Map(rulesA.map((r) => [r.CD_REGRA, r]));
+                     const mapB = new Map(rulesB.map((r) => [r.CD_REGRA, r]));
                      
-                     const addedRules = rulesB.filter((r: any) => !mapA.has(r.CD_REGRA));
-                     const removedRules = rulesA.filter((r: any) => !mapB.has(r.CD_REGRA));
+                     const addedRules = rulesB.filter((r) => !mapA.has(r.CD_REGRA));
+                     const removedRules = rulesA.filter((r) => !mapB.has(r.CD_REGRA));
 
                      if (addedRules.length === 0 && removedRules.length === 0) return null;
 
@@ -814,7 +860,7 @@ export default function DocumentGraph({
                            <div className="border border-emerald-500/20 bg-emerald-500/5 p-3">
                               <h5 className="text-[9px] font-black text-emerald-600 uppercase tracking-widest mb-2 border-b border-emerald-500/20 pb-1">Novas Regras (+{addedRules.length})</h5>
                               <ul className="space-y-1 max-h-[200px] overflow-y-auto scrollbar-thin">
-                                {addedRules.map((r: any) => (
+                                {addedRules.map((r) => (
                                   <li key={r.CD_REGRA} className="text-[10px] text-emerald-700 font-mono flex flex-col">
                                     <span className="font-bold">{r.NOME_REGRA}</span>
                                     <span className="text-[8px] opacity-70">ID: {r.CD_REGRA}</span>
@@ -827,7 +873,7 @@ export default function DocumentGraph({
                            <div className="border border-destructive/20 bg-destructive/5 p-3">
                               <h5 className="text-[9px] font-black text-destructive uppercase tracking-widest mb-2 border-b border-destructive/20 pb-1">Regras Removidas (-{removedRules.length})</h5>
                               <ul className="space-y-1 max-h-[200px] overflow-y-auto scrollbar-thin">
-                                {removedRules.map((r: any) => (
+                                {removedRules.map((r) => (
                                   <li key={r.CD_REGRA} className="text-[10px] text-destructive font-mono flex flex-col line-through opacity-80">
                                     <span className="font-bold">{r.NOME_REGRA}</span>
                                     <span className="text-[8px] opacity-70">ID: {r.CD_REGRA}</span>

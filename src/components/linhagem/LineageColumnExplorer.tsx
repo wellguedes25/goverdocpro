@@ -190,7 +190,6 @@ export function LineageColumnExplorer({
   nodes,
   edges,
   focusDocId,
-  isDark,
   onInspectNode,
   onInspectEdge,
   onFocusDoc,
@@ -372,7 +371,7 @@ export function LineageColumnExplorer({
     });
 
     setCurves(nextCurves);
-  }, [edges, hoveredEdgeId, effectiveHighlight, isDark, isDenseGraph, showAllLines]);
+  }, [edges, hoveredEdgeId, effectiveHighlight, isDenseGraph, showAllLines]);
 
   useEffect(() => {
     const raf = window.requestAnimationFrame(recomputeCurves);

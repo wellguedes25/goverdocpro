@@ -101,6 +101,47 @@ interface ComparisonTextsState {
   regAnterior?: string | number;
 }
 
+// getVal devolve unknown (a linha vem do Oracle sem schema garantido).
+// Estes helpers fazem o narrowing na fronteira preservando exatamente o
+// que era exibido/enviado quando o retorno era any.
+
+// Texto para exibição: string/number viram o mesmo texto que o React
+// renderizava; null/undefined/boolean/objeto não renderizam nada, como
+// acontecia com o valor cru (objeto lançaria erro no React).
+function displayValue(value: unknown): string | undefined {
+  if (typeof value === 'string') return value;
+  if (typeof value === 'number' || typeof value === 'bigint') return String(value);
+  return undefined;
+}
+
+// Código que pode vir como string ou number: preserva tipo e valor
+// originais (ex.: usado em href e em "DOC: <código>").
+function codeValue(value: unknown): string | number | undefined {
+  if (typeof value === 'string' || typeof value === 'number') return value;
+  return undefined;
+}
+
+// Texto clínico da comparação: string passa intacta; outro tipo truthy
+// vira String(...), como o React exibiria; falsy vira o fallback.
+function textValue(value: unknown, fallback: string): string {
+  if (!value) return fallback;
+  return typeof value === 'string' ? value : String(value);
+}
+
+// Equivale a `new Date(value)` para os tipos que a coluna pode trazer:
+// string/number/Date passam direto; null/boolean seguem a coerção
+// numérica do construtor (null vira epoch); o resto vira String(...),
+// que resulta em data inválida, como antes.
+function toDate(value: unknown): Date {
+  if (value instanceof Date || typeof value === 'string' || typeof value === 'number') {
+    return new Date(value);
+  }
+  if (value === null || typeof value === 'boolean') {
+    return new Date(Number(value));
+  }
+  return new Date(String(value));
+}
+
 function createDefaultFilters(): SimilarityFiltersState {
   return {
     documento: '',
@@ -179,8 +220,47 @@ export default function SimilaridadePage() {
     critical: number;
   } | null>(null);
 
+  // Verifica a conexão uma única vez na montagem: schema de auditoria,
+  // mapeamentos, URL de relatório e hospitais ativos. O resultado é
+  // aplicado nos callbacks da promise, sem setState síncrono no efeito.
+  // activeConnInfo é lido de propósito só no valor inicial (se outra
+  // tela já definiu a conexão ativa, ela não é sobrescrita), por isso o
+  // efeito não depende dele.
   useEffect(() => {
-    checkConnection();
+    fetch('/api/connections')
+      .then((resConn) => resConn.json())
+      .then((storage) => {
+        setAuditSchemaOwner(sanitizeAuditOwner(storage.auditSchemaOwner));
+        if (storage.docMappings) setDocMappings(storage.docMappings);
+        if (storage.reportBaseUrl) setReportUrl(storage.reportBaseUrl);
+
+        const activeHospitals = Array.isArray(storage.hospitalsMapping)
+          ? storage.hospitalsMapping
+              .filter((h: { ativo?: boolean }) => h.ativo)
+              .map((h: { id: number; sigla: string; nome?: string }) => ({
+                id: h.id,
+                sigla: h.sigla,
+                nome: h.nome || h.sigla,
+              }))
+          : [];
+        setHospitals(activeHospitals);
+
+        if (!activeConnInfo && storage.activeConnectionId && Array.isArray(storage.connections)) {
+          const activeConn = storage.connections.find(
+            (c: { id: string; name?: string }) => c.id === storage.activeConnectionId
+          );
+          if (activeConn) {
+            setActiveConnInfo({
+              id: activeConn.id,
+              name: activeConn.name || activeConn.id,
+              activeHospitals,
+            });
+          }
+        }
+      })
+      .catch((err) => {
+        console.error('[Similaridade] Falha ao verificar conexão:', err);
+      });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -259,82 +339,6 @@ export default function SimilaridadePage() {
     setCached,
   ]);
 
-  async function checkConnection() {
-    try {
-      const resConn = await fetch('/api/connections');
-      const storage = await resConn.json();
-      setAuditSchemaOwner(sanitizeAuditOwner(storage.auditSchemaOwner));
-      if (storage.docMappings) setDocMappings(storage.docMappings);
-      if (storage.reportBaseUrl) setReportUrl(storage.reportBaseUrl);
-
-      const activeHospitals = Array.isArray(storage.hospitalsMapping)
-        ? storage.hospitalsMapping
-            .filter((h: { ativo?: boolean }) => h.ativo)
-            .map((h: { id: number; sigla: string; nome?: string }) => ({
-              id: h.id,
-              sigla: h.sigla,
-              nome: h.nome || h.sigla,
-            }))
-        : [];
-      setHospitals(activeHospitals);
-
-      if (!activeConnInfo && storage.activeConnectionId && Array.isArray(storage.connections)) {
-        const activeConn = storage.connections.find(
-          (c: { id: string; name?: string }) => c.id === storage.activeConnectionId
-        );
-        if (activeConn) {
-          setActiveConnInfo({
-            id: activeConn.id,
-            name: activeConn.name || activeConn.id,
-            activeHospitals,
-          });
-        }
-      }
-    } catch (err) {
-      console.error('[Similaridade] Falha ao verificar conexão:', err);
-    }
-  }
-
-  const handleExportExcel = () => {
-    if (!filteredData || filteredData.length === 0) {
-      toast.error('Nenhum dado para exportar.');
-      return;
-    }
-
-    const exportRows = filteredData.map(row => {
-      const score = Number(getVal(row, 'SCORE')) || 0;
-      const prestador = String(getVal(row, 'PRESTADOR') || '');
-      const prestadorNome = String(getVal(row, 'NOME_PRESTADOR') || '');
-      const atend = String(getVal(row, 'ATENDIMENTO') || '');
-      const docId = String(getVal(row, 'DOCUMENTO') || '');
-      const docNome = String(getVal(row, 'NOME_DOCUMENTO') || '');
-      const dataHora = String(getVal(row, 'DATA_HORA_ISO') || getVal(row, 'DATA_HORA') || '');
-      const unidade = String(getVal(row, 'UNIDADE') || '');
-      const leito = String(getVal(row, 'LEITO') || '');
-      const empresa = String(getVal(row, 'NOME_EMPRESA') || getVal(row, 'CD_EMPRESA') || '');
-
-      return {
-        'Atendimento': atend,
-        'Cód. Documento': docId,
-        'Nome Documento': docNome,
-        'Identificador': String(getVal(row, 'IDENTIFICADOR') || ''),
-        'Data Fechamento': dataHora,
-        'Prestador': prestadorNome ? `${prestador} - ${prestadorNome}` : prestador,
-        'Hospital/Empresa': empresa,
-        'Unidade': unidade,
-        'Leito': leito,
-        'Similaridade (%)': score,
-        'Classificação': score >= 80 ? 'Crítico (>=80%)' : score >= 50 ? 'Moderado (50-79%)' : 'Baixo (<50%)'
-      };
-    });
-
-    const worksheet = XLSX.utils.json_to_sheet(exportRows);
-    const workbook = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(workbook, worksheet, 'Auditoria_Similaridade');
-    XLSX.writeFile(workbook, `Goverdoc_Similaridade_${new Date().toISOString().slice(0, 10)}.xlsx`);
-    toast.success('Relatório Excel exportado com sucesso!');
-  };
-
   const handleRunAuditScript = async () => {
     if (isRunningScript) return;
     setIsRunningScript(true);
@@ -399,9 +403,10 @@ export default function SimilaridadePage() {
       clearCache('similaridade_state_');
       clearCache('similaridade_compare_');
       toast.success('Auditoria de similaridade concluída!');
-    } catch (e: any) {
-      setScriptLogs(prev => [...prev, `[ERRO] ${e.message}`]);
-      toast.error(e.message || 'Erro durante a auditoria.');
+    } catch (e: unknown) {
+      const message = e instanceof Error ? e.message : '';
+      setScriptLogs(prev => [...prev, `[ERRO] ${message}`]);
+      toast.error(message || 'Erro durante a auditoria.');
     } finally {
       setIsRunningScript(false);
     }
@@ -528,7 +533,7 @@ export default function SimilaridadePage() {
       if (!dataHoraIso) {
         const rawDate = getVal(doc, 'DATA_HORA');
         if (rawDate) {
-          const d = new Date(rawDate);
+          const d = toDate(rawDate);
           const pad = (n: number) => n.toString().padStart(2, '0');
           dataHoraIso = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
         }
@@ -560,14 +565,17 @@ export default function SimilaridadePage() {
       }
       if (result.rows && result.rows.length > 0) {
         const payload: ComparisonTextsState = {
-          atual: getVal(result.rows[0], 'TEXTO_ATUAL') || '',
-          anterior: getVal(result.rows[0], 'TEXTO_ANTERIOR') || 'Sem registro anterior para comparação.',
-          dataAtual: getVal(result.rows[0], 'DATA_HORA_ATUAL'),
-          dataAnterior: getVal(result.rows[0], 'DATA_HORA_ANTERIOR'),
-          cdAtual: getVal(result.rows[0], 'CD_DOCUMENTO_ATUAL'),
-          cdAnterior: getVal(result.rows[0], 'CD_DOCUMENTO_ANTERIOR'),
-          regAtual: getVal(result.rows[0], 'CD_REGISTRO_ATUAL'),
-          regAnterior: getVal(result.rows[0], 'CD_REGISTRO_ANTERIOR')
+          atual: textValue(getVal(result.rows[0], 'TEXTO_ATUAL'), ''),
+          anterior: textValue(
+            getVal(result.rows[0], 'TEXTO_ANTERIOR'),
+            'Sem registro anterior para comparação.'
+          ),
+          dataAtual: displayValue(getVal(result.rows[0], 'DATA_HORA_ATUAL')),
+          dataAnterior: displayValue(getVal(result.rows[0], 'DATA_HORA_ANTERIOR')),
+          cdAtual: codeValue(getVal(result.rows[0], 'CD_DOCUMENTO_ATUAL')),
+          cdAnterior: codeValue(getVal(result.rows[0], 'CD_DOCUMENTO_ANTERIOR')),
+          regAtual: codeValue(getVal(result.rows[0], 'CD_REGISTRO_ATUAL')),
+          regAnterior: codeValue(getVal(result.rows[0], 'CD_REGISTRO_ANTERIOR'))
         };
         setComparisonTexts(payload);
       }
@@ -692,6 +700,46 @@ export default function SimilaridadePage() {
 
     return data;
   }, [baseFilteredData, selectedUnidades, selectedPrestadores]);
+
+  const handleExportExcel = () => {
+    if (!filteredData || filteredData.length === 0) {
+      toast.error('Nenhum dado para exportar.');
+      return;
+    }
+
+    const exportRows = filteredData.map(row => {
+      const score = Number(getVal(row, 'SCORE')) || 0;
+      const prestador = String(getVal(row, 'PRESTADOR') || '');
+      const prestadorNome = String(getVal(row, 'NOME_PRESTADOR') || '');
+      const atend = String(getVal(row, 'ATENDIMENTO') || '');
+      const docId = String(getVal(row, 'DOCUMENTO') || '');
+      const docNome = String(getVal(row, 'NOME_DOCUMENTO') || '');
+      const dataHora = String(getVal(row, 'DATA_HORA_ISO') || getVal(row, 'DATA_HORA') || '');
+      const unidade = String(getVal(row, 'UNIDADE') || '');
+      const leito = String(getVal(row, 'LEITO') || '');
+      const empresa = String(getVal(row, 'NOME_EMPRESA') || getVal(row, 'CD_EMPRESA') || '');
+
+      return {
+        'Atendimento': atend,
+        'Cód. Documento': docId,
+        'Nome Documento': docNome,
+        'Identificador': String(getVal(row, 'IDENTIFICADOR') || ''),
+        'Data Fechamento': dataHora,
+        'Prestador': prestadorNome ? `${prestador} - ${prestadorNome}` : prestador,
+        'Hospital/Empresa': empresa,
+        'Unidade': unidade,
+        'Leito': leito,
+        'Similaridade (%)': score,
+        'Classificação': score >= 80 ? 'Crítico (>=80%)' : score >= 50 ? 'Moderado (50-79%)' : 'Baixo (<50%)'
+      };
+    });
+
+    const worksheet = XLSX.utils.json_to_sheet(exportRows);
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, worksheet, 'Auditoria_Similaridade');
+    XLSX.writeFile(workbook, `Goverdoc_Similaridade_${new Date().toISOString().slice(0, 10)}.xlsx`);
+    toast.success('Relatório Excel exportado com sucesso!');
+  };
 
   // 5. Ticks do Eixo Y
   const yAxisTicks = useMemo(() => {
@@ -1233,9 +1281,11 @@ export default function SimilaridadePage() {
                       dataKey="value"
                       radius={[6, 6, 6, 6]}
                       barSize={16}
-                      onClick={(data: any) => {
-                        if (data?.code) {
-                          const code = data.code as string;
+                      onClick={(data) => {
+                        // data.payload é o item original do chartData;
+                        // code é o rótulo "código - nome" do prestador.
+                        const code: unknown = data?.payload?.code;
+                        if (typeof code === 'string' && code) {
                           setSelectedPrestadores(prev =>
                             prev.includes(code) ? prev.filter(c => c !== code) : [...prev, code]
                           );
@@ -1361,17 +1411,17 @@ export default function SimilaridadePage() {
                         const score = Number(getVal(row, 'SCORE')) || 0;
                         return (
                           <tr key={idx} className="hover:bg-[var(--hover-bg)] transition-colors group/tr">
-                            <td className="px-4 py-3.5 text-xs font-bold text-center text-[var(--foreground)] font-mono">{getVal(row, 'ATENDIMENTO')}</td>
+                            <td className="px-4 py-3.5 text-xs font-bold text-center text-[var(--foreground)] font-mono">{displayValue(getVal(row, 'ATENDIMENTO'))}</td>
                             <td className="px-4 py-3.5">
                               <div className="flex items-center gap-3">
                                 <div className="w-9 h-9 bg-[var(--lime)]/15 text-[#0F4C52] border border-[var(--lime)]/30 rounded-xl flex items-center justify-center shrink-0">
                                   <FileText size={16} />
                                 </div>
                                 <div className="flex flex-col">
-                                  <span className="text-xs font-semibold text-[var(--foreground)] leading-tight mb-1">{getVal(row, 'NOME_DOCUMENTO')}</span>
+                                  <span className="text-xs font-semibold text-[var(--foreground)] leading-tight mb-1">{displayValue(getVal(row, 'NOME_DOCUMENTO'))}</span>
                                   <div className="flex items-center gap-1.5">
-                                    <span className="text-[10px] font-semibold text-[var(--muted)] bg-[var(--canvas-bg)] border border-[var(--border-subtle)] px-2 py-0.5 rounded-md font-mono">ID: {getVal(row, 'DOCUMENTO')}</span>
-                                    <span className="text-[10px] font-semibold text-[#0F4C52] bg-[var(--lime)]/10 px-2 py-0.5 rounded-md font-mono">{getVal(row, 'IDENTIFICADOR')}</span>
+                                    <span className="text-[10px] font-semibold text-[var(--muted)] bg-[var(--canvas-bg)] border border-[var(--border-subtle)] px-2 py-0.5 rounded-md font-mono">ID: {displayValue(getVal(row, 'DOCUMENTO'))}</span>
+                                    <span className="text-[10px] font-semibold text-[#0F4C52] bg-[var(--lime)]/10 px-2 py-0.5 rounded-md font-mono">{displayValue(getVal(row, 'IDENTIFICADOR'))}</span>
                                   </div>
                                 </div>
                               </div>
@@ -1379,7 +1429,7 @@ export default function SimilaridadePage() {
                             <td className="px-4 py-3.5">
                               <div className="flex items-center gap-1.5">
                                 <Building2 size={13} className="text-[var(--muted)]" />
-                                <span className="text-[11px] font-semibold text-[var(--foreground-secondary)]">{getVal(row, 'NOME_EMPRESA') || getVal(row, 'CD_EMPRESA') || '—'}</span>
+                                <span className="text-[11px] font-semibold text-[var(--foreground-secondary)]">{displayValue(getVal(row, 'NOME_EMPRESA') || getVal(row, 'CD_EMPRESA') || '—')}</span>
                               </div>
                             </td>
                             <td className="px-4 py-3.5">
@@ -1389,25 +1439,25 @@ export default function SimilaridadePage() {
                                   {(() => {
                                     const iso = getVal(row, 'DATA_HORA_ISO');
                                     const raw = getVal(row, 'DATA_HORA');
-                                    const d = iso ? new Date(String(iso).replace(' ', 'T')) : new Date(raw);
+                                    const d = iso ? new Date(String(iso).replace(' ', 'T')) : toDate(raw);
                                     return isNaN(d.getTime()) ? 'Data Inválida' : formatDateTime(d).slice(0, 16);
                                   })()}
                                 </span>
                               </div>
                             </td>
                             <td className="px-4 py-3.5 text-center">
-                               <div className="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-[var(--canvas-bg)] border border-[var(--border-subtle)] text-[var(--foreground-secondary)] group-hover/tr:border-[var(--lime)] group-hover/tr:text-[#0F3D42] transition-all" title={getVal(row, 'PRESTADOR')}>
+                               <div className="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-[var(--canvas-bg)] border border-[var(--border-subtle)] text-[var(--foreground-secondary)] group-hover/tr:border-[var(--lime)] group-hover/tr:text-[#0F3D42] transition-all" title={displayValue(getVal(row, 'PRESTADOR'))}>
                                  <User size={16} />
                                </div>
-                               <p className="text-[10px] font-bold text-[var(--foreground-secondary)] mt-1 font-mono">{getVal(row, 'PRESTADOR')}</p>
+                               <p className="text-[10px] font-bold text-[var(--foreground-secondary)] mt-1 font-mono">{displayValue(getVal(row, 'PRESTADOR'))}</p>
                             </td>
                             <td className="px-4 py-3.5">
                               <div className="flex flex-col gap-0.5">
                                 <div className="flex items-center gap-1.5">
                                   <div className="w-1.5 h-1.5 rounded-full bg-[var(--lime)]"></div>
-                                  <span className="text-xs font-bold text-[var(--foreground)]">{getVal(row, 'LEITO') || 'N/A'}</span>
+                                  <span className="text-xs font-bold text-[var(--foreground)]">{displayValue(getVal(row, 'LEITO') || 'N/A')}</span>
                                 </div>
-                                <span className="text-[10px] font-medium text-[var(--muted)]">{getVal(row, 'UNIDADE') || 'SETOR EXTERNO'}</span>
+                                <span className="text-[10px] font-medium text-[var(--muted)]">{displayValue(getVal(row, 'UNIDADE') || 'SETOR EXTERNO')}</span>
                               </div>
                             </td>
                             <td className="px-4 py-3.5 text-center">
@@ -1541,7 +1591,7 @@ export default function SimilaridadePage() {
                       Auditoria NLP Lado a Lado
                     </h2>
                     <p className="text-xs text-[var(--muted)] font-medium mt-0.5">
-                      Doc: {getVal(comparingDoc, 'DOCUMENTO')} | <b className="text-[#0F4C52]">{(Number(getVal(comparingDoc, 'SCORE')) || 0).toFixed(1)}% SIMILAR</b>
+                      Doc: {displayValue(getVal(comparingDoc, 'DOCUMENTO'))} | <b className="text-[#0F4C52]">{(Number(getVal(comparingDoc, 'SCORE')) || 0).toFixed(1)}% SIMILAR</b>
                     </p>
                   </div>
                 </div>
@@ -1690,11 +1740,11 @@ export default function SimilaridadePage() {
                 <div className="flex items-center gap-6">
                   <div className="flex items-center gap-2">
                     <Building2 size={14} className="text-[#0F4C52]" />
-                    <span className="text-xs font-semibold text-[var(--foreground)]">{getVal(comparingDoc, 'LEITO')} | {getVal(comparingDoc, 'UNIDADE')}</span>
+                    <span className="text-xs font-semibold text-[var(--foreground)]">{displayValue(getVal(comparingDoc, 'LEITO'))} | {displayValue(getVal(comparingDoc, 'UNIDADE'))}</span>
                   </div>
                   <div className="flex items-center gap-2">
                     <Stethoscope size={14} className="text-[#0F4C52]" />
-                    <span className="text-xs font-semibold text-[var(--foreground)]">{getVal(comparingDoc, 'PRESTADOR')}</span>
+                    <span className="text-xs font-semibold text-[var(--foreground)]">{displayValue(getVal(comparingDoc, 'PRESTADOR'))}</span>
                   </div>
                 </div>
                 <button

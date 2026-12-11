@@ -64,22 +64,29 @@ export function OracleConnectionsTab({ onConnectionChanged }: OracleConnectionsT
     }
   };
 
-  const loadConnections = useCallback(async () => {
+  const loadConnections = useCallback(async (isCancelled?: () => boolean) => {
     try {
       const res = await fetch('/api/connections');
       const data = await res.json();
+      if (isCancelled?.()) return;
       setConnections(data.connections || []);
       setActiveId(data.activeConnectionId || null);
       setClientPath(data.oracleClientPath || '');
     } catch {
-      notify('Falha ao carregar conexões Oracle.', 'error');
+      if (!isCancelled?.()) notify('Falha ao carregar conexões Oracle.', 'error');
     } finally {
-      setInitialLoading(false);
+      if (!isCancelled?.()) setInitialLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    loadConnections();
+    let cancelled = false;
+    (async () => {
+      await loadConnections(() => cancelled);
+    })();
+    return () => {
+      cancelled = true;
+    };
   }, [loadConnections]);
 
   const resetForm = () => {

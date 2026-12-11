@@ -66,7 +66,7 @@ function LineageFlowContent() {
   const urlDepthRaw = searchParams.get('depth') || '';
   const urlClusterRaw = searchParams.get('cluster') || '';
 
-  const { docVersion, isMounted, theme, getCached, setCached } = useUI();
+  const { docVersion, isMounted, theme, getCached, setCached, activeConnInfo } = useUI();
   const isDark = theme !== 'light';
   const resolvedVersion: 'V3' | 'V2' = docVersion === 'V2' ? 'V2' : 'V3';
 
@@ -122,17 +122,75 @@ function LineageFlowContent() {
   const [selectedEdgeDetails, setSelectedEdgeDetails] = useState<LineageEdgeDetails | null>(null);
   const [selectedNodeDetails, setSelectedNodeDetails] = useState<LineageNodeDetails | null>(null);
 
+  // Troca de motor (V2/V3) após a hidratação do UIContext: limpa os
+  // dados do motor anterior e, sem foco vindo da URL, limpa também o
+  // foco (o documento focado pode não existir no outro motor). O ajuste
+  // é feito durante o render — padrão do React para reagir a mudança de
+  // "props" sem setState dentro de efeito. Na visão de versões, que
+  // busca os próprios dados, nada é limpo, como antes: só registra o
+  // motor atual para a próxima troca ser detectada.
+  const [prevEngine, setPrevEngine] = useState<'V3' | 'V2' | null>(null);
+  if (isMounted && prevEngine !== resolvedVersion) {
+    const engineChanged = prevEngine !== null;
+    setPrevEngine(resolvedVersion);
+    if (engineChanged && viewMode !== 'versoes') {
+      setRawNodes([]);
+      setRawEdges([]);
+      setClusters([]);
+      setAvailableDocs([]);
+      setSelectedClusterId(null);
+      setForceExpandAllChains(false);
+      setDrawerOpen(false);
+      if (urlFocusNum === null && focusDocId !== null) {
+        setFocusDocId(null);
+      }
+    }
+  }
+
+  // Quando a requisição muda (hidratação, motor, foco, profundidade,
+  // visão ou conexão ativa — que muda o escopo do cache), o estado de
+  // carregamento é ajustado durante o render, sem setState em efeito.
+  // Com cache válido, os dados trocam na hora; sem cache, volta o
+  // indicador de carregamento enquanto o efeito busca na rede. Na visão
+  // de versões nada muda aqui, pois ela busca os próprios dados.
+  const lineageCacheKey = `lineage_v3_${focusDocId || 'global'}_${depth}_${resolvedVersion}`;
+  const lineageRequestKey = `${isMounted}|${resolvedVersion}|${focusDocId ?? ''}|${depth}|${viewMode}|${activeConnInfo?.id ?? ''}`;
+  const [prevLineageRequestKey, setPrevLineageRequestKey] = useState(lineageRequestKey);
+  if (prevLineageRequestKey !== lineageRequestKey) {
+    setPrevLineageRequestKey(lineageRequestKey);
+    if (isMounted && viewMode !== 'versoes') {
+      const cached = getCached<LineageApiResponse>(lineageCacheKey);
+      if (cached && (!cached.engine || cached.engine === resolvedVersion)) {
+        setRawNodes(cached.nodes || []);
+        setRawEdges(cached.edges || []);
+        setClusters(cached.clusters || []);
+        setAvailableDocs(cached.availableDocs || []);
+        setLoading(false);
+      } else {
+        setLoading(true);
+      }
+    }
+  }
+
   const abortControllerRef = useRef<AbortController | null>(null);
   const requestSeqRef = useRef(0);
-  const prevEngineRef = useRef<'V3' | 'V2' | null>(null);
 
-  const fetchLineage = useCallback(
+  // A carga em si não chama setState desta tela: retorna o payload
+  // (cache ou rede) junto do número de sequência da requisição, ou
+  // payload null quando não há o que aplicar (401, resposta obsoleta,
+  // erro já avisado via toast, abort). Quem chama aplica o resultado
+  // nos callbacks da promise, para o efeito não disparar setState
+  // síncrono (react-hooks/set-state-in-effect). O indicador de
+  // carregamento é ligado no ajuste de render acima (ou no handler de
+  // atualizar) e desligado ao aplicar, se a requisição ainda for a
+  // mais recente.
+  const loadLineage = useCallback(
     async (
       targetVersion: 'V3' | 'V2',
       targetFocusId: number | null,
       targetDepth: LineageDepth,
       force = false
-    ) => {
+    ): Promise<{ payload: LineageApiResponse | null; seq: number }> => {
       // Cancela requisição em voo para impedir race condition ao trocar V2/V3 ou foco
       if (abortControllerRef.current) {
         abortControllerRef.current.abort();
@@ -146,17 +204,10 @@ function LineageFlowContent() {
       if (!force) {
         const cached = getCached<LineageApiResponse>(cacheKey);
         if (cached && (!cached.engine || cached.engine === targetVersion)) {
-          if (seq !== requestSeqRef.current) return;
-          setRawNodes(cached.nodes || []);
-          setRawEdges(cached.edges || []);
-          setClusters(cached.clusters || []);
-          setAvailableDocs(cached.availableDocs || []);
-          setLoading(false);
-          return;
+          return { payload: cached, seq };
         }
       }
 
-      setLoading(true);
       try {
         const params = new URLSearchParams();
         params.set('version', targetVersion);
@@ -172,10 +223,10 @@ function LineageFlowContent() {
           signal: controller.signal,
         });
         if (res.status === 401) {
-          if (typeof window !== 'undefined') {
-            window.location.assign('/connect');
-          }
-          return;
+          // Sessão expirada: navegação client-side para a tela de
+          // conexão, sem recarregar o app inteiro.
+          router.push('/connect');
+          return { payload: null, seq };
         }
         if (!res.ok) {
           const errPayload = (await res.json().catch(() => null)) as { error?: string } | null;
@@ -186,58 +237,66 @@ function LineageFlowContent() {
 
         // Descarta respostas obsoletas ou de outro motor
         if (seq !== requestSeqRef.current || (data.engine && data.engine !== targetVersion)) {
-          return;
+          return { payload: null, seq };
         }
 
         setCached(cacheKey, data);
-        setRawNodes(data.nodes || []);
-        setRawEdges(data.edges || []);
-        setClusters(data.clusters || []);
-        setAvailableDocs(data.availableDocs || []);
+        return { payload: data, seq };
       } catch (err: unknown) {
         if (err instanceof DOMException && err.name === 'AbortError') {
-          return;
+          return { payload: null, seq };
         }
-        if (seq !== requestSeqRef.current) return;
+        if (seq !== requestSeqRef.current) return { payload: null, seq };
         const message = err instanceof Error ? err.message : 'Erro ao carregar dados de linhagem';
         console.warn('[Linhagem] Erro ao carregar linhagem:', message);
         toast.error(message);
-      } finally {
-        if (seq === requestSeqRef.current) {
-          setLoading(false);
-        }
+        return { payload: null, seq };
       }
     },
-    [getCached, setCached]
+    [getCached, setCached, router]
   );
 
-  // Aguarda hidratação do UIContext (app_doc_version no sessionStorage) antes da primeira carga
+  const runLineageLoad = useCallback(
+    (
+      targetVersion: 'V3' | 'V2',
+      targetFocusId: number | null,
+      targetDepth: LineageDepth,
+      force = false
+    ) =>
+      loadLineage(targetVersion, targetFocusId, targetDepth, force).then(
+        ({ payload, seq }) => {
+          // Resposta de requisição substituída: quem manda no estado
+          // (inclusive no indicador de carregamento) é a mais recente.
+          if (seq !== requestSeqRef.current) return;
+          if (payload) {
+            setRawNodes(payload.nodes || []);
+            setRawEdges(payload.edges || []);
+            setClusters(payload.clusters || []);
+            setAvailableDocs(payload.availableDocs || []);
+          }
+          setLoading(false);
+        }
+      ),
+    [loadLineage]
+  );
+
+  // Atualizar a partir da toolbar: o setState síncrono é do handler,
+  // não de um efeito.
+  const refreshLineage = useCallback(() => {
+    setLoading(true);
+    runLineageLoad(resolvedVersion, focusDocId, depth, true);
+  }, [runLineageLoad, resolvedVersion, focusDocId, depth]);
+
+  // Aguarda hidratação do UIContext (app_doc_version no sessionStorage) antes da primeira carga.
+  // A visão de versões busca os próprios dados; o fluxo de dados só é
+  // consultado nas visões de colunas/rede. A limpeza na troca de motor
+  // acontece no ajuste de render acima, então aqui só resta buscar —
+  // inclusive já com o foco limpo, quando ele foi resetado.
   useEffect(() => {
-    if (!isMounted) return;
+    if (!isMounted || viewMode === 'versoes') return;
 
-    const engineChanged = prevEngineRef.current !== null && prevEngineRef.current !== resolvedVersion;
-    prevEngineRef.current = resolvedVersion;
-
-    // A visão de versões busca os próprios dados; o fluxo de dados só é
-    // consultado nas visões de colunas/rede.
-    if (viewMode === 'versoes') return;
-
-    if (engineChanged) {
-      setRawNodes([]);
-      setRawEdges([]);
-      setClusters([]);
-      setAvailableDocs([]);
-      setSelectedClusterId(null);
-      setForceExpandAllChains(false);
-      setDrawerOpen(false);
-      if (urlFocusNum === null && focusDocId !== null) {
-        setFocusDocId(null);
-        return;
-      }
-    }
-
-    fetchLineage(resolvedVersion, focusDocId, depth);
-  }, [isMounted, resolvedVersion, focusDocId, depth, urlFocusNum, fetchLineage, viewMode]);
+    runLineageLoad(resolvedVersion, focusDocId, depth);
+  }, [isMounted, resolvedVersion, focusDocId, depth, runLineageLoad, viewMode]);
 
   useEffect(() => {
     return () => {
@@ -540,7 +599,7 @@ function LineageFlowContent() {
         onToggleRules={() => setShowRules((v) => !v)}
         showBroken={showBroken}
         onToggleBroken={() => setShowBroken((v) => !v)}
-        onRefresh={() => fetchLineage(resolvedVersion, focusDocId, depth, true)}
+        onRefresh={refreshLineage}
         loading={loading}
       />
 

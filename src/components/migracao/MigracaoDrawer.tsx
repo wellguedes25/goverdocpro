@@ -123,7 +123,24 @@ export function MigracaoDrawer({
     return () => window.removeEventListener('keydown', handleEsc);
   }, [open, onClose]);
 
-  useEffect(() => {
+  // Sincroniza o formulário com a demanda selecionada ajustando o estado
+  // durante o render (padrão recomendado pelo React em vez de setState em efeito):
+  // quando migracao/initialFlexDoc/initialStatus/docsFlexTotal mudam, os campos
+  // são recarregados antes do commit, sem render intermediário com dados antigos.
+  const [prevFormSource, setPrevFormSource] = useState<{
+    migracao: DocumentoMigracao | null;
+    initialFlexDoc: DocumentoFlexItem | null | undefined;
+    initialStatus: StatusMigracao | null | undefined;
+    docsFlexTotal: DocumentoFlexItem[];
+  } | null>(null);
+  if (
+    !prevFormSource ||
+    prevFormSource.migracao !== migracao ||
+    prevFormSource.initialFlexDoc !== initialFlexDoc ||
+    prevFormSource.initialStatus !== initialStatus ||
+    prevFormSource.docsFlexTotal !== docsFlexTotal
+  ) {
+    setPrevFormSource({ migracao, initialFlexDoc, initialStatus, docsFlexTotal });
     if (migracao) {
       setFlexId(String(migracao.documento_flex_id || ''));
       setHtml5Id(String(migracao.documento_html5_id || ''));
@@ -163,7 +180,7 @@ export function MigracaoDrawer({
       setObservacoes('');
       setChecklist(DEFAULT_CHECKLIST);
     }
-  }, [migracao, initialFlexDoc, initialStatus, docsFlexTotal]);
+  }
 
   const handleToggleChecklist = (id: string) => {
     setChecklist(prev => prev.map(c => c.id === id ? { ...c, concluido: !c.concluido } : c));
@@ -205,8 +222,8 @@ export function MigracaoDrawer({
 
       toast.success(migracao ? 'Demanda atualizada com sucesso!' : 'Nova demanda criada com sucesso!');
       onClose();
-    } catch (err: any) {
-      toast.error(err.message || 'Falha ao salvar demanda.');
+    } catch (err) {
+      toast.error(err instanceof Error && err.message ? err.message : 'Falha ao salvar demanda.');
     } finally {
       setSaving(false);
     }
@@ -226,8 +243,8 @@ export function MigracaoDrawer({
         await onDelete(migracao.id);
         toast.success('Demanda excluída com sucesso!');
         onClose();
-      } catch (err: any) {
-        toast.error(err.message || 'Erro ao excluir demanda.');
+      } catch (err) {
+        toast.error(err instanceof Error && err.message ? err.message : 'Erro ao excluir demanda.');
       }
     }
   };

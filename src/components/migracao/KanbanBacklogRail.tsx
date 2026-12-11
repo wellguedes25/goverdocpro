@@ -1,9 +1,9 @@
 "use client";
 
 import React, { useState, useMemo } from 'react';
-import { 
-  Layers, ChevronLeft, ChevronRight, Search, Plus, 
-  ArrowRight, FileText, CheckCircle2, TrendingUp, Calendar, ArrowUpDown, Database
+import {
+  Layers, ChevronLeft, ChevronRight, Search,
+  ArrowRight, TrendingUp, Database
 } from 'lucide-react';
 import { cn, formatDateBR } from '@/lib/utils';
 import { DocumentoFlexItem } from '@/types/migracao.types';
@@ -22,8 +22,7 @@ type SortOption = 'usos' | 'nome' | 'codigo' | 'recente';
 export function KanbanBacklogRail({
   docsFlexSemMigracao,
   onPromoverDoc,
-  isPinnedAsColumn = false,
-  onTogglePin
+  isPinnedAsColumn = false
 }: KanbanBacklogRailProps) {
   const [collapsed, setCollapsed] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
